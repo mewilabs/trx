@@ -229,7 +229,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2 font-mono">
           <span id="sync-badge" class="px-2 py-0.5 rounded bg-slate-700 text-slate-100 font-semibold">INIT</span>
-          <span id="sync-summary">Loading ./data/*.txt…</span>
+          <span id="sync-summary">Connecting to Google Sheets…</span>
           <span id="sync-stamp" class="text-slate-400"></span>
         </div>
         <div class="flex items-center gap-2">
@@ -239,16 +239,16 @@
       </div>
     </div>
 
-    <!-- Collapsible Sync Status & Google Sheets Apps Script Drawer -->
+    <!-- Collapsible Google Sheets read-only status drawer -->
     <div id="sync-drawer" class="hidden bg-slate-900 border-t border-slate-700 text-slate-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3 text-xs">
         <div class="flex items-center justify-between">
-          <div class="font-bold text-white">Loaded ./data/ Text Files (Cache-Busted Hourly Sync)</div>
-          <button onclick="copyAppsScript()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Copy Apps Script</button>
+          <div class="font-bold text-white">Google Sheets — read-only live connection</div>
+          <a href="https://docs.google.com/spreadsheets/d/1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8/edit" target="_blank" rel="noopener" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Open spreadsheet</a>
         </div>
         <div id="sync-file-list" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 font-mono"></div>
         <div class="text-[11px] text-slate-400">
-          GitHub Actions cron: <code class="text-emerald-300">0 * * * *</code> (hourly) · Apps Script pushes pipe-delimited tabs via GitHub Contents API · Local <code class="text-slate-200">file://</code> auto-falls back to embedded sample data.
+          This page reads the spreadsheet directly through the Google Sheets API. It does not write to the spreadsheet or require an Apps Script / GitHub write token. Set the API key in the HTML configuration; deploy on GitHub Pages (not file://).
         </div>
       </div>
     </div>
@@ -1115,125 +1115,150 @@
       ]
     };
 
-    const DATA_FILES = [
-      "meta.txt", "pulse.txt", "watchlist.txt", "dossiers.txt", "technicals.txt",
-      "derivatives.txt", "smallcases.txt", "strategies.txt", "sectors.txt", "events.txt", "library.txt"
+    // Google Sheets is the single read-only source of truth.
+    // Paste your restricted Google Sheets API key below before publishing.
+    const GOOGLE_SHEETS_API_KEY = "PASTE_YOUR_GOOGLE_SHEETS_API_KEY_HERE";
+    const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
+
+    const SHEET_TABS = [
+      "Meta Text", "Market Pulse KPIs", "Watchlist", "Stock Dossiers",
+      "Technicals", "Derivatives Positioning", "Smallcases",
+      "Option Strategies", "sectors", "events", "library"
     ];
-    const syncState = Object.fromEntries(DATA_FILES.map(f => [f, "pending"]));
-
-    const APPS_SCRIPT_TEMPLATE = `function pushSheetToGitHub() {
-  const OWNER = "YOUR_GITHUB_USER", REPO = "trx-market-repo", BRANCH = "main";
-  const TOKEN = PropertiesService.getScriptProperties().getProperty("GH_TOKEN");
-  const tabs = [["Meta","data/meta.txt"],["Pulse","data/pulse.txt"],["Watchlist","data/watchlist.txt"],["Dossiers","data/dossiers.txt"],["Technicals","data/technicals.txt"],["Derivatives","data/derivatives.txt"],["Smallcases","data/smallcases.txt"],["Strategies","data/strategies.txt"],["Sectors","data/sectors.txt"],["Events","data/events.txt"],["Library","data/library.txt"]];
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  tabs.forEach(([sheetName, path]) => {
-    const sh = ss.getSheetByName(sheetName); if (!sh) return;
-    const rows = sh.getDataRange().getValues().map(r => r.join("|")).join("\\n");
-    const url = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + path;
-    const res = UrlFetchApp.fetch(url, { headers: { Authorization: "Bearer " + TOKEN }, muteHttpExceptions: true });
-    const sha = res.getResponseCode() === 200 ? JSON.parse(res.getContentText()).sha : undefined;
-    UrlFetchApp.fetch(url, { method: "put", contentType: "application/json", headers: { Authorization: "Bearer " + TOKEN }, payload: JSON.stringify({ message: "sync " + path, content: Utilities.base64Encode(rows, Utilities.Charset.UTF_8), branch: BRANCH, sha }) });
-  });
-}`;
-
-    // Parse pipe (|) or TSV text into an array of row objects using the header row.
-    const parseDelimited = (raw) => {
-      const lines = raw.replace(/\r\n/g, "\n").split("\n").map(l => l.trim()).filter(Boolean);
-      if (lines.length < 2) return [];
-      const delim = lines[0].includes("|") ? "|" : "\t";
-      const headers = lines[0].split(delim).map(h => h.trim());
-      return lines.slice(1).map(line => {
-        const vals = line.split(delim);
-        return Object.fromEntries(headers.map((h, i) => [h, (vals[i] ?? "").trim()]));
-      });
-    };
+    const syncState = Object.fromEntries(SHEET_TABS.map(name => [name, "pending"]));
 
     const toggleSyncDrawer = () => document.getElementById("sync-drawer").classList.toggle("hidden");
-    const copyAppsScript = () => {
-      const ta = document.createElement("textarea");
-      ta.value = APPS_SCRIPT_TEMPLATE; document.body.appendChild(ta); ta.select();
-      document.execCommand("copy"); document.body.removeChild(ta);
-      showToast("Google Apps Script copied to clipboard.");
-    };
 
     function renderSyncDrawer() {
       const okCount = Object.values(syncState).filter(s => s === "loaded").length;
       const badge = document.getElementById("sync-badge");
-      badge.textContent = okCount === DATA_FILES.length ? "LIVE ./data/" : okCount > 0 ? "PARTIAL" : "FALLBACK";
-      badge.className = `px-2 py-0.5 rounded font-semibold ${okCount === DATA_FILES.length ? "bg-emerald-500/20 text-emerald-300" : okCount > 0 ? "bg-amber-500/20 text-amber-300" : "bg-slate-700 text-slate-200"}`;
-      document.getElementById("sync-summary").textContent = `${okCount}/${DATA_FILES.length} text files loaded`;
-      document.getElementById("sync-file-list").innerHTML = DATA_FILES.map(f => {
-        const st = syncState[f];
+      badge.textContent = okCount === SHEET_TABS.length ? "LIVE SHEETS" : okCount > 0 ? "PARTIAL" : "FALLBACK";
+      badge.className = `px-2 py-0.5 rounded font-semibold ${okCount === SHEET_TABS.length ? "bg-emerald-500/20 text-emerald-300" : okCount > 0 ? "bg-amber-500/20 text-amber-300" : "bg-slate-700 text-slate-200"}`;
+      document.getElementById("sync-summary").textContent = `${okCount}/${SHEET_TABS.length} Google Sheets tabs loaded`;
+      document.getElementById("sync-file-list").innerHTML = SHEET_TABS.map(name => {
+        const st = syncState[name];
         const cls = st === "loaded" ? "border-emerald-500/40 text-emerald-300 bg-emerald-950/40" : "border-slate-700 text-slate-400 bg-slate-800/60";
-        return `<div class="px-2.5 py-1.5 rounded border ${cls} flex items-center justify-between"><span>${f}</span><span>${st}</span></div>`;
+        return `<div class="px-2.5 py-1.5 rounded border ${cls} flex items-center justify-between"><span>${name}</span><span>${st}</span></div>`;
       }).join("");
     }
 
-    function applyTextData(file, raw) {
-      if (file === "meta.txt") {
-        const tldr = [];
-        raw.replace(/\r\n/g, "\n").split("\n").map(l => l.trim()).filter(Boolean).forEach(line => {
-          const [k, ...rest] = line.split("|"); const v = rest.join("|").trim();
-          if (k === "tldr" && v) tldr.push(v);
-          if (k === "updated_ist" && v) document.getElementById("footer-data-stamp").textContent = `Data as of ${v}`;
-        });
+    const asRows = (values) => {
+      if (!values || values.length < 2) return [];
+      const headers = values[0].map(h => String(h ?? "").trim());
+      return values.slice(1).filter(row => row.some(v => v !== "" && v != null)).map(row =>
+        Object.fromEntries(headers.map((h, i) => [h, row[i] ?? ""]))
+      );
+    };
+    const num = (v) => v === "" || v == null ? 0 : (typeof v === "number" ? v : Number(String(v).replace(/,/g, "")) || 0);
+    const percent = (v) => typeof v === "number" ? `${(v * 100).toFixed(1)}%` : String(v ?? "");
+    const sheetDate = (v) => {
+      if (typeof v === "number") {
+        const d = new Date(Date.UTC(1899, 11, 30) + v * 86400000);
+        return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+      }
+      return String(v ?? "");
+    };
+
+    function applyGoogleSheetData(sheetName, values) {
+      if (!values || !values.length) throw new Error(`No values returned for ${sheetName}`);
+
+      if (sheetName === "Meta Text") {
+        const meta = Object.fromEntries(values.filter(r => r[0] != null).map(r => [String(r[0]).trim(), r[1] ?? ""]));
+        const tldr = values.filter(r => String(r[0]).trim() === "tldr").map(r => r[1]).filter(Boolean);
         if (tldr.length) REPO_DATA.tldr = tldr;
-      } else if (file === "pulse.txt") {
-        const rows = parseDelimited(raw);
+        if (meta.updated_ist) document.getElementById("footer-data-stamp").textContent = `Data as of ${meta.updated_ist}`;
+      } else if (sheetName === "Market Pulse KPIs") {
+        const rows = asRows(values).map(r => ({ ...r, value: r.label === "Next Weekly Exp." ? sheetDate(r.value) : (typeof r.value === "number" ? new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(r.value) : r.value) }));
         if (rows.length) REPO_DATA.kpis = rows;
-      } else if (file === "watchlist.txt") {
-        const rows = parseDelimited(raw).map(r => ({ ...r, price: Number(r.price) || 0, dist52w: Number(r.dist52w) || 0, pe: Number(r.pe) || 0 }));
+      } else if (sheetName === "Watchlist") {
+        const rows = asRows(values).map(r => ({ ...r, price: num(r.price), dist52w: num(r.dist52w), pe: num(r.pe) }));
         if (rows.length) REPO_DATA.watchlist = rows;
-      } else if (file === "dossiers.txt") {
+      } else if (sheetName === "Stock Dossiers") {
         const map = {};
-        parseDelimited(raw).forEach(r => {
+        asRows(values).forEach(r => {
           if (!r.ticker) return;
-          map[r.ticker] = { name: r.name, sector: r.sector, summary: r.summary, kpis: { roe: r.roe, de: r.de, revGrowth: r.revGrowth, delivery: r.delivery }, holding: { promoter: r.promoter, fii: r.fii, dii: r.dii }, bull: (r.bull || "").split("::").map(s => s.trim()).filter(Boolean), bear: (r.bear || "").split("::").map(s => s.trim()).filter(Boolean) };
+          map[r.ticker] = {
+            name: r.name, sector: r.sector, summary: r.summary,
+            kpis: { roe: percent(r.roe), de: r.de === "" ? "—" : String(r.de), revGrowth: r.revGrowth, delivery: percent(r.delivery) },
+            holding: { promoter: typeof r.promoter === "number" ? percent(r.promoter) : r.promoter, fii: percent(r.fii), dii: percent(r.dii) },
+            bull: String(r.bull || "").split("::").map(s => s.trim()).filter(Boolean),
+            bear: String(r.bear || "").split("::").map(s => s.trim()).filter(Boolean)
+          };
         });
-        if (Object.keys(map).length) { REPO_DATA.dossiers = map; selectedDossier = Object.keys(map)[0]; }
-      } else if (file === "technicals.txt") {
-        const rows = parseDelimited(raw).map(r => ({ ...r, rsi: Number(r.rsi) || 0 }));
+        if (Object.keys(map).length) {
+          REPO_DATA.dossiers = map;
+          if (!map[selectedDossier]) selectedDossier = Object.keys(map)[0];
+        }
+      } else if (sheetName === "Technicals") {
+        const rows = asRows(values).map(r => ({ ...r, rsi: num(r.rsi), support: num(r.support), resistance: num(r.resistance), sl: num(r.sl) }));
         if (rows.length) REPO_DATA.technicals = rows;
-      } else if (file === "derivatives.txt") {
-        const rows = parseDelimited(raw);
+      } else if (sheetName === "Derivatives Positioning") {
+        const rows = asRows(values);
         if (rows.length) REPO_DATA.derivativesPulse = rows;
-      } else if (file === "smallcases.txt") {
-        const rows = parseDelimited(raw).map(r => ({ ...r, holdings: (r.holdings || "").split(",").map(p => { const [ticker, weight] = p.split(":"); return { ticker: (ticker || "").trim(), weight: Number(weight) || 0 }; }).filter(h => h.ticker) }));
+      } else if (sheetName === "Smallcases") {
+        const rows = asRows(values).map(r => ({
+          ...r,
+          holdings: String(r.holdings || "").split(",").map(p => {
+            const [ticker, weight] = p.split(":");
+            return { ticker: (ticker || "").trim(), weight: num(weight) };
+          }).filter(h => h.ticker)
+        }));
         if (rows.length) REPO_DATA.smallcases = rows;
-      } else if (file === "strategies.txt") {
-        const rows = parseDelimited(raw);
+      } else if (sheetName === "Option Strategies") {
+        const rows = asRows(values);
         if (rows.length) REPO_DATA.optionStrategies = rows;
-      } else if (file === "sectors.txt") {
-        const rows = parseDelimited(raw).map(r => ({ ...r, w1: Number(r.w1) || 0, m1: Number(r.m1) || 0, m3: Number(r.m3) || 0, rs: Number(r.rs) || 0 }));
+      } else if (sheetName === "sectors") {
+        const rows = asRows(values).map(r => ({ ...r, w1: num(r.w1), m1: num(r.m1), m3: num(r.m3), rs: num(r.rs) }));
         if (rows.length) REPO_DATA.sectors = rows;
-      } else if (file === "events.txt") {
-        const rows = parseDelimited(raw);
-        const ev = rows.filter(r => r.record_type === "event").map(r => ({ date: r.col1, title: r.col2, type: r.col3, note: r.col4 }));
+      } else if (sheetName === "events") {
+        const rows = asRows(values);
+        const ev = rows.filter(r => r.record_type === "event").map(r => ({ date: sheetDate(r.col1), title: r.col2, type: r.col3, note: r.col4 }));
         const tk = rows.filter(r => r.record_type === "takeaway").map(r => ({ ticker: r.col1, note: r.col2 }));
         if (ev.length) REPO_DATA.events = ev;
         if (tk.length) REPO_DATA.earningsTakeaways = tk;
-      } else if (file === "library.txt") {
-        const rows = parseDelimited(raw);
+      } else if (sheetName === "library") {
+        const rows = asRows(values);
         if (rows.length) REPO_DATA.library = rows;
       }
     }
 
     async function syncRepoData(manual = false) {
-      const bust = Date.now();
-      const isFileProtocol = window.location.protocol === "file:";
-      await Promise.all(DATA_FILES.map(async (file) => {
-        if (isFileProtocol) { syncState[file] = "fallback"; return; }
-        try {
-          const res = await fetch(`./data/${file}?v=${bust}`, { cache: "no-store" });
-          if (!res.ok) throw new Error(res.status);
-          const raw = await res.text();
-          applyTextData(file, raw);
-          syncState[file] = "loaded";
-        } catch (_) { syncState[file] = "fallback"; }
-      }));
+      if (!GOOGLE_SHEETS_API_KEY || GOOGLE_SHEETS_API_KEY === "PASTE_YOUR_GOOGLE_SHEETS_API_KEY_HERE") {
+        SHEET_TABS.forEach(name => syncState[name] = "fallback");
+        renderSyncDrawer();
+        if (manual) showToast("Add your Google Sheets API key in the HTML configuration first.");
+        return;
+      }
+      try {
+        const ranges = SHEET_TABS.map(name => `'${name}'!A:Z`);
+        const params = new URLSearchParams({ key: GOOGLE_SHEETS_API_KEY, valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "SERIAL_NUMBER" });
+        ranges.forEach(range => params.append("ranges", range));
+        const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values:batchGet?${params.toString()}`;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) {
+          const detail = await response.text();
+          throw new Error(`Google Sheets API ${response.status}: ${detail.slice(0, 240)}`);
+        }
+        const payload = await response.json();
+        const byRange = new Map((payload.valueRanges || []).map(v => [v.range.split("!")[0].replace(/^'|'$/g, ""), v.values || []]));
+        SHEET_TABS.forEach(name => {
+          try {
+            const values = byRange.get(name);
+            applyGoogleSheetData(name, values);
+            syncState[name] = "loaded";
+          } catch (err) {
+            console.warn(`Could not load sheet tab ${name}:`, err);
+            syncState[name] = "error";
+          }
+        });
+      } catch (err) {
+        console.error("Google Sheets refresh failed:", err);
+        SHEET_TABS.forEach(name => syncState[name] = "error");
+        if (manual) showToast(`Google Sheets error: ${err.message}`);
+      }
       document.getElementById("sync-stamp").textContent = `Checked ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} IST`;
       renderPulse(); renderWatchlist(); renderDossiers(); renderTechnicals(); renderDerivatives(); renderSmallcases(); renderStrategies(); renderSectors(); renderEvents(); renderLibrary(); renderSyncDrawer();
-      if (manual) showToast("Synced ./data/*.txt with cache-busting.");
+      if (manual && Object.values(syncState).every(s => s === "loaded")) showToast("All Google Sheets tabs refreshed.");
     }
 
     /* ==================== HELPERS ==================== */
