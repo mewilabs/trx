@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRX Market Intelligence Repo — Indian Nifty & Derivatives Hub</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for financial numerals -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            navy: {
+              900: '#0b1628',
+              800: '#10203a',
+              700: '#1a3052',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Base typography & smooth scrolling */
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Custom subtle scrollbars for tables */
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Left-aligned financial table styling */
+    .repo-table th,
+    .repo-table td {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    .repo-table thead th {
+      background-color: #f1f5f9;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .repo-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    /* CSS Hover Tooltips for Status Pills */
+    .tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: help;
+    }
+    .tooltip-wrap .tooltip-text {
+      visibility: hidden;
+      opacity: 0;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background-color: #0b1628;
+      color: #f8fafc;
+      font-size: 0.72rem;
+      font-weight: 500;
+      line-height: 1.35;
+      padding: 0.45rem 0.7rem;
+      border-radius: 0.5rem;
+      white-space: normal;
+      width: max-content;
+      max-width: 220px;
+      text-align: left;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
+      transition: all 0.16s ease;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .tooltip-wrap .tooltip-text::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: #0b1628 transparent transparent transparent;
+    }
+    .tooltip-wrap:hover .tooltip-text,
+    .tooltip-wrap:focus .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Desktop Dropdown Menus */
+    .nav-dropdown-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .nav-dropdown:hover .nav-dropdown-panel,
+    .nav-dropdown.open .nav-dropdown-panel {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Page transition animation */
+    .view-section {
+      display: none;
+      animation: fadeSlide 0.2s ease-out;
+    }
+    .view-section.active {
+      display: block;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Toast notification */
+    #toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY TOP NAVIGATION ==================== -->
+  <header class="sticky top-0 z-50 bg-navy-900 text-slate-100 border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <button onclick="navigateTo('market-pulse')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm group-hover:bg-emerald-500/25 transition">
+            TRX
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm font-bold tracking-tight text-white">Market Intelligence</div>
+            <div class="text-[11px] text-slate-400 font-medium">NSE Nifty &amp; Derivatives Repo</div>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden xl:flex items-center gap-1 text-[13px] font-medium">
+          <!-- 1. Home Dropdown -->
+          <div class="relative nav-dropdown" id="dd-home">
+            <button onclick="toggleDropdown('dd-home')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 inline-flex items-center gap-1 transition" data-group="home">
+              Home
+              <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="nav-dropdown-panel absolute left-0 mt-1 w-52 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+              <button onclick="navigateTo('market-pulse')" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center justify-between">
+                <span>Market Pulse</span>
+                <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Live</span>
+              </button>
+              <button onclick="navigateTo('about')" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50">About</button>
+              <button onclick="navigateTo('contact')" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50">Contact</button>
+            </div>
+          </div>
+
+          <!-- 2–5 Core Links -->
+          <button onclick="navigateTo('watchlist')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="watchlist">Watchlist</button>
+          <button onclick="navigateTo('dossiers')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="dossiers">Dossiers</button>
+          <button onclick="navigateTo('technicals')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="technicals">Technicals</button>
+          <button onclick="navigateTo('derivatives')" class="nav-link px-3 py-2 rounded-lg text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 transition" data-page="derivatives">Derivatives</button>
+
+          <!-- 6. Advisory Dropdown -->
+          <div class="relative nav-dropdown" id="dd-advisory">
+            <button onclick="toggleDropdown('dd-advisory')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 inline-flex items-center gap-1 transition" data-group="advisory">
+              Advisory
+              <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="nav-dropdown-panel absolute left-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+              <button onclick="navigateTo('smallcases')" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50">TRX Smallcases</button>
+              <button onclick="navigateTo('option-strategies')" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50">Nifty Option Strategies</button>
+            </div>
+          </div>
+
+          <!-- 7–10 Links -->
+          <button onclick="navigateTo('sectors')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="sectors">Sectors</button>
+          <button onclick="navigateTo('events')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="events">Events</button>
+          <button onclick="navigateTo('library')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="library">Library</button>
+          <button onclick="navigateTo('playbook')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="playbook">Playbook</button>
+        </nav>
+
+        <!-- Mobile Menu Button -->
+        <div class="xl:hidden flex items-center gap-2">
+          <button onclick="toggleSyncDrawer()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Sync</button>
+          <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none" aria-label="Open menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Hourly Data Sync Status Bar -->
+    <div id="sync-status-bar" class="bg-navy-800/95 border-t border-slate-800 text-[11px] text-slate-300">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 font-mono">
+          <span id="sync-badge" class="px-2 py-0.5 rounded bg-slate-700 text-slate-100 font-semibold">INIT</span>
+          <span id="sync-summary">Loading ./data/*.txt…</span>
+          <span id="sync-stamp" class="text-slate-400"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="syncRepoData(true)" class="px-2.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-semibold transition">Refresh</button>
+          <button onclick="toggleSyncDrawer()" class="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/15 text-white font-semibold transition">Sync &amp; Sheets Guide</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Sync Status & Google Sheets Apps Script Drawer -->
+    <div id="sync-drawer" class="hidden bg-slate-900 border-t border-slate-700 text-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between">
+          <div class="font-bold text-white">Loaded ./data/ Text Files (Cache-Busted Hourly Sync)</div>
+          <button onclick="copyAppsScript()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Copy Apps Script</button>
+        </div>
+        <div id="sync-file-list" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 font-mono"></div>
+        <div class="text-[11px] text-slate-400">
+          GitHub Actions cron: <code class="text-emerald-300">0 * * * *</code> (hourly) · Apps Script pushes pipe-delimited tabs via GitHub Contents API · Local <code class="text-slate-200">file://</code> auto-falls back to embedded sample data.
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden xl:hidden bg-navy-800 border-t border-slate-700/60 px-4 py-3 space-y-1 text-sm">
+      <div class="px-2 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Home</div>
+      <button onclick="navigateTo('market-pulse', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-100 hover:bg-white/10">Market Pulse</button>
+      <button onclick="navigateTo('about', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">About</button>
+      <button onclick="navigateTo('contact', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Contact</button>
+
+      <div class="px-2 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Research &amp; Markets</div>
+      <button onclick="navigateTo('watchlist', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Watchlist (Screener)</button>
+      <button onclick="navigateTo('dossiers', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Stock Dossiers</button>
+      <button onclick="navigateTo('technicals', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Technicals &amp; Levels</button>
+      <button onclick="navigateTo('derivatives', true)" class="block w-full text-left px-3 py-2 rounded-lg text-emerald-300 hover:bg-emerald-500/10">NIFTY Derivatives Lab</button>
+
+      <div class="px-2 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Advisory</div>
+      <button onclick="navigateTo('smallcases', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">TRX Smallcases</button>
+      <button onclick="navigateTo('option-strategies', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Nifty Option Strategies</button>
+
+      <div class="px-2 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">More</div>
+      <button onclick="navigateTo('sectors', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Sector Rotation</button>
+      <button onclick="navigateTo('events', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Events &amp; Catalysts</button>
+      <button onclick="navigateTo('library', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Library (E-Books)</button>
+      <button onclick="navigateTo('playbook', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Playbook &amp; Risk Guide</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ================================================================
+         1A. HOME > MARKET PULSE
+    ================================================================= -->
+    <section id="view-market-pulse" class="view-section active space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            ● Market Pulse
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-2 tracking-tight">Nifty 50 Intelligence Dashboard</h1>
+          <p class="text-sm text-slate-600 mt-1">30-second daily orientation for NSE equities and Tuesday weekly index derivatives.</p>
+        </div>
+        <div class="text-xs text-slate-500 font-mono bg-white border border-slate-200 rounded-lg px-3 py-1.5 self-start sm:self-auto">
+          Updated: 19 Dec 2026, IST
+        </div>
+      </div>
+
+      <!-- 3-Bullet TL;DR Box -->
+      <div class="bg-navy-900 text-slate-100 rounded-2xl p-5 sm:p-6 border border-slate-800 shadow-sm">
+        <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          TL;DR — What Matters Today
+        </div>
+        <ul id="pulse-tldr" class="space-y-2 text-sm text-slate-200 leading-relaxed list-disc pl-5"></ul>
+      </div>
+
+      <!-- KPI Strip -->
+      <div id="pulse-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"></div>
+
+      <!-- Quick-Jump Navigation Cards + Mini Sector Movers -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button onclick="navigateTo('watchlist')" class="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-400 hover:shadow-md transition group">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 group-hover:text-navy-900">Screener</div>
+            <div class="text-base font-bold text-navy-900 mt-1">Universe &amp; Watchlist →</div>
+            <p class="text-xs text-slate-600 mt-1.5">Filter 12 tracked Nifty 50 leaders by sector, valuation, 52W distance, and status.</p>
+          </button>
+          <button onclick="navigateTo('derivatives')" class="text-left bg-white border border-emerald-200 rounded-xl p-5 hover:border-emerald-400 hover:shadow-md transition group">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Weekly Expiry</div>
+            <div class="text-base font-bold text-navy-900 mt-1">NIFTY Derivatives Lab →</div>
+            <p class="text-xs text-slate-600 mt-1.5">Tue, 22 Dec expiry positioning, Max Pain, PCR, OI walls, and SEBI 2% ELM notes.</p>
+          </button>
+          <button onclick="navigateTo('smallcases')" class="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-400 hover:shadow-md transition group">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Advisory</div>
+            <div class="text-base font-bold text-navy-900 mt-1">TRX Smallcases →</div>
+            <p class="text-xs text-slate-600 mt-1.5">Curated thematic equity baskets with target weights and rebalance rules.</p>
+          </button>
+          <button onclick="navigateTo('playbook')" class="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-400 hover:shadow-md transition group">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Risk Tool</div>
+            <div class="text-base font-bold text-navy-900 mt-1">Position Sizing Calculator →</div>
+            <p class="text-xs text-slate-600 mt-1.5">Compute exact share quantity and max rupee risk before placing any trade.</p>
+          </button>
+        </div>
+
+        <!-- Top Sector Movers Mini-Table -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-navy-900">Top Sector Movers (1W)</h2>
+            <button onclick="navigateTo('sectors')" class="text-xs font-semibold text-emerald-700 hover:underline">View all →</button>
+          </div>
+          <div class="overflow-x-auto flex-grow">
+            <table class="repo-table w-full text-xs">
+              <thead>
+                <tr>
+                  <th>Index</th>
+                  <th>1W %</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody id="pulse-sector-movers"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         1B. HOME > ABOUT
+    ================================================================= -->
+    <section id="view-about" class="view-section space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Home / About</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">About TRX Market Intelligence Repo</h1>
+        <p class="text-sm text-slate-600 mt-1">Signal over noise — built as a clean, private-style reference hub for friends investing in Indian equities.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white border border-slate-200 rounded-xl p-6">
+          <div class="w-9 h-9 rounded-lg bg-slate-100 text-navy-900 flex items-center justify-center font-bold mb-3">01</div>
+          <h2 class="text-base font-bold text-navy-900">Our Mission</h2>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Most retail investors drown in Telegram tips and noisy news feeds. TRX Repo distills NSE Nifty-listed opportunities and weekly derivatives mechanics into structured, scannable checklists.
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-6">
+          <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold mb-3">02</div>
+          <h2 class="text-base font-bold text-navy-900">Research Methodology</h2>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Every stock and setup passes a 3-lens filter: <strong>Fundamental Quality</strong> (ROE, debt, cash flows), <strong>Technical Structure</strong> (EMA alignment, RS vs. Nifty), and <strong>Derivatives Hygiene</strong> (defined risk, OI walls, IV context).
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-6">
+          <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold mb-3">03</div>
+          <h2 class="text-base font-bold text-navy-900">Update Cadence</h2>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            <strong>Daily / Pre-Expiry:</strong> Market Pulse &amp; NIFTY Derivatives OI levels.<br/>
+            <strong>Weekly (Weekends):</strong> Watchlist, Technical levels &amp; Sector rotation.<br/>
+            <strong>Quarterly:</strong> Stock Dossiers &amp; Smallcase rebalancing.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6">
+        <h2 class="text-base font-bold text-navy-900 mb-3">Credited Data Sources &amp; Tools</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+          <a href="https://www.nseindia.com" target="_blank" rel="noopener" class="p-3 rounded-lg border border-slate-200 hover:border-slate-400 transition">
+            <div class="font-bold text-navy-900">NSE India</div>
+            <div class="text-xs text-slate-500">Official bhavcopy &amp; option chain</div>
+          </a>
+          <a href="https://www.screener.in" target="_blank" rel="noopener" class="p-3 rounded-lg border border-slate-200 hover:border-slate-400 transition">
+            <div class="font-bold text-navy-900">Screener.in</div>
+            <div class="text-xs text-slate-500">Quarterly financials &amp; ratios</div>
+          </a>
+          <a href="https://in.tradingview.com" target="_blank" rel="noopener" class="p-3 rounded-lg border border-slate-200 hover:border-slate-400 transition">
+            <div class="font-bold text-navy-900">TradingView</div>
+            <div class="text-xs text-slate-500">Multi-timeframe charting</div>
+          </a>
+          <a href="https://chartink.com" target="_blank" rel="noopener" class="p-3 rounded-lg border border-slate-200 hover:border-slate-400 transition">
+            <div class="font-bold text-navy-900">Chartink</div>
+            <div class="text-xs text-slate-500">Custom Nifty technical scans</div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         1C. HOME > CONTACT
+    ================================================================= -->
+    <section id="view-contact" class="view-section space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Home / Contact</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Suggest a Stock, Book, or Fix</h1>
+        <p class="text-sm text-slate-600 mt-1">Keep the repo sharp — send suggestions for Nifty watchlists, library additions, or report broken links.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6">
+          <h2 class="text-base font-bold text-navy-900 mb-4">Quick Feedback / Suggestion Form</h2>
+          <form id="contact-form" onsubmit="handleContactSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Your Name</label>
+                <input type="text" required placeholder="e.g., Arjun" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+                <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500">
+                  <option>Suggest a Nifty Stock</option>
+                  <option>Suggest a Library E-Book</option>
+                  <option>Report Broken Link / Data Fix</option>
+                  <option>General Feedback</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Details / Message</label>
+              <textarea required rows="4" placeholder="Share ticker symbol, book title, or note..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"></textarea>
+            </div>
+            <button type="submit" class="inline-flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition">
+              Send Suggestion
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <h2 class="text-base font-bold text-navy-900">Direct Channels</h2>
+          <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold uppercase text-slate-500">Email</div>
+            <div class="text-sm font-mono font-semibold text-navy-900 mt-0.5">repo-admin@example.com</div>
+          </div>
+          <div class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-bold uppercase text-emerald-700">WhatsApp Group</div>
+            <div class="text-sm font-mono font-semibold text-emerald-900 mt-0.5">+91 98XXX XXXXX (Friends Circle)</div>
+          </div>
+          <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold uppercase text-slate-500">Note</div>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              This form runs client-side in this single-file template. Connect it to Formspree, Google Forms, or Netlify Forms when hosting.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         2. WATCHLIST (UNIVERSE & SCREENER)
+    ================================================================= -->
+    <section id="view-watchlist" class="view-section space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Universe &amp; Screener</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Nifty 50 Core Watchlist</h1>
+          <p class="text-sm text-slate-600 mt-1">Curated liquid large-caps. Hover over status badges for quick setup notes.</p>
+        </div>
+        <div class="w-full sm:w-64">
+          <input id="watchlist-search" oninput="renderWatchlist()" type="text" placeholder="Search ticker or sector..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="watchlist-sector-pills" class="flex flex-wrap gap-1.5"></div>
+        <select id="watchlist-status-filter" onchange="renderWatchlist()" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+          <option value="All">Status: All</option>
+          <option value="Accumulate">Accumulate</option>
+          <option value="Hold">Hold</option>
+          <option value="Watch">Watch</option>
+          <option value="Avoid">Avoid</option>
+        </select>
+      </div>
+
+      <!-- Watchlist Table -->
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="repo-table w-full text-sm">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Sector</th>
+                <th>Price (₹)</th>
+                <th>52W High Dist %</th>
+                <th>P/E (x)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="watchlist-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         3. STOCK DOSSIERS (DEEP DIVES)
+    ================================================================= -->
+    <section id="view-dossiers" class="view-section space-y-5">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Deep Dives</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Stock Dossiers</h1>
+        <p class="text-sm text-slate-600 mt-1">Standardized one-page summaries for apples-to-apples comparison.</p>
+      </div>
+
+      <div id="dossier-tabs" class="flex flex-wrap gap-2"></div>
+      <div id="dossier-content"></div>
+    </section>
+
+    <!-- ================================================================
+         4. TECHNICALS & LEVELS
+    ================================================================= -->
+    <section id="view-technicals" class="view-section space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Price Action &amp; Momentum</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Technicals &amp; Key Levels</h1>
+        <p class="text-sm text-slate-600 mt-1">Multi-stock moving average alignment, RSI state, and hard invalidation levels.</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="repo-table w-full text-sm">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Trend State</th>
+                <th>20/50/200 EMA</th>
+                <th>RSI (14)</th>
+                <th>Key Support (₹)</th>
+                <th>Key Resistance (₹)</th>
+                <th>Invalidation SL (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="technicals-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive Pre-Entry Checklist -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-navy-900">Pre-Entry Confirmation Checklist</h2>
+          <span id="checklist-progress" class="text-xs font-mono font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 / 5 checked</span>
+        </div>
+        <div id="entry-checklist" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         5. NIFTY DERIVATIVES LAB (WEEKLY EXPIRIES)
+    ================================================================= -->
+    <section id="view-derivatives" class="view-section space-y-6">
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+          ● Tuesday Weekly Cycle
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-2">NIFTY Derivatives Lab</h1>
+        <p class="text-sm text-slate-600 mt-1">Weekly index option positioning, expiry-day playbook, and SEBI risk guardrails.</p>
+      </div>
+
+      <!-- Expiry Countdown Banner -->
+      <div class="bg-navy-900 text-white rounded-2xl p-5 sm:p-6 border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Next Weekly Expiry</div>
+          <div class="text-xl font-extrabold font-mono mt-1">Tue, 22 Dec 2026</div>
+          <div class="text-xs text-slate-400 mt-0.5">NIFTY 50 Index Options</div>
+        </div>
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Next Monthly Expiry</div>
+          <div class="text-xl font-extrabold font-mono mt-1">Tue, 29 Dec 2026</div>
+          <div class="text-xs text-slate-400 mt-0.5">Last Tuesday of the month</div>
+        </div>
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Contract Lot Size</div>
+          <div class="text-xl font-extrabold font-mono mt-1">65 Units</div>
+          <div class="text-xs text-slate-400 mt-0.5">Per NIFTY option / future lot</div>
+        </div>
+      </div>
+
+      <!-- Important Rule Callout -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+        <span class="text-amber-600 font-bold text-base leading-none mt-0.5">⚠</span>
+        <p class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+          <strong>Contract Rule Reminder:</strong> Under SEBI's single-benchmark weekly expiry framework, <strong>only NIFTY 50</strong> offers weekly option expiries on NSE (every Tuesday). <strong>Bank Nifty, FinNifty, Midcap Nifty, and single stocks expire monthly only</strong> (last Tuesday of the month).
+        </p>
+      </div>
+
+      <!-- Option Chain Positioning Pulse Strip -->
+      <div id="derivatives-pulse" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"></div>
+
+      <!-- Expiry-Day Playbook & Capital Guardrails -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+          <h2 class="text-base font-bold text-navy-900">Expiry-Day Playbook (Tuesday Cycle)</h2>
+          <ul class="space-y-2.5 text-sm text-slate-700">
+            <li class="flex gap-2.5"><span class="text-emerald-600 font-bold">✓</span><span><strong>Pre-Market (8:45–9:15 AM):</strong> Note GIFT Nifty gap, global cues, and overnight Call/Put OI buildup near ATM ± 2 strikes.</span></li>
+            <li class="flex gap-2.5"><span class="text-emerald-600 font-bold">✓</span><span><strong>Opening 15-Min Range (9:15–9:30 AM):</strong> Let initial spike volatility settle before deploying directional or hedged spreads.</span></li>
+            <li class="flex gap-2.5"><span class="text-amber-600 font-bold">⚠</span><span><strong>Theta Decay Window (11:00 AM–1:45 PM):</strong> Rangebound sessions see accelerated ATM premium decay — favor defined-risk spreads.</span></li>
+            <li class="flex gap-2.5"><span class="text-rose-600 font-bold">✕</span><span><strong>Gamma Warning (Post-2:00 PM IST):</strong> Short-covering moves accelerate sharply. Avoid naked short options.</span></li>
+            <li class="flex gap-2.5"><span class="text-amber-600 font-bold">⚠</span><span><strong>SEBI 2% ELM Reminder:</strong> Additional <strong>2% Extreme Loss Margin (ELM)</strong> applies on short index options on expiry day. Keep buffer cash free.</span></li>
+          </ul>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+          <h2 class="text-base font-bold text-navy-900">Capital Guardrails &amp; When to Sit Out</h2>
+          <ul class="space-y-2.5 text-sm text-slate-700">
+            <li class="flex gap-2.5"><span class="text-emerald-600 font-bold">✓</span><span><strong>Max Risk Rule:</strong> Cap loss at <strong>1%–2% of total trading capital</strong> per expiry setup.</span></li>
+            <li class="flex gap-2.5"><span class="text-emerald-600 font-bold">✓</span><span><strong>Hard Stop-Loss:</strong> Place system stop-loss orders immediately upon entry — never widen stops mentally.</span></li>
+            <li class="flex gap-2.5"><span class="text-rose-600 font-bold">✕</span><span><strong>Sit Out on Event Spikes:</strong> Skip aggressive option selling ahead of RBI MPC, Union Budget, or major US Fed announcements.</span></li>
+            <li class="flex gap-2.5"><span class="text-rose-600 font-bold">✕</span><span><strong>VIX Regime Check:</strong> If India VIX jumps &gt;15% intraday, reduce position size by half or switch to debit spreads.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         6A. ADVISORY > TRX SMALLCASES
+    ================================================================= -->
+    <section id="view-smallcases" class="view-section space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Advisory / TRX Smallcases</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">TRX Thematic Equity Baskets</h1>
+        <p class="text-sm text-slate-600 mt-1">Model Nifty 50 portfolios structured by risk appetite and rebalance cadence.</p>
+      </div>
+
+      <!-- Disclaimer Banner -->
+      <div class="bg-slate-100 border border-slate-300 rounded-xl px-4 py-3 text-xs text-slate-700 flex items-center gap-2.5">
+        <span class="font-bold text-navy-900">Disclaimer:</span>
+        <span>Educational research frameworks only — <strong>not SEBI-registered investment advice</strong>. Verify personal suitability before deploying capital.</span>
+      </div>
+
+      <div id="smallcases-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ================================================================
+         6B. ADVISORY > NIFTY OPTION STRATEGIES
+    ================================================================= -->
+    <section id="view-option-strategies" class="view-section space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Advisory / Nifty Option Strategies</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Weekly Expiry Strategy Templates</h1>
+          <p class="text-sm text-slate-600 mt-1">Structured, risk-defined payoff frameworks organized by market view.</p>
+        </div>
+      </div>
+
+      <div id="strategy-filter-pills" class="flex flex-wrap gap-1.5"></div>
+      <div id="strategies-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ================================================================
+         7. SECTOR ROTATION & BREADTH
+    ================================================================= -->
+    <section id="view-sectors" class="view-section space-y-5">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Relative Strength</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Sector Rotation &amp; Breadth</h1>
+        <p class="text-sm text-slate-600 mt-1">Track where institutional flows are rotating relative to the benchmark Nifty 50.</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="repo-table w-full text-sm">
+            <thead>
+              <tr>
+                <th>Sector Index</th>
+                <th>1W %</th>
+                <th>1M %</th>
+                <th>3M %</th>
+                <th>RS vs. Nifty 50</th>
+                <th>Regime</th>
+              </tr>
+            </thead>
+            <tbody id="sectors-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         8. EVENTS, RESULTS & CATALYSTS
+    ================================================================= -->
+    <section id="view-events" class="view-section space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Calendar</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Events, Results &amp; Catalysts</h1>
+        <p class="text-sm text-slate-600 mt-1">Key upcoming corporate actions, macro dates, and post-earnings notes.</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="repo-table w-full text-sm">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Event / Company</th>
+                <th>Type</th>
+                <th>Why It Matters</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-base font-bold text-navy-900 mb-3">Recent Post-Earnings Takeaways</h2>
+        <div id="earnings-takeaways" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         9. LIBRARY (E-BOOKS DIRECTORY)
+    ================================================================= -->
+    <section id="view-library" class="view-section space-y-5">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Reading Room</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Library — E-Books Directory</h1>
+        <p class="text-sm text-slate-600 mt-1">Curated classics, Indian market frameworks, technical analysis, and free official PDFs.</p>
+      </div>
+
+      <div id="library-filter-pills" class="flex flex-wrap gap-1.5"></div>
+
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="repo-table w-full text-sm">
+            <thead>
+              <tr>
+                <th>Book Title &amp; Author</th>
+                <th>Category</th>
+                <th>Difficulty</th>
+                <th>1-Line Takeaway</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="library-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         10. REPO & INVESTOR PLAYBOOK
+    ================================================================= -->
+    <section id="view-playbook" class="view-section space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tools &amp; Rules</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Investor Playbook &amp; Position Sizing</h1>
+        <p class="text-sm text-slate-600 mt-1">Authoritative external links and a live rupee-risk position sizing calculator.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Live Position Sizing Calculator -->
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+          <h2 class="text-base font-bold text-navy-900 mb-1">Position Sizing Calculator (₹)</h2>
+          <p class="text-xs text-slate-500 mb-4">Calculate exact share quantity based on your maximum allowed risk per trade.</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Total Capital (₹)</label>
+              <input id="calc-capital" oninput="calculatePosition()" type="number" value="500000" min="1000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Risk per Trade (%)</label>
+              <input id="calc-risk" oninput="calculatePosition()" type="number" value="1" step="0.25" min="0.1" max="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Entry Price (₹)</label>
+              <input id="calc-entry" oninput="calculatePosition()" type="number" value="1750" step="1" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Stop Loss Price (₹)</label>
+              <input id="calc-sl" oninput="calculatePosition()" type="number" value="1680" step="1" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-200">
+            <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Quantity</div>
+              <div id="res-qty" class="text-lg font-extrabold font-mono text-navy-900 mt-0.5">—</div>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Position Value</div>
+              <div id="res-value" class="text-sm sm:text-base font-bold font-mono text-navy-900 mt-1">—</div>
+            </div>
+            <div class="bg-rose-50 rounded-lg p-3 border border-rose-200">
+              <div class="text-[10px] font-bold uppercase text-rose-700">Max Loss (₹)</div>
+              <div id="res-loss" class="text-sm sm:text-base font-bold font-mono text-rose-800 mt-1">—</div>
+            </div>
+            <div class="bg-emerald-50 rounded-lg p-3 border border-emerald-200">
+              <div class="text-[10px] font-bold uppercase text-emerald-700">% of Capital</div>
+              <div id="res-pct" class="text-sm sm:text-base font-bold font-mono text-emerald-800 mt-1">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- External Authority Directory -->
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+          <h2 class="text-base font-bold text-navy-900 mb-3">Quick-Launch External Links</h2>
+          <div id="playbook-links" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
+      <div>
+        <span class="font-bold text-navy-900">TRX Market Intelligence Repo</span> — Curated resource hub for NSE Nifty equities &amp; weekly index derivatives.
+        <div class="mt-0.5">Educational framework only; not SEBI-registered investment advice. Verify data independently before trading.</div>
+      </div>
+      <div class="font-mono bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg whitespace-nowrap">
+      <div class="font-mono bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg whitespace-nowrap" id="footer-data-stamp">
+        Data as of 19 Dec 2026, IST
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- ==================== CENTRALIZED DATA & APP LOGIC ==================== -->
+  <script>
+    /**
+     * CENTRALIZED FALLBACK DATA (used when opened via file:// or if a ./data/*.txt file is missing)
+     */
+    const REPO_DATA = {
+      tldr: [
+        "NIFTY 50 holds above key 20-EMA support with steady DII absorption offsetting mild FII profit booking.",
+        "India VIX remains contained near 13.8 — favoring defined-risk spreads ahead of Tue, 22 Dec weekly expiry.",
+        "Relative strength is rotating into Banking, Pharma, and IT while select Energy names consolidate."
+      ],
+      kpis: [
+        { label: "NIFTY 50", value: "24,685", sub: "+0.62% (+152 pts)", status: "bull" },
+        { label: "India VIX", value: "13.84", sub: "-3.1% · Calm regime", status: "neutral" },
+        { label: "FII Net Cash", value: "-₹642 Cr", sub: "Mild selling", status: "warn" },
+        { label: "DII Net Cash", value: "+₹1,480 Cr", sub: "Steady inflows", status: "bull" },
+        { label: "Adv / Dec", value: "1.45", sub: "31 Adv / 19 Dec", status: "bull" },
+        { label: "Next Weekly Exp.", value: "Tue, 22 Dec", sub: "Lot Size: 65 units", status: "neutral" }
+      ],
+      watchlist: [
+        { ticker: "HDFCBANK", sector: "Banking", price: 1785, dist52w: -2.4, pe: 19.8, status: "Accumulate", tip: "Healthy deposit growth & breakout above 200-EMA." },
+        { ticker: "ICICIBANK", sector: "Banking", price: 1320, dist52w: -1.8, pe: 18.9, status: "Accumulate", tip: "Industry-leading ROA & clean asset quality." },
+        { ticker: "SBIN", sector: "Banking", price: 842, dist52w: -7.6, pe: 10.6, status: "Hold", tip: "Core PSU play; wait for dip near 810 support." },
+        { ticker: "TCS", sector: "IT", price: 4210, dist52w: -8.1, pe: 31.2, status: "Hold", tip: "Strong deal pipeline; watching margin expansion." },
+        { ticker: "INFY", sector: "IT", price: 1915, dist52w: -3.2, pe: 28.5, status: "Accumulate", tip: "Recovering US BFSI spend & upward guidance." },
+        { ticker: "RELIANCE", sector: "Energy", price: 1265, dist52w: -20.5, pe: 25.1, status: "Watch", tip: "Consolidating below 200-EMA; await reversal." },
+        { ticker: "SUNPHARMA", sector: "Pharma", price: 1890, dist52w: -3.5, pe: 39.4, status: "Accumulate", tip: "Specialty US portfolio driving steady margins." },
+        { ticker: "M&M", sector: "Auto", price: 3045, dist52w: -5.4, pe: 29.8, status: "Hold", tip: "Strong SUV backlog; rural recovery tailwind." },
+        { ticker: "ITC", sector: "FMCG", price: 472, dist52w: -10.8, pe: 28.2, status: "Hold", tip: "Defensive yield cushion; rangebound price action." },
+        { ticker: "LT", sector: "Infra", price: 3790, dist52w: -4.2, pe: 37.6, status: "Accumulate", tip: "Record domestic + Middle East order book." },
+        { ticker: "BHARTIARTL", sector: "Infra", price: 1640, dist52w: -7.9, pe: 58.2, status: "Watch", tip: "ARPU uptrend intact; rich short-term valuation." },
+        { ticker: "TITAN", sector: "FMCG", price: 3410, dist52w: -12.1, pe: 86.4, status: "Avoid", tip: "Elevated multiple & gold price margin headwinds." }
+      ],
+      dossiers: {
+        HDFCBANK: {
+          name: "HDFC Bank Ltd.",
+          sector: "Banking",
+          summary: "India's largest private sector lender offering retail, corporate, and wholesale banking with deep digital distribution.",
+          kpis: { roe: "16.8%", de: "N/A (Bank)", revGrowth: "+11.2%", delivery: "61.4%" },
+          holding: { promoter: "0.0% (Wide)", fii: "47.2%", dii: "35.6%" },
+          bull: [
+            "Gradual CD-ratio normalization supports margin recovery.",
+            "Valuations remain reasonable vs. 10-year historical average.",
+            "Steady retail branch expansion capturing low-cost CASA."
+          ],
+          bear: [
+            "Intense deposit mobilization competition across large banks.",
+            "Near-term loan growth calibrated below historical pace.",
+            "Sensitive to sharp RBI rate-cut cycle margin compression."
+          ]
+        },
+        TCS: {
+          name: "Tata Consultancy Services",
+          sector: "IT",
+          summary: "Global IT services, consulting, and business solutions leader with industry-benchmark operating margins.",
+          kpis: { roe: "51.5%", de: "0.08", revGrowth: "+6.1%", delivery: "54.8%" },
+          holding: { promoter: "71.8%", fii: "12.4%", dii: "11.2%" },
+          bull: [
+            "High free cash flow generation & consistent dividend payouts.",
+            "Strong multi-year cloud and GenAI enterprise deal wins.",
+            "Defensively positioned if INR weakens against USD."
+          ],
+          bear: [
+            "Discretionary client spend in US/Europe still cautious.",
+            "Sub-10% revenue growth limits aggressive P/E expansion.",
+            "Wage inflation and attrition spikes can squeeze EBIT."
+          ]
+        },
+        RELIANCE: {
+          name: "Reliance Industries Ltd.",
+          sector: "Energy / Telecom / Retail",
+          summary: "Diversified Indian conglomerate spanning O2C refining, Jio digital telecom, Reliance Retail, and New Energy.",
+          kpis: { roe: "9.4%", de: "0.42", revGrowth: "+5.8%", delivery: "58.1%" },
+          holding: { promoter: "50.3%", fii: "21.8%", dii: "16.9%" },
+          bull: [
+            "Jio tariff hikes flow straight through to EBITDA.",
+            "Retail footprint optimization lifting per-store profitability.",
+            "Long-term optionality from New Energy gigafactories."
+          ],
+          bear: [
+            "Volatile global refining & petchem margins weigh on O2C.",
+            "Stock trading below key moving averages until trigger emerges.",
+            "High capex cycle delays immediate free-cash-flow surge."
+          ]
+        },
+        SUNPHARMA: {
+          name: "Sun Pharmaceutical Industries",
+          sector: "Pharma",
+          summary: "India's largest specialty pharmaceutical company with leadership in dermatology, ophthalmology, and chronic therapies.",
+          kpis: { roe: "16.2%", de: "0.04", revGrowth: "+10.4%", delivery: "52.3%" },
+          holding: { promoter: "54.5%", fii: "17.9%", dii: "18.6%" },
+          bull: [
+            "Specialty drug portfolio drives durable US margin expansion.",
+            "Dominant domestic chronic therapy franchise.",
+            "Virtually debt-free balance sheet supporting R&D."
+          ],
+          bear: [
+            "USFDA inspection observations remain a recurring sector risk.",
+            "Generic price erosion in non-specialty portfolio.",
+            "Trades at a premium P/E multiple requiring steady execution."
+          ]
+        }
+      },
+      technicals: [
+        { ticker: "HDFCBANK", trend: "Uptrend", ema: "20 > 50 > 200", rsi: 61, support: "1,720", resistance: "1,825", sl: "1,685" },
+        { ticker: "ICICIBANK", trend: "Uptrend", ema: "20 > 50 > 200", rsi: 59, support: "1,280", resistance: "1,360", sl: "1,245" },
+        { ticker: "INFY", trend: "Uptrend", ema: "20 > 50 > 200", rsi: 64, support: "1,850", resistance: "1,980", sl: "1,810" },
+        { ticker: "RELIANCE", trend: "Downtrend", ema: "20 < 50 < 200", rsi: 39, support: "1,210", resistance: "1,320", sl: "1,185" },
+        { ticker: "SUNPHARMA", trend: "Uptrend", ema: "20 > 50 > 200", rsi: 62, support: "1,825", resistance: "1,960", sl: "1,790" },
+        { ticker: "LT", trend: "Sideways", ema: "20 ≈ 50 > 200", rsi: 53, support: "3,650", resistance: "3,880", sl: "3,590" }
+      ],
+      checklist: [
+        "Price is above the rising 50-EMA / 200-EMA on Daily chart.",
+        "Relative Strength vs. Nifty 50 is flat or trending higher.",
+        "Breakout or bounce confirmed by above-average volume.",
+        "Stop-loss level is predefined (max 1–2% account risk).",
+        "No major earnings or RBI event within the next 48 hours."
+      ],
+      derivativesPulse: [
+        { label: "Max Pain", value: "24,650", sub: "Tue, 22 Dec Expiry" },
+        { label: "PCR (OI)", value: "1.12", sub: "Mildly bullish bias" },
+        { label: "Call OI Wall", value: "25,000 CE", sub: "Strong resistance" },
+        { label: "Put OI Floor", value: "24,500 PE", sub: "Immediate support" },
+        { label: "IV Percentile", value: "38%", sub: "Low–Moderate IV" }
+      ],
+      smallcases: [
+        {
+          name: "Core Compounders",
+          risk: "Low–Moderate",
+          rebalance: "Quarterly",
+          rationale: "High-ROE Nifty leaders built to compound steadily through market cycles with minimal churn.",
+          exit: "Exit if ROE drops below 14% for 2 consecutive years or thesis breaks.",
+          holdings: [
+            { ticker: "HDFCBANK", weight: 25 },
+            { ticker: "ICICIBANK", weight: 20 },
+            { ticker: "INFY", weight: 20 },
+            { ticker: "SUNPHARMA", weight: 20 },
+            { ticker: "ITC", weight: 15 }
+          ]
+        },
+        {
+          name: "Nifty Momentum Leaders",
+          risk: "High",
+          rebalance: "Monthly",
+          rationale: "Captures top relative-strength Nifty stocks trading above 20/50/200 EMAs.",
+          exit: "Exit on weekly close below 50-EMA or RS rank slipping below top 40%.",
+          holdings: [
+            { ticker: "LT", weight: 25 },
+            { ticker: "M&M", weight: 25 },
+            { ticker: "SUNPHARMA", weight: 20 },
+            { ticker: "ICICIBANK", weight: 15 },
+            { ticker: "INFY", weight: 15 }
+          ]
+        },
+        {
+          name: "Dividend & Quality Shield",
+          risk: "Low",
+          rebalance: "Quarterly",
+          rationale: "Defensive, cash-rich franchises providing downside cushion and steady dividends.",
+          exit: "Trim if dividend payout ratio deteriorates or debt rises sharply.",
+          holdings: [
+            { ticker: "ITC", weight: 30 },
+            { ticker: "TCS", weight: 25 },
+            { ticker: "SBIN", weight: 20 },
+            { ticker: "HDFCBANK", weight: 15 },
+            { ticker: "INFY", weight: 10 }
+          ]
+        }
+      ],
+      optionStrategies: [
+        {
+          name: "Iron Condor",
+          view: "Rangebound",
+          profit: "Net Credit Received",
+          loss: "Spread Width − Net Credit",
+          breakeven: "Short Call + Credit / Short Put − Credit",
+          vix: "Moderate–High (13–18)",
+          margin: "~₹55,000 / lot",
+          adjust: "Roll untested side closer if spot breaches short strike delta > 0.35."
+        },
+        {
+          name: "Bull Call Spread",
+          view: "Bullish",
+          profit: "Strike Width − Net Debit",
+          loss: "Net Debit Paid",
+          breakeven: "Long Call Strike + Net Debit",
+          vix: "Low–Moderate (< 16)",
+          margin: "~₹22,000 / lot",
+          adjust: "Book 50% profit at 70% of max value; avoid holding deep into Tue afternoon."
+        },
+        {
+          name: "Bear Put Spread",
+          view: "Bearish",
+          profit: "Strike Width − Net Debit",
+          loss: "Net Debit Paid",
+          breakeven: "Long Put Strike − Net Debit",
+          vix: "Low–Moderate (< 17)",
+          margin: "~₹24,000 / lot",
+          adjust: "Close or trail stop if Nifty reclaims previous day's high on volume."
+        },
+        {
+          name: "Long Straddle (Event Play)",
+          view: "Volatile",
+          profit: "Unlimited (big move either side)",
+          loss: "Total Premium Paid (CE + PE)",
+          breakeven: "ATM ± Combined Premium",
+          vix: "Low (< 13 before event)",
+          margin: "Upfront Net Premium",
+          adjust: "Exit quickly post-event once directional break occurs to avoid IV crush."
+        },
+        {
+          name: "Jade Lizard",
+          view: "Rangebound",
+          profit: "Total Credit (no upside risk)",
+          loss: "Downside below Short Put − Credit",
+          breakeven: "Short Put − Total Credit",
+          vix: "Elevated (14–20)",
+          margin: "~₹75,000 / lot",
+          adjust: "Defend put side if spot breaks below Put OI floor."
+        }
+      ],
+      sectors: [
+        { name: "Nifty Pharma", w1: 2.8, m1: 5.4, m3: 11.2, rs: 82, regime: "Leading" },
+        { name: "Nifty IT", w1: 2.1, m1: 4.1, m3: 8.6, rs: 76, regime: "Leading" },
+        { name: "Nifty Bank", w1: 1.4, m1: 2.9, m3: 6.1, rs: 68, regime: "Improving" },
+        { name: "Nifty Auto", w1: 0.7, m1: 1.2, m3: 4.5, rs: 58, regime: "Improving" },
+        { name: "Nifty Infra", w1: 0.3, m1: 0.6, m3: 3.1, rs: 52, regime: "Neutral" },
+        { name: "Nifty FMCG", w1: -0.6, m1: -1.8, m3: -2.4, rs: 38, regime: "Lagging" },
+        { name: "Nifty Metal", w1: -1.2, m1: -2.9, m3: -4.1, rs: 31, regime: "Lagging" },
+        { name: "Nifty Energy", w1: -1.5, m1: -3.4, m3: -6.8, rs: 24, regime: "Lagging" }
+      ],
+      events: [
+        { date: "22 Dec 2026", title: "NIFTY 50 Weekly Expiry", type: "Derivatives", note: "Tuesday weekly expiry; SEBI 2% ELM on short options." },
+        { date: "29 Dec 2026", title: "Monthly F&O Expiry (All Indices)", type: "Derivatives", note: "Last Tuesday expiry for Nifty, Bank Nifty, FinNifty & stocks." },
+        { date: "09 Jan 2027", title: "TCS Q3 FY27 Results (Est.)", type: "Earnings", note: "Sets tone for Indian IT deal pipeline and margin commentary." },
+        { date: "18 Jan 2027", title: "HDFC Bank Q3 FY27 Results (Est.)", type: "Earnings", note: "Watch CD ratio, NIM trajectory, and deposit growth." },
+        { date: "05 Feb 2027", title: "RBI MPC Policy Decision", type: "Macro", note: "High-volatility window for Bank Nifty & rate-sensitive sectors." }
+      ],
+      earningsTakeaways: [
+        { ticker: "INFY", note: "Raised FY guidance mid-point; discretionary US banking deals stabilizing." },
+        { ticker: "SUNPHARMA", note: "Specialty revenue crossed key milestone, offsetting generic pricing pressure." },
+        { ticker: "LT", note: "Strong domestic infra execution with healthy EBITDA margin visibility." }
+      ],
+      library: [
+        { title: "The Intelligent Investor", author: "Benjamin Graham", category: "Equities", diff: "Intermediate", takeaway: "Foundational framework on margin of safety and Mr. Market.", link: "https://www.harpercollins.com" },
+        { title: "One Up On Wall Street", author: "Peter Lynch", category: "Equities", diff: "Beginner", takeaway: "How everyday investors spot great growth companies early.", link: "https://www.simonandschuster.com" },
+        { title: "The Psychology of Money", author: "Morgan Housel", category: "Equities", diff: "Beginner", takeaway: "Why behavior and patience beat complex spreadsheets.", link: "https://www.harriman-house.com" },
+        { title: "Coffee Can Investing", author: "Saurabh Mukherjea", category: "Indian Market", diff: "Beginner", takeaway: "Low-churn portfolio strategy using Indian compounders.", link: "https://penguin.co.in" },
+        { title: "Diamonds in the Dust", author: "Saurabh Mukherjea", category: "Indian Market", diff: "Intermediate", takeaway: "Avoiding accounting traps & identifying clean Indian promoters.", link: "https://penguin.co.in" },
+        { title: "Trading in the Zone", author: "Mark Douglas", category: "Technicals", diff: "All Levels", takeaway: "Mastering probabilities, discipline, and emotional execution.", link: "https://www.penguinrandomhouse.com" },
+        { title: "Technical Analysis of Financial Markets", author: "John J. Murphy", category: "Technicals", diff: "Intermediate", takeaway: "Comprehensive bible of trends, patterns, and indicators.", link: "https://www.penguinrandomhouse.com" },
+        { title: "Option Volatility & Pricing", author: "Sheldon Natenberg", category: "Derivatives", diff: "Advanced", takeaway: "Essential deep dive into Greeks, implied volatility, and risk.", link: "https://www.mhprofessional.com" },
+        { title: "Zerodha Varsity (Free Modules)", author: "Zerodha", category: "Free PDFs", diff: "Beginner", takeaway: "Best free Indian equity & F&O curriculum in PDF/web form.", link: "https://zerodha.com/varsity/" },
+        { title: "SEBI / NISM Investor Handbooks", author: "SEBI / NISM", category: "Free PDFs", diff: "Beginner", takeaway: "Official regulatory guides for safe investing in India.", link: "https://investor.sebi.gov.in/" }
+      ],
+      playbookLinks: [
+        { name: "NSE India", desc: "Official Option Chain & Bhavcopy", url: "https://www.nseindia.com" },
+        { name: "Screener.in", desc: "10Y financials & custom ratios", url: "https://www.screener.in" },
+        { name: "Trendlyne", desc: "Shareholding & delivery % spikes", url: "https://trendlyne.com" },
+        { name: "Chartink", desc: "Intraday & swing Nifty scanners", url: "https://chartink.com" },
+        { name: "TradingView", desc: "Clean charts & alerts", url: "https://in.tradingview.com" },
+        { name: "Sensibull / Quantsapp", desc: "Live F&O strategy payoff charts", url: "https://web.sensibull.com" }
+      ]
+    };
+
+    const DATA_FILES = [
+      "meta.txt", "pulse.txt", "watchlist.txt", "dossiers.txt", "technicals.txt",
+      "derivatives.txt", "smallcases.txt", "strategies.txt", "sectors.txt", "events.txt", "library.txt"
+    ];
+    const syncState = Object.fromEntries(DATA_FILES.map(f => [f, "pending"]));
+
+    const APPS_SCRIPT_TEMPLATE = `function pushSheetToGitHub() {
+  const OWNER = "YOUR_GITHUB_USER", REPO = "trx-market-repo", BRANCH = "main";
+  const TOKEN = PropertiesService.getScriptProperties().getProperty("GH_TOKEN");
+  const tabs = [["Meta","data/meta.txt"],["Pulse","data/pulse.txt"],["Watchlist","data/watchlist.txt"],["Dossiers","data/dossiers.txt"],["Technicals","data/technicals.txt"],["Derivatives","data/derivatives.txt"],["Smallcases","data/smallcases.txt"],["Strategies","data/strategies.txt"],["Sectors","data/sectors.txt"],["Events","data/events.txt"],["Library","data/library.txt"]];
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  tabs.forEach(([sheetName, path]) => {
+    const sh = ss.getSheetByName(sheetName); if (!sh) return;
+    const rows = sh.getDataRange().getValues().map(r => r.join("|")).join("\\n");
+    const url = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + path;
+    const res = UrlFetchApp.fetch(url, { headers: { Authorization: "Bearer " + TOKEN }, muteHttpExceptions: true });
+    const sha = res.getResponseCode() === 200 ? JSON.parse(res.getContentText()).sha : undefined;
+    UrlFetchApp.fetch(url, { method: "put", contentType: "application/json", headers: { Authorization: "Bearer " + TOKEN }, payload: JSON.stringify({ message: "sync " + path, content: Utilities.base64Encode(rows, Utilities.Charset.UTF_8), branch: BRANCH, sha }) });
+  });
+}`;
+
+    // Parse pipe (|) or TSV text into an array of row objects using the header row.
+    const parseDelimited = (raw) => {
+      const lines = raw.replace(/\r\n/g, "\n").split("\n").map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const delim = lines[0].includes("|") ? "|" : "\t";
+      const headers = lines[0].split(delim).map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const vals = line.split(delim);
+        return Object.fromEntries(headers.map((h, i) => [h, (vals[i] ?? "").trim()]));
+      });
+    };
+
+    const toggleSyncDrawer = () => document.getElementById("sync-drawer").classList.toggle("hidden");
+    const copyAppsScript = () => {
+      const ta = document.createElement("textarea");
+      ta.value = APPS_SCRIPT_TEMPLATE; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); document.body.removeChild(ta);
+      showToast("Google Apps Script copied to clipboard.");
+    };
+
+    function renderSyncDrawer() {
+      const okCount = Object.values(syncState).filter(s => s === "loaded").length;
+      const badge = document.getElementById("sync-badge");
+      badge.textContent = okCount === DATA_FILES.length ? "LIVE ./data/" : okCount > 0 ? "PARTIAL" : "FALLBACK";
+      badge.className = `px-2 py-0.5 rounded font-semibold ${okCount === DATA_FILES.length ? "bg-emerald-500/20 text-emerald-300" : okCount > 0 ? "bg-amber-500/20 text-amber-300" : "bg-slate-700 text-slate-200"}`;
+      document.getElementById("sync-summary").textContent = `${okCount}/${DATA_FILES.length} text files loaded`;
+      document.getElementById("sync-file-list").innerHTML = DATA_FILES.map(f => {
+        const st = syncState[f];
+        const cls = st === "loaded" ? "border-emerald-500/40 text-emerald-300 bg-emerald-950/40" : "border-slate-700 text-slate-400 bg-slate-800/60";
+        return `<div class="px-2.5 py-1.5 rounded border ${cls} flex items-center justify-between"><span>${f}</span><span>${st}</span></div>`;
+      }).join("");
+    }
+
+    function applyTextData(file, raw) {
+      if (file === "meta.txt") {
+        const tldr = [];
+        raw.replace(/\r\n/g, "\n").split("\n").map(l => l.trim()).filter(Boolean).forEach(line => {
+          const [k, ...rest] = line.split("|"); const v = rest.join("|").trim();
+          if (k === "tldr" && v) tldr.push(v);
+          if (k === "updated_ist" && v) document.getElementById("footer-data-stamp").textContent = `Data as of ${v}`;
+        });
+        if (tldr.length) REPO_DATA.tldr = tldr;
+      } else if (file === "pulse.txt") {
+        const rows = parseDelimited(raw);
+        if (rows.length) REPO_DATA.kpis = rows;
+      } else if (file === "watchlist.txt") {
+        const rows = parseDelimited(raw).map(r => ({ ...r, price: Number(r.price) || 0, dist52w: Number(r.dist52w) || 0, pe: Number(r.pe) || 0 }));
+        if (rows.length) REPO_DATA.watchlist = rows;
+      } else if (file === "dossiers.txt") {
+        const map = {};
+        parseDelimited(raw).forEach(r => {
+          if (!r.ticker) return;
+          map[r.ticker] = { name: r.name, sector: r.sector, summary: r.summary, kpis: { roe: r.roe, de: r.de, revGrowth: r.revGrowth, delivery: r.delivery }, holding: { promoter: r.promoter, fii: r.fii, dii: r.dii }, bull: (r.bull || "").split("::").map(s => s.trim()).filter(Boolean), bear: (r.bear || "").split("::").map(s => s.trim()).filter(Boolean) };
+        });
+        if (Object.keys(map).length) { REPO_DATA.dossiers = map; selectedDossier = Object.keys(map)[0]; }
+      } else if (file === "technicals.txt") {
+        const rows = parseDelimited(raw).map(r => ({ ...r, rsi: Number(r.rsi) || 0 }));
+        if (rows.length) REPO_DATA.technicals = rows;
+      } else if (file === "derivatives.txt") {
+        const rows = parseDelimited(raw);
+        if (rows.length) REPO_DATA.derivativesPulse = rows;
+      } else if (file === "smallcases.txt") {
+        const rows = parseDelimited(raw).map(r => ({ ...r, holdings: (r.holdings || "").split(",").map(p => { const [ticker, weight] = p.split(":"); return { ticker: (ticker || "").trim(), weight: Number(weight) || 0 }; }).filter(h => h.ticker) }));
+        if (rows.length) REPO_DATA.smallcases = rows;
+      } else if (file === "strategies.txt") {
+        const rows = parseDelimited(raw);
+        if (rows.length) REPO_DATA.optionStrategies = rows;
+      } else if (file === "sectors.txt") {
+        const rows = parseDelimited(raw).map(r => ({ ...r, w1: Number(r.w1) || 0, m1: Number(r.m1) || 0, m3: Number(r.m3) || 0, rs: Number(r.rs) || 0 }));
+        if (rows.length) REPO_DATA.sectors = rows;
+      } else if (file === "events.txt") {
+        const rows = parseDelimited(raw);
+        const ev = rows.filter(r => r.record_type === "event").map(r => ({ date: r.col1, title: r.col2, type: r.col3, note: r.col4 }));
+        const tk = rows.filter(r => r.record_type === "takeaway").map(r => ({ ticker: r.col1, note: r.col2 }));
+        if (ev.length) REPO_DATA.events = ev;
+        if (tk.length) REPO_DATA.earningsTakeaways = tk;
+      } else if (file === "library.txt") {
+        const rows = parseDelimited(raw);
+        if (rows.length) REPO_DATA.library = rows;
+      }
+    }
+
+    async function syncRepoData(manual = false) {
+      const bust = Date.now();
+      const isFileProtocol = window.location.protocol === "file:";
+      await Promise.all(DATA_FILES.map(async (file) => {
+        if (isFileProtocol) { syncState[file] = "fallback"; return; }
+        try {
+          const res = await fetch(`./data/${file}?v=${bust}`, { cache: "no-store" });
+          if (!res.ok) throw new Error(res.status);
+          const raw = await res.text();
+          applyTextData(file, raw);
+          syncState[file] = "loaded";
+        } catch (_) { syncState[file] = "fallback"; }
+      }));
+      document.getElementById("sync-stamp").textContent = `Checked ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} IST`;
+      renderPulse(); renderWatchlist(); renderDossiers(); renderTechnicals(); renderDerivatives(); renderSmallcases(); renderStrategies(); renderSectors(); renderEvents(); renderLibrary(); renderSyncDrawer();
+      if (manual) showToast("Synced ./data/*.txt with cache-busting.");
+    }
+
+    /* ==================== HELPERS ==================== */
+    function statusBadge(status, tip) {
+      const styles = {
+        Accumulate: { cls: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✓" },
+        Hold: { cls: "bg-slate-100 text-slate-700 border-slate-300", icon: "●" },
+        Watch: { cls: "bg-amber-50 text-amber-700 border-amber-200", icon: "⚠" },
+        Avoid: { cls: "bg-rose-50 text-rose-700 border-rose-200", icon: "✕" },
+        Uptrend: { cls: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✓" },
+        Sideways: { cls: "bg-amber-50 text-amber-700 border-amber-200", icon: "●" },
+        Downtrend: { cls: "bg-rose-50 text-rose-700 border-rose-200", icon: "✕" },
+        Leading: { cls: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✓" },
+        Improving: { cls: "bg-sky-50 text-sky-700 border-sky-200", icon: "●" },
+        Neutral: { cls: "bg-slate-100 text-slate-700 border-slate-300", icon: "●" },
+        Lagging: { cls: "bg-rose-50 text-rose-700 border-rose-200", icon: "⚠" }
+      };
+      const cfg = styles[status] || { cls: "bg-slate-100 text-slate-700 border-slate-300", icon: "●" };
+      const tooltipHtml = tip ? `<span class="tooltip-text">${tip}</span>` : "";
+      return `<span tabindex="0" class="tooltip-wrap px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cfg.cls}">${cfg.icon}&nbsp;${status}${tooltipHtml}</span>`;
+    }
+
+    function showToast(message) {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = "bg-navy-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2";
+      el.innerHTML = `<span class="text-emerald-400 font-bold">✓</span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3500);
+    }
+
+    /* ==================== NAVIGATION / SPA ROUTING ==================== */
+    function navigateTo(pageId, closeMobile = false) {
+      // Hide all sections
+      document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+      const target = document.getElementById(`view-${pageId}`);
+      if (target) target.classList.add("active");
+
+      // Highlight active desktop nav link
+      document.querySelectorAll(".nav-link").forEach(btn => {
+        btn.classList.remove("bg-white/15", "text-white");
+      });
+      const activeBtn = document.querySelector(`.nav-link[data-page="${pageId}"]`);
+      if (activeBtn) activeBtn.classList.add("bg-white/15", "text-white");
+      if (["market-pulse", "about", "contact"].includes(pageId)) {
+        document.querySelector('.nav-link[data-group="home"]')?.classList.add("bg-white/15", "text-white");
+      }
+      if (["smallcases", "option-strategies"].includes(pageId)) {
+        document.querySelector('.nav-link[data-group="advisory"]')?.classList.add("bg-white/15", "text-white");
+      }
+
+      // Close dropdowns & mobile menu
+      document.querySelectorAll(".nav-dropdown").forEach(dd => dd.classList.remove("open"));
+      if (closeMobile) {
+        document.getElementById("mobile-menu").classList.add("hidden");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function toggleDropdown(id) {
+      const dd = document.getElementById(id);
+      const isOpen = dd.classList.contains("open");
+      document.querySelectorAll(".nav-dropdown").forEach(el => el.classList.remove("open"));
+      if (!isOpen) dd.classList.add("open");
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById("mobile-menu").classList.toggle("hidden");
+    }
+
+    // Close dropdowns when clicking outside
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".nav-dropdown")) {
+        document.querySelectorAll(".nav-dropdown").forEach(dd => dd.classList.remove("open"));
+      }
+    });
+
+    /* ==================== RENDER FUNCTIONS ==================== */
+    function renderPulse() {
+      document.getElementById("pulse-tldr").innerHTML = REPO_DATA.tldr.map(t => `<li>${t}</li>`).join("");
+
+      document.getElementById("pulse-kpis").innerHTML = REPO_DATA.kpis.map(k => {
+        const subColor = k.status === "bull" ? "text-emerald-700" : k.status === "warn" ? "text-amber-700" : "text-slate-500";
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div>
+            <div class="text-xl font-extrabold font-mono text-navy-900 mt-1 tabular-nums">${k.value}</div>
+            <div class="text-xs font-medium mt-0.5 ${subColor}">${k.sub}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("pulse-sector-movers").innerHTML = REPO_DATA.sectors.slice(0, 5).map(s => `
+        <tr>
+          <td class="font-semibold text-navy-900">${s.name.replace("Nifty ", "")}</td>
+          <td class="font-mono font-semibold ${s.w1 >= 0 ? "text-emerald-700" : "text-rose-700"}">${s.w1 >= 0 ? "+" : ""}${s.w1.toFixed(1)}%</td>
+          <td>${statusBadge(s.regime)}</td>
+        </tr>
+      `).join("");
+    }
+
+    let selectedSector = "All";
+    function initWatchlist() {
+      const sectors = ["All", "Banking", "IT", "Auto", "Pharma", "FMCG", "Energy", "Infra"];
+      document.getElementById("watchlist-sector-pills").innerHTML = sectors.map(sec => `
+        <button onclick="setSectorFilter('${sec}')" id="sec-pill-${sec}" class="px-3 py-1 rounded-full text-xs font-semibold border transition ${sec === 'All' ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'}">${sec}</button>
+      `).join("");
+      renderWatchlist();
+    }
+
+    function setSectorFilter(sec) {
+      selectedSector = sec;
+      document.querySelectorAll("#watchlist-sector-pills button").forEach(btn => {
+        btn.className = "px-3 py-1 rounded-full text-xs font-semibold border transition bg-white text-slate-600 border-slate-300 hover:border-slate-400";
+      });
+      const active = document.getElementById(`sec-pill-${sec}`);
+      if (active) active.className = "px-3 py-1 rounded-full text-xs font-semibold border transition bg-navy-900 text-white border-navy-900";
+      renderWatchlist();
+    }
+
+    function renderWatchlist() {
+      const q = document.getElementById("watchlist-search").value.toLowerCase();
+      const status = document.getElementById("watchlist-status-filter").value;
+      const filtered = REPO_DATA.watchlist.filter(item => {
+        const matchSector = selectedSector === "All" || item.sector === selectedSector;
+        const matchStatus = status === "All" || item.status === status;
+        const matchQuery = item.ticker.toLowerCase().includes(q) || item.sector.toLowerCase().includes(q);
+        return matchSector && matchStatus && matchQuery;
+      });
+      document.getElementById("watchlist-tbody").innerHTML = filtered.length ? filtered.map(row => `
+        <tr>
+          <td class="font-bold font-mono text-navy-900">${row.ticker}</td>
+          <td class="text-slate-600">${row.sector}</td>
+          <td class="font-mono font-semibold tabular-nums">₹${row.price.toLocaleString("en-IN")}</td>
+          <td class="font-mono tabular-nums ${row.dist52w > -5 ? 'text-emerald-700 font-semibold' : 'text-slate-600'}">${row.dist52w.toFixed(1)}%</td>
+          <td class="font-mono tabular-nums text-slate-700">${row.pe.toFixed(1)}</td>
+          <td>${statusBadge(row.status, row.tip)}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" class="text-center text-slate-500 py-8">No matching Nifty stocks found.</td></tr>`;
+    }
+
+    let selectedDossier = "HDFCBANK";
+    function renderDossiers() {
+      const keys = Object.keys(REPO_DATA.dossiers);
+      document.getElementById("dossier-tabs").innerHTML = keys.map(k => `
+        <button onclick="selectDossier('${k}')" class="px-4 py-1.5 rounded-lg text-xs font-mono font-bold border transition ${k === selectedDossier ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'}">${k}</button>
+      `).join("");
+
+      const d = REPO_DATA.dossiers[selectedDossier];
+      document.getElementById("dossier-content").innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">${d.sector}</div>
+              <h2 class="text-xl font-extrabold text-navy-900">${d.name} <span class="font-mono text-base font-semibold text-slate-500">(${selectedDossier})</span></h2>
+              <p class="text-sm text-slate-600 mt-1">${d.summary}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <div class="text-[11px] font-bold uppercase text-slate-500">ROE</div>
+              <div class="text-lg font-extrabold font-mono text-navy-900 mt-0.5">${d.kpis.roe}</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Debt / Equity</div>
+              <div class="text-lg font-extrabold font-mono text-navy-900 mt-0.5">${d.kpis.de}</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Rev Growth</div>
+              <div class="text-lg font-extrabold font-mono text-emerald-700 mt-0.5">${d.kpis.revGrowth}</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Delivery %</div>
+              <div class="text-lg font-extrabold font-mono text-navy-900 mt-0.5">${d.kpis.delivery}</div>
+            </div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 flex flex-wrap gap-6 text-xs">
+            <div><span class="font-bold text-slate-500 uppercase mr-1">Promoter:</span> <span class="font-mono font-bold text-navy-900">${d.holding.promoter}</span></div>
+            <div><span class="font-bold text-slate-500 uppercase mr-1">FII:</span> <span class="font-mono font-bold text-navy-900">${d.holding.fii}</span></div>
+            <div><span class="font-bold text-slate-500 uppercase mr-1">DII:</span> <span class="font-mono font-bold text-navy-900">${d.holding.dii}</span></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4">
+              <h3 class="text-sm font-bold text-emerald-900 mb-2">✓ Bull Case</h3>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-emerald-950 list-disc pl-4">${d.bull.map(b => `<li>${b}</li>`).join("")}</ul>
+            </div>
+            <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-4">
+              <h3 class="text-sm font-bold text-rose-900 mb-2">✕ Bear Case</h3>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-rose-950 list-disc pl-4">${d.bear.map(b => `<li>${b}</li>`).join("")}</ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectDossier(ticker) {
+      selectedDossier = ticker;
+      renderDossiers();
+    }
+
+    function renderTechnicals() {
+      document.getElementById("technicals-tbody").innerHTML = REPO_DATA.technicals.map(t => `
+        <tr>
+          <td class="font-mono font-bold text-navy-900">${t.ticker}</td>
+          <td>${statusBadge(t.trend)}</td>
+          <td class="font-mono text-xs text-slate-700">${t.ema}</td>
+          <td class="font-mono font-semibold ${t.rsi > 65 ? 'text-amber-700' : t.rsi < 40 ? 'text-rose-700' : 'text-navy-900'}">${t.rsi}</td>
+          <td class="font-mono text-emerald-700 font-semibold">${t.support}</td>
+          <td class="font-mono text-rose-700 font-semibold">${t.resistance}</td>
+          <td class="font-mono text-slate-700">${t.sl}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("entry-checklist").innerHTML = REPO_DATA.checklist.map((item, idx) => `
+        <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer">
+          <input type="checkbox" onchange="updateChecklistProgress()" class="mt-0.5 w-4 h-4 accent-emerald-600 rounded entry-chk" id="chk-${idx}" />
+          <span class="text-xs sm:text-sm text-slate-700">${item}</span>
+        </label>
+      `).join("");
+    }
+
+    function updateChecklistProgress() {
+      const chks = document.querySelectorAll(".entry-chk");
+      const checked = Array.from(chks).filter(c => c.checked).length;
+      document.getElementById("checklist-progress").textContent = `${checked} / ${chks.length} checked`;
+    }
+
+    function renderDerivatives() {
+      document.getElementById("derivatives-pulse").innerHTML = REPO_DATA.derivativesPulse.map(item => `
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${item.label}</div>
+          <div class="text-lg font-extrabold font-mono text-navy-900 mt-1">${item.value}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${item.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderSmallcases() {
+      document.getElementById("smallcases-grid").innerHTML = REPO_DATA.smallcases.map(sc => `
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">${sc.rebalance} Rebalance</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded ${sc.risk === 'High' ? 'bg-rose-50 text-rose-700' : sc.risk === 'Low' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${sc.risk} Risk</span>
+            </div>
+            <h2 class="text-lg font-extrabold text-navy-900">${sc.name}</h2>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${sc.rationale}</p>
+            <div class="mt-4 space-y-2 border-t border-slate-200 pt-3">
+              ${sc.holdings.map(h => `
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono font-bold text-navy-900">${h.ticker}</span>
+                  <div class="flex items-center gap-2 w-1/2">
+                    <div class="flex-grow bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div class="bg-emerald-500 h-full rounded-full" style="width:${h.weight * 2.5}%"></div>
+                    </div>
+                    <span class="font-mono text-slate-600 w-8 text-right">${h.weight}%</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-600">
+            <strong class="text-navy-900">Exit Trigger:</strong> ${sc.exit}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    let selectedStrategyView = "All";
+    function initStrategies() {
+      const views = ["All", "Bullish", "Bearish", "Rangebound", "Volatile"];
+      document.getElementById("strategy-filter-pills").innerHTML = views.map(v => `
+        <button onclick="setStrategyFilter('${v}')" id="strat-pill-${v}" class="px-3 py-1 rounded-full text-xs font-semibold border transition ${v === 'All' ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'}">${v}</button>
+      `).join("");
+      renderStrategies();
+    }
+
+    function setStrategyFilter(v) {
+      selectedStrategyView = v;
+      document.querySelectorAll("#strategy-filter-pills button").forEach(btn => {
+        btn.className = "px-3 py-1 rounded-full text-xs font-semibold border transition bg-white text-slate-600 border-slate-300 hover:border-slate-400";
+      });
+      document.getElementById(`strat-pill-${v}`).className = "px-3 py-1 rounded-full text-xs font-semibold border transition bg-navy-900 text-white border-navy-900";
+      renderStrategies();
+    }
+
+    function renderStrategies() {
+      const list = REPO_DATA.optionStrategies.filter(s => selectedStrategyView === "All" || s.view === selectedStrategyView);
+      document.getElementById("strategies-grid").innerHTML = list.map(s => `
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-navy-900">${s.name}</h2>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${s.view}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5"><div class="text-emerald-700 font-bold uppercase text-[10px]">Max Profit</div><div class="font-semibold text-navy-900 mt-0.5">${s.profit}</div></div>
+            <div class="bg-rose-50/70 border border-rose-200 rounded-lg p-2.5"><div class="text-rose-700 font-bold uppercase text-[10px]">Max Loss</div><div class="font-semibold text-navy-900 mt-0.5">${s.loss}</div></div>
+          </div>
+          <div class="space-y-1.5 text-xs text-slate-700">
+            <div><strong>Breakeven:</strong> <span class="font-mono">${s.breakeven}</span></div>
+            <div><strong>Ideal VIX:</strong> ${s.vix} &nbsp;·&nbsp; <strong>Est. Margin:</strong> <span class="font-mono font-semibold">${s.margin}</span></div>
+            <div><strong>Adjustment Trigger:</strong> ${s.adjust}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderSectors() {
+      document.getElementById("sectors-tbody").innerHTML = REPO_DATA.sectors.map(s => `
+        <tr>
+          <td class="font-semibold text-navy-900">${s.name}</td>
+          <td class="font-mono font-semibold ${s.w1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.w1 >= 0 ? '+' : ''}${s.w1.toFixed(1)}%</td>
+          <td class="font-mono font-semibold ${s.m1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.m1 >= 0 ? '+' : ''}${s.m1.toFixed(1)}%</td>
+          <td class="font-mono font-semibold ${s.m3 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.m3 >= 0 ? '+' : ''}${s.m3.toFixed(1)}%</td>
+          <td>
+            <div class="flex items-center gap-2 w-36">
+              <div class="flex-grow bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${s.rs >= 60 ? 'bg-emerald-500' : s.rs >= 45 ? 'bg-amber-400' : 'bg-rose-400'}" style="width:${s.rs}%"></div>
+              </div>
+              <span class="font-mono text-xs font-semibold text-slate-700">${s.rs}</span>
+            </div>
+          </td>
+          <td>${statusBadge(s.regime)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderEvents() {
+      document.getElementById("events-tbody").innerHTML = REPO_DATA.events.map(e => `
+        <tr>
+          <td class="font-mono font-semibold text-navy-900 whitespace-nowrap">${e.date}</td>
+          <td class="font-semibold text-navy-900">${e.title}</td>
+          <td><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${e.type}</span></td>
+          <td class="text-slate-600 text-xs sm:text-sm">${e.note}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("earnings-takeaways").innerHTML = REPO_DATA.earningsTakeaways.map(t => `
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+          <div class="font-mono text-sm font-extrabold text-navy-900">${t.ticker}</div>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${t.note}</p>
+        </div>
+      `).join("");
+    }
+
+    let selectedLibraryCat = "All";
+    function initLibrary() {
+      const cats = ["All", "Equities", "Indian Market", "Technicals", "Derivatives", "Free PDFs"];
+      document.getElementById("library-filter-pills").innerHTML = cats.map(c => `
+        <button onclick="setLibraryFilter('${c}')" id="lib-pill-${c.replace(/\s+/g,'-')}" class="px-3 py-1 rounded-full text-xs font-semibold border transition ${c === 'All' ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'}">${c}</button>
+      `).join("");
+      renderLibrary();
+    }
+
+    function setLibraryFilter(c) {
+      selectedLibraryCat = c;
+      document.querySelectorAll("#library-filter-pills button").forEach(btn => {
+        btn.className = "px-3 py-1 rounded-full text-xs font-semibold border transition bg-white text-slate-600 border-slate-300 hover:border-slate-400";
+      });
+      document.getElementById(`lib-pill-${c.replace(/\s+/g,'-')}`).className = "px-3 py-1 rounded-full text-xs font-semibold border transition bg-navy-900 text-white border-navy-900";
+      renderLibrary();
+    }
+
+    function renderLibrary() {
+      const list = REPO_DATA.library.filter(b => selectedLibraryCat === "All" || b.category === selectedLibraryCat);
+      document.getElementById("library-tbody").innerHTML = list.map(b => `
+        <tr>
+          <td>
+            <div class="font-bold text-navy-900">${b.title}</div>
+            <div class="text-xs text-slate-500">${b.author}</div>
+          </td>
+          <td class="text-xs font-semibold text-slate-700">${b.category}</td>
+          <td><span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${b.diff}</span></td>
+          <td class="text-xs text-slate-600 max-w-xs">${b.takeaway}</td>
+          <td><a href="${b.link}" target="_blank" rel="noopener" class="inline-flex items-center text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap">Open →</a></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderPlaybookLinks() {
+      document.getElementById("playbook-links").innerHTML = REPO_DATA.playbookLinks.map(l => `
+        <a href="${l.url}" target="_blank" rel="noopener" class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/30 transition block">
+          <div class="text-sm font-bold text-navy-900">${l.name} →</div>
+          <div class="text-xs text-slate-500 mt-0.5">${l.desc}</div>
+        </a>
+      `).join("");
+    }
+
+    function calculatePosition() {
+      const capital = parseFloat(document.getElementById("calc-capital").value) || 0;
+      const riskPct = parseFloat(document.getElementById("calc-risk").value) || 0;
+      const entry = parseFloat(document.getElementById("calc-entry").value) || 0;
+      const sl = parseFloat(document.getElementById("calc-sl").value) || 0;
+
+      const riskPerShare = Math.abs(entry - sl);
+      if (capital <= 0 || riskPct <= 0 || entry <= 0 || riskPerShare <= 0) {
+        document.getElementById("res-qty").textContent = "—";
+        document.getElementById("res-value").textContent = "—";
+        document.getElementById("res-loss").textContent = "—";
+        document.getElementById("res-pct").textContent = "—";
+        return;
+      }
+
+      const maxRiskRupees = capital * (riskPct / 100);
+      const qty = Math.floor(maxRiskRupees / riskPerShare);
+      const posValue = qty * entry;
+      const actualLoss = qty * riskPerShare;
+      const pctOfCap = (posValue / capital) * 100;
+
+      document.getElementById("res-qty").textContent = qty.toLocaleString("en-IN");
+      document.getElementById("res-value").textContent = `₹${Math.round(posValue).toLocaleString("en-IN")}`;
+      document.getElementById("res-loss").textContent = `₹${Math.round(actualLoss).toLocaleString("en-IN")}`;
+      document.getElementById("res-pct").textContent = `${pctOfCap.toFixed(1)}%`;
+    }
+
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      e.target.reset();
+      showToast("Suggestion recorded locally — thank you for contributing!");
+    }
+
+    /* ==================== INITIALIZE APP ==================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      renderPulse(); initWatchlist(); renderDossiers(); renderTechnicals(); renderDerivatives();
+      renderSmallcases(); initStrategies(); renderSectors(); renderEvents(); initLibrary();
+      renderPlaybookLinks(); calculatePosition(); navigateTo("market-pulse");
+      syncRepoData(false);
+    });
+  </script>
+</body>
+</html>
