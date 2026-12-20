@@ -92,6 +92,7 @@
     const GOOGLE_SHEETS_API_KEY = "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k";
     const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
     const SHEET_TAB_NAME = "NSE_Scrips"; // <-- Change this to your exact Google Sheet tab name
+    const PRICE_TAB_NAME = "price_data";
 
     // ==================== SAMPLE FALLBACK DATA ====================
     const SAMPLE_DATA = [
@@ -426,6 +427,298 @@
       );
     }
 
+    // ==================== PRICE DATA: PARSING ====================
+    const MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+    const serialToDate = (n) => new Date(Date.UTC(1899, 11, 30) + n * 86400000);
+    const parseSheetDate = (v, refYear) => {
+      if (v === "" || v == null) return null;
+      if (typeof v === "number") return v > 20000 ? serialToDate(v) : null;
+      const m = String(v).trim().match(/^(\d{1,2})[-\s/]([A-Za-z]{3})[a-z]*(?:[-\s/](\d{2,4}))?$/);
+      if (!m) return null;
+      const mon = MONTHS[m[2].toLowerCase()];
+      if (mon === undefined) return null;
+      let y = m[3] ? Number(m[3]) : refYear;
+      if (y < 100) y += 2000;
+      return new Date(Date.UTC(y, mon, Number(m[1])));
+    };
+    const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const fmtD = (d) => d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
+    const fmtDF = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const pctS = (n, d = 1) => Number.isFinite(n) ? `${n >= 0 ? "+" : ""}${n.toFixed(d)}%` : "—";
+    const inr = (n) => `₹${fmtNum(n)}`;
+
+    // Layout: ticker | 21dhigh | 21dlow | 21davg | 9davg | high52 | date_high52 | one column per date
+    const parsePriceTab = (values) => {
+      const hi = values.findIndex((r) => String(r[0] ?? "").trim().toLowerCase() === "ticker");
+      if (hi < 0) return {};
+      const now = new Date();
+      const dateCols = [];
+      values[hi].forEach((h, i) => {
+        if (i < 7) return;
+        let d = parseSheetDate(h, now.getFullYear());
+        if (d && d.getTime() > now.getTime() + 7 * 864e5)
+          d = new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCDate()));
+        if (d) dateCols.push({ i, d });
+      });
+      dateCols.sort((a, b) => a.d - b.d);
+      const map = {};
+      values.slice(hi + 1).forEach((r) => {
+        const t = String(r[0] ?? "").trim();
+        if (!t) return;
+        const raw = dateCols.map(({ i, d }) => ({ d, v: parseNum(r[i]) })).filter((x) => Number.isFinite(x.v) && x.v > 0);
+        if (raw.length < 5) return;
+        // Drop cells the Sheet mangled (e.g. a price shown as a date such as "7-Jul")
+        const m = med(raw.map((x) => x.v));
+        const pts = raw.filter((x) => x.v > m / 3 && x.v < m * 3);
+        map[t] = {
+          high21: parseNum(r[1]), low21: parseNum(r[2]), avg21: parseNum(r[3]), avg9: parseNum(r[4]),
+          high52: parseNum(r[5]), high52Date: parseSheetDate(r[6], now.getFullYear()),
+          pts, dropped: dateCols.length - pts.length,
+        };
+      });
+      return map;
+    };
+
+    // ==================== PRICE DATA: ANALYSIS ====================
+    const analyse = (p, target) => {
+      const pts = p.pts, L = pts[pts.length - 1], F = pts[0], last = L.v;
+      const pct = (x, y) => (x / y - 1) * 100;
+      const vs21 = pct(last, p.avg21), vs9 = pct(last, p.avg9), ma = pct(p.avg9, p.avg21);
+      const fromHigh = pct(last, p.high52);
+      const daysSince = p.high52Date ? Math.round((L.d - p.high52Date) / 864e5) : null;
+      const range = p.high21 > p.low21 ? ((last - p.low21) / (p.high21 - p.low21)) * 100 : 50;
+      const upside = Number.isFinite(target) ? pct(target, last) : NaN;
+      const r = pts.slice(1).map((x, i) => Math.log(x.v / pts[i].v));
+      const mu = r.reduce((s, x) => s + x, 0) / r.length;
+      const vol = Math.sqrt(r.reduce((s, x) => s + (x - mu) ** 2, 0) / Math.max(1, r.length - 1)) * 100;
+      const move = pct(last, F.v);
+      const checks = [
+        { t: "Price vs 21-day average", s: vs21 > 0.5 ? 1 : vs21 < -0.5 ? -1 : 0, d: `${pctS(vs21)} vs ${inr(p.avg21)}` },
+        { t: "9-day vs 21-day average", s: ma > 0.5 ? 1 : ma < -0.5 ? -1 : 0, d: `${pctS(ma)} (short-term momentum)` },
+        { t: "Position in 21-day range", s: range >= 66 ? 1 : range <= 33 ? -1 : 0, d: `${range.toFixed(0)}% of the band` },
+        { t: "Distance from 52-week high", s: fromHigh >= -7 ? 1 : fromHigh <= -20 ? -1 : 0, d: `${pctS(fromHigh)} from ${inr(p.high52)}` },
+        { t: "Analyst target upside", s: upside >= 10 ? 1 : upside < 0 ? -1 : 0, d: Number.isFinite(upside) ? `${pctS(upside)} to ${inr(target)}` : "No target available" },
+      ];
+      const score = checks.reduce((s, c) => s + c.s, 0);
+      const verdict =
+        score >= 4 ? { label: "STRONG BUY", cls: "bg-emerald-600" } :
+        score >= 2 ? { label: "BUY", cls: "bg-emerald-500" } :
+        score >= -1 ? { label: "HOLD", cls: "bg-amber-500" } :
+        score >= -3 ? { label: "REDUCE", cls: "bg-orange-500" } :
+                      { label: "SELL", cls: "bg-rose-600" };
+      return { last, L, F, vs21, vs9, ma, fromHigh, daysSince, range, upside, vol, move, checks, score, verdict, n: pts.length };
+    };
+
+    const story = (a, p, name, target) => {
+      const nm = name.replace(/\s+(Limited|Ltd\.?)$/i, "");
+      const out = [];
+      out.push(
+        `${nm} last closed at ${inr(a.last)} on ${fmtDF(a.L.d)}. ` +
+        (a.fromHigh > -2
+          ? `That is within ${Math.abs(a.fromHigh).toFixed(1)}% of its 52-week high of ${inr(p.high52)}, so it is trading at or near its yearly peak.`
+          : `That is ${Math.abs(a.fromHigh).toFixed(1)}% below its 52-week high of ${inr(p.high52)}` +
+            (p.high52Date ? ` (set on ${fmtDF(p.high52Date)}${a.daysSince != null ? `, ${a.daysSince} days ago` : ""})` : "") +
+            `. It needs a ${((p.high52 / a.last - 1) * 100).toFixed(1)}% rise to revisit that peak.`)
+      );
+      out.push(
+        `Price is ${Math.abs(a.vs21).toFixed(1)}% ${a.vs21 >= 0 ? "above" : "below"} the 21-day average (${inr(p.avg21)}) and ` +
+        `${Math.abs(a.vs9).toFixed(1)}% ${a.vs9 >= 0 ? "above" : "below"} the 9-day average (${inr(p.avg9)}). ` +
+        `The 9-day average sits ${Math.abs(a.ma).toFixed(1)}% ${a.ma >= 0 ? "above" : "below"} the 21-day average, ` +
+        (a.ma > 0.5 ? "a bullish set-up: recent sessions are lifting the average and short-term momentum is improving."
+          : a.ma < -0.5 ? "a bearish set-up: recent sessions are dragging the average down and short-term momentum is fading."
+          : "so momentum is flat.")
+      );
+      out.push(
+        `Over the last 21 sessions the stock has traded between ${inr(p.low21)} (support) and ${inr(p.high21)} (resistance). At ${a.range.toFixed(0)}% of that band it is ` +
+        (a.range >= 66 ? "in the upper third: strength, but little room before resistance."
+          : a.range <= 33 ? `in the lower third, close to support. A close below ${inr(p.low21)} would be a breakdown; a bounce from here offers a better risk-reward.`
+          : "in the middle of the band, with no clear edge either way.")
+      );
+      if (Number.isFinite(a.upside))
+        out.push(`The consensus target of ${inr(target)} implies ${Math.abs(a.upside).toFixed(1)}% ${a.upside >= 0 ? "upside" : "downside"} from the last close.`);
+      out.push(`Daily volatility has been about ±${a.vol.toFixed(1)}%. Across the ${a.n} sessions shown, the price moved ${pctS(a.move)}.`);
+      if (a.score <= -2 && a.upside >= 10)
+        out.push(`Mixed picture: analysts see value, but price action is weak. A common approach is to wait for a close back above the 21-day average (${inr(p.avg21)}) before adding.`);
+      if (a.score >= 2 && a.upside < 5)
+        out.push(`Momentum is strong, but the price is already close to the analyst target, so remaining upside may be limited. A trailing stop below the 21-day average (${inr(p.avg21)}) is one way to protect gains.`);
+      return out;
+    };
+
+    // ==================== PRICE DATA: MODAL ====================
+    function PriceDataModal({ scrip, price: p, onClose }) {
+      const [off, setOff] = useState({});
+      const [hov, setHov] = useState(null);
+      useEffect(() => {
+        const k = (e) => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", k);
+        return () => window.removeEventListener("keydown", k);
+      }, [onClose]);
+
+      const name = getVal(scrip, "Name"), ticker = getVal(scrip, "Ticker");
+      const target = parseNum(getVal(scrip, "Target price"));
+      const a = useMemo(() => analyse(p, target), [p, target]);
+      const notes = useMemo(() => story(a, p, name, target), [a, p, name, target]);
+
+      const lines = [
+        { k: "h21", label: "21d High", v: p.high21, c: "#ef4444" },
+        { k: "l21", label: "21d Low", v: p.low21, c: "#f59e0b" },
+        { k: "a21", label: "21d Avg", v: p.avg21, c: "#8b5cf6", dash: "6 4" },
+        { k: "a9", label: "9d Avg", v: p.avg9, c: "#0d9488", dash: "2 3" },
+        { k: "h52", label: "52w High", v: p.high52, c: "#16a34a" },
+        { k: "tgt", label: "Target", v: target, c: "#f97316" },
+      ].filter((l) => Number.isFinite(l.v));
+
+      const W = 920, H = 360, ml = 62, mr = 18, mt = 14, mb = 30, iw = W - ml - mr, ih = H - mt - mb;
+      const pts = p.pts, n = pts.length;
+      const vis = lines.filter((l) => !off[l.k]);
+      const all = [...pts.map((x) => x.v), ...vis.map((l) => l.v)];
+      let lo = Math.min(...all), hi = Math.max(...all);
+      const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+      const X = (i) => ml + (n > 1 ? i / (n - 1) : 0.5) * iw;
+      const Y = (v) => mt + (1 - (v - lo) / (hi - lo)) * ih;
+      const ticks = [0, 1, 2, 3, 4].map((t) => lo + ((hi - lo) * t) / 4);
+      const path = pts.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x.v).toFixed(1)}`).join(" ");
+      const nx = Math.min(6, n);
+      const xi = [...Array(nx).keys()].map((k) => Math.round((k * (n - 1)) / (nx - 1)));
+      const hp = hov !== null ? hov : n - 1;
+      const hPrev = hp > 0 ? pts[hp - 1].v : null;
+      const onMove = (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width) * W;
+        setHov(Math.max(0, Math.min(n - 1, Math.round(((x - ml) / iw) * (n - 1)))));
+      };
+
+      const Stat = ({ label, value, sub, tone }) => (
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</div>
+          <div className={`text-base font-extrabold font-mono tabular-nums mt-0.5 ${tone === "pos" ? "text-emerald-700" : tone === "neg" ? "text-rose-700" : "text-navy-900"}`}>{value}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{sub}</div>
+        </div>
+      );
+
+      return (
+        <div className="fixed inset-0 z-[110] bg-navy-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
+          <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
+            {/* Header */}
+            <div className="bg-navy-900 text-white px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">{ticker}</span>
+                  <span className="text-[11px] text-slate-400 font-mono">Price data · {a.n} sessions · to {fmtDF(a.L.d)}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">{name}</h2>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-left sm:text-right">
+                  <div className="text-xs text-slate-400">Technical read</div>
+                  <div className={`inline-block mt-1 px-3 py-1 rounded-lg text-sm font-extrabold tracking-wide ${a.verdict.cls}`}>{a.verdict.label}</div>
+                  <div className="text-[11px] text-slate-400 font-mono mt-1">Score {a.score > 0 ? "+" : ""}{a.score} of ±5</div>
+                </div>
+                <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-7 space-y-6 max-h-[78vh] overflow-y-auto">
+              {/* Chart */}
+              <div>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 px-2 py-1 rounded-full border border-slate-200 bg-white">
+                    <span className="w-3 h-0.5 rounded bg-blue-500 inline-block"></span>Close
+                  </span>
+                  {lines.map((l) => (
+                    <button key={l.k} onClick={() => setOff((o) => ({ ...o, [l.k]: !o[l.k] }))}
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-1 rounded-full border transition ${off[l.k] ? "border-slate-200 text-slate-400 bg-slate-50" : "border-slate-300 text-slate-700 bg-white hover:bg-slate-50"}`}>
+                      <span className="w-3 h-0.5 rounded inline-block" style={{ background: off[l.k] ? "#cbd5e1" : l.c }}></span>{l.label}
+                    </button>
+                  ))}
+                  <span className="text-[11px] text-slate-400 ml-auto">Tap a line to hide it and zoom the axis</span>
+                </div>
+                <div className="border border-slate-200 rounded-xl p-2 bg-white">
+                  <div className="flex items-baseline justify-between px-2 pb-1 font-mono text-xs">
+                    <span className="text-slate-500">{fmtDF(pts[hp].d)}</span>
+                    <span className="font-bold text-navy-900">
+                      {inr(pts[hp].v)}
+                      {hPrev !== null && <span className={`ml-2 ${pts[hp].v >= hPrev ? "text-emerald-600" : "text-rose-600"}`}>{pctS((pts[hp].v / hPrev - 1) * 100, 2)}</span>}
+                    </span>
+                  </div>
+                  <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto select-none" onMouseMove={onMove} onMouseLeave={() => setHov(null)} onTouchMove={(e) => onMove(e.touches[0] ? { currentTarget: e.currentTarget, clientX: e.touches[0].clientX } : e)}>
+                    {ticks.map((t, i) => (
+                      <g key={i}>
+                        <line x1={ml} x2={W - mr} y1={Y(t)} y2={Y(t)} stroke="#e2e8f0" />
+                        <text x={ml - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#64748b" fontFamily="JetBrains Mono, monospace">{fmtNum(t, 0)}</text>
+                      </g>
+                    ))}
+                    {xi.map((i) => (
+                      <text key={i} x={X(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#64748b">{fmtD(pts[i].d)}</text>
+                    ))}
+                    {vis.map((l) => (
+                      <g key={l.k}>
+                        <line x1={ml} x2={W - mr} y1={Y(l.v)} y2={Y(l.v)} stroke={l.c} strokeWidth="2" strokeDasharray={l.dash || ""} />
+                        <text x={W - mr - 4} y={Y(l.v) - 5} textAnchor="end" fontSize="10.5" fontWeight="600" fill={l.c}>{l.label} {fmtNum(l.v, 0)}</text>
+                      </g>
+                    ))}
+                    <path d={path} fill="none" stroke="#3b82f6" strokeWidth="2.2" strokeLinejoin="round" />
+                    {pts.map((x, i) => <circle key={i} cx={X(i)} cy={Y(x.v)} r={i === hp ? 5 : 2.8} fill="#3b82f6" stroke={i === hp ? "#fff" : "none"} strokeWidth="2" />)}
+                    <line x1={X(hp)} x2={X(hp)} y1={mt} y2={H - mb} stroke="#94a3b8" strokeDasharray="3 3" />
+                  </svg>
+                </div>
+                {p.dropped > 0 && <p className="text-[11px] text-amber-700 mt-1.5">{p.dropped} date column(s) had unreadable values and were skipped. In the Sheet, set those cells to Number format.</p>}
+              </div>
+
+              {/* Key readings */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Key readings</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <Stat label="Vs 52w high" value={pctS(a.fromHigh)} sub={p.high52Date ? `Peak ${fmtDF(p.high52Date)}` : inr(p.high52)} tone={a.fromHigh > -7 ? "pos" : a.fromHigh <= -20 ? "neg" : ""} />
+                  <Stat label="Vs 21d avg" value={pctS(a.vs21)} sub={inr(p.avg21)} tone={a.vs21 >= 0 ? "pos" : "neg"} />
+                  <Stat label="Vs 9d avg" value={pctS(a.vs9)} sub={inr(p.avg9)} tone={a.vs9 >= 0 ? "pos" : "neg"} />
+                  <Stat label="21d range" value={`${a.range.toFixed(0)}%`} sub={`${fmtNum(p.low21, 0)} – ${fmtNum(p.high21, 0)}`} tone={a.range >= 66 ? "pos" : a.range <= 33 ? "neg" : ""} />
+                  <Stat label="Target upside" value={pctS(a.upside)} sub={Number.isFinite(target) ? inr(target) : "—"} tone={a.upside >= 0 ? "pos" : "neg"} />
+                  <Stat label="Daily volatility" value={`±${a.vol.toFixed(1)}%`} sub={`${pctS(a.move)} over ${a.n} days`} />
+                </div>
+              </div>
+
+              {/* Commentary + scorecard */}
+              <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+                <div className="lg:col-span-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">What the chart is saying</h3>
+                  <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
+                    {notes.map((t, i) => <p key={i}>{t}</p>)}
+                  </div>
+                </div>
+                <div className="lg:col-span-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Signal scorecard</h3>
+                  <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+                    {a.checks.map((c) => (
+                      <div key={c.t} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-800">{c.t}</div>
+                          <div className="text-[11px] text-slate-500 font-mono">{c.d}</div>
+                        </div>
+                        <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full border ${c.s > 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : c.s < 0 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}>{c.s > 0 ? "+1" : c.s < 0 ? "−1" : "0"}</span>
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between px-3 py-3 bg-slate-50 rounded-b-xl">
+                      <span className="text-xs font-bold text-navy-900">Verdict</span>
+                      <span className={`px-3 py-1 rounded-lg text-xs font-extrabold text-white ${a.verdict.cls}`}>{a.verdict.label}</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-2">Levels to watch: support {inr(p.low21)}, pivot {inr(p.avg21)}, resistance {inr(p.high21)}.</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Bands: ≥ +4 Strong Buy, +2 to +3 Buy, −1 to +1 Hold, −3 to −2 Reduce, ≤ −4 Sell.</p>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-400 border-t border-slate-100 pt-3">
+                A rule-based reading of the numbers in your price_data tab. Educational only; not SEBI-registered investment advice. Verify before trading.
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     // ==================== MAIN APP ====================
     function App() {
       const [rows, setRows] = useState(SAMPLE_DATA);
@@ -448,6 +741,21 @@
 
       // Detail Modal
       const [selectedScrip, setSelectedScrip] = useState(null);
+
+      const [priceMap, setPriceMap] = useState({});
+      const [selectedPrice, setSelectedPrice] = useState(null);
+
+      const loadPrices = async () => {
+        try {
+          const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${PRICE_TAB_NAME}'!A:AZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=UNFORMATTED_VALUE`;
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          setPriceMap(parsePriceTab((await res.json()).values || []));
+        } catch (e) {
+          console.warn("price_data not loaded:", e.message);
+        }
+      };
+      useEffect(() => { loadPrices(); }, []);
 
       const loadFromSheets = async () => {
         setSyncStatus("INIT");
@@ -754,9 +1062,18 @@
                             ) : "—"}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            <button onClick={() => setSelectedScrip(row)} className="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition">
-                              View Detail
-                            </button>
+                            <div className="flex flex-col gap-1.5">
+                              {priceMap[String(ticker).trim()] && (
+                                <button
+                                  onClick={() => setSelectedPrice({ row, price: priceMap[String(ticker).trim()] })}
+                                  className="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                  Price Data
+                                </button>
+                              )}
+                              <button onClick={() => setSelectedScrip(row)} className="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition">
+                                View Detail
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -804,6 +1121,9 @@
             </div>
           </footer>
 
+          {selectedPrice && (
+            <PriceDataModal scrip={selectedPrice.row} price={selectedPrice.price} onClose={() => setSelectedPrice(null)} />
+          )}
           <ScripDetailModal scrip={selectedScrip} onClose={() => setSelectedScrip(null)} />
         </div>
       );
