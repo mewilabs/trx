@@ -122,6 +122,12 @@ const SHEET_TABS = [
 ];
 const syncState = Object.fromEntries(SHEET_TABS.map(name => [name, "pending"]));
 
+/* Rich text from sheet cells (<b>, <h1>, <ul>, line breaks…). See assets/js/rich-text.js.
+   rich()   = block + inline tags      richIn() = inline tags + <br> only */
+const _plainEsc = v => String(v ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const rich = v => window.TRXRich ? TRXRich.html(v) : _plainEsc(v);
+const richIn = v => window.TRXRich ? TRXRich.inline(v) : _plainEsc(v);
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const toggleSyncDrawer = () => document.getElementById("sync-drawer").classList.toggle("hidden");
 
@@ -581,7 +587,7 @@ function statusBadge(status, tip) {
     Lagging: { cls: "bg-rose-50 text-rose-700 border-rose-200", icon: "⚠" }
   };
   const cfg = styles[status] || { cls: "bg-slate-100 text-slate-700 border-slate-300", icon: "●" };
-  return `<span tabindex="0" class="tooltip-wrap px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cfg.cls}">${cfg.icon}&nbsp;${status}${tip ? `<span class="tooltip-text">${tip}</span>` : ""}</span>`;
+  return `<span tabindex="0" class="tooltip-wrap px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cfg.cls}">${cfg.icon}&nbsp;${status}${tip ? `<span class="tooltip-text">${richIn(tip)}</span>` : ""}</span>`;
 }
 
 function showToast(message) {
@@ -605,10 +611,10 @@ function navigateTo(pageId) {
 }
 
 function renderPulse() {
-  document.getElementById("pulse-tldr").innerHTML = REPO_DATA.tldr.map(t => `<li>${t}</li>`).join("");
+  document.getElementById("pulse-tldr").innerHTML = REPO_DATA.tldr.map(t => `<li>${richIn(t)}</li>`).join("");
   document.getElementById("pulse-kpis").innerHTML = REPO_DATA.kpis.map(k => {
     const subColor = k.status === "bull" ? "text-emerald-700" : k.status === "warn" ? "text-amber-700" : "text-slate-500";
-    return `<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div><div class="text-xl font-extrabold font-mono text-navy-900 mt-1 tabular-nums">${k.value}</div><div class="text-xs font-medium mt-0.5 ${subColor}">${k.sub}</div></div>`;
+    return `<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div><div class="text-xl font-extrabold font-mono text-navy-900 mt-1 tabular-nums">${k.value}</div><div class="text-xs font-medium mt-0.5 ${subColor}">${richIn(k.sub)}</div></div>`;
   }).join("");
   document.getElementById("pulse-sector-movers").innerHTML = REPO_DATA.sectors.slice(0, 5).map(s => `<tr><td class="font-semibold text-navy-900">${s.name.replace("Nifty ", "")}</td><td class="font-mono font-semibold ${s.w1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.w1 >= 0 ? '+' : ''}${s.w1.toFixed(1)}%</td><td>${statusBadge(s.regime)}</td></tr>`).join("");
 }
@@ -639,22 +645,22 @@ function renderDossiers() {
   const keys = Object.keys(REPO_DATA.dossiers);
   document.getElementById("dossier-tabs").innerHTML = keys.map(k => `<button onclick="selectDossier('${k}')" class="px-4 py-1.5 rounded-lg text-xs font-mono font-bold border transition ${k === selectedDossier ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-700 border-slate-300'}">${k}</button>`).join("");
   const d = REPO_DATA.dossiers[selectedDossier];
-  document.getElementById("dossier-content").innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5"><div><div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">${d.sector}</div><h2 class="text-xl font-extrabold text-navy-900">${d.name} (${selectedDossier})</h2><p class="text-sm text-slate-600 mt-1">${d.summary}</p></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4"><h3 class="text-sm font-bold text-emerald-900 mb-2">✓ Bull Case</h3><ul class="space-y-1 text-xs sm:text-sm list-disc pl-4">${d.bull.map(b => `<li>${b}</li>`).join("")}</ul></div><div class="bg-rose-50/60 border border-rose-200 rounded-xl p-4"><h3 class="text-sm font-bold text-rose-900 mb-2">✕ Bear Case</h3><ul class="space-y-1 text-xs sm:text-sm list-disc pl-4">${d.bear.map(b => `<li>${b}</li>`).join("")}</ul></div></div></div>`;
+  document.getElementById("dossier-content").innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5"><div><div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">${d.sector}</div><h2 class="text-xl font-extrabold text-navy-900">${d.name} (${selectedDossier})</h2><div class="rich text-sm text-slate-600 mt-1">${rich(d.summary)}</div></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4"><h3 class="text-sm font-bold text-emerald-900 mb-2">✓ Bull Case</h3><ul class="space-y-1 text-xs sm:text-sm list-disc pl-4">${d.bull.map(b => `<li>${richIn(b)}</li>`).join("")}</ul></div><div class="bg-rose-50/60 border border-rose-200 rounded-xl p-4"><h3 class="text-sm font-bold text-rose-900 mb-2">✕ Bear Case</h3><ul class="space-y-1 text-xs sm:text-sm list-disc pl-4">${d.bear.map(b => `<li>${richIn(b)}</li>`).join("")}</ul></div></div></div>`;
 }
 
 function renderTechnicals() {
   document.getElementById("technicals-tbody").innerHTML = REPO_DATA.technicals.map(t => `<tr><td class="font-mono font-bold text-navy-900">${t.ticker}</td><td>${statusBadge(t.trend)}</td><td class="font-mono text-xs">${t.ema}</td><td class="font-mono font-semibold">${t.rsi}</td><td class="font-mono text-emerald-700 font-semibold">${t.support}</td><td class="font-mono text-rose-700 font-semibold">${t.resistance}</td><td class="font-mono">${t.sl}</td></tr>`).join("");
-  document.getElementById("entry-checklist").innerHTML = REPO_DATA.checklist.map((item, idx) => `<label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer"><input type="checkbox" onchange="updateChecklistProgress()" class="mt-0.5 w-4 h-4 accent-emerald-600 entry-chk" id="chk-${idx}" /><span class="text-xs sm:text-sm text-slate-700">${item}</span></label>`).join("");
+  document.getElementById("entry-checklist").innerHTML = REPO_DATA.checklist.map((item, idx) => `<label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer"><input type="checkbox" onchange="updateChecklistProgress()" class="mt-0.5 w-4 h-4 accent-emerald-600 entry-chk" id="chk-${idx}" /><span class="rich text-xs sm:text-sm text-slate-700">${richIn(item)}</span></label>`).join("");
 }
 function updateChecklistProgress() {
   const chks = document.querySelectorAll(".entry-chk");
   document.getElementById("checklist-progress").textContent = `${Array.from(chks).filter(c => c.checked).length} / ${chks.length} checked`;
 }
 function renderDerivatives() {
-  document.getElementById("derivatives-pulse").innerHTML = REPO_DATA.derivativesPulse.map(item => `<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${item.label}</div><div class="text-lg font-extrabold font-mono text-navy-900 mt-1">${item.value}</div><div class="text-xs text-slate-500 mt-0.5">${item.sub}</div></div>`).join("");
+  document.getElementById("derivatives-pulse").innerHTML = REPO_DATA.derivativesPulse.map(item => `<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${item.label}</div><div class="text-lg font-extrabold font-mono text-navy-900 mt-1">${item.value}</div><div class="text-xs text-slate-500 mt-0.5">${richIn(item.sub)}</div></div>`).join("");
 }
 function renderSmallcases() {
-  document.getElementById("smallcases-grid").innerHTML = REPO_DATA.smallcases.map(sc => `<div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm"><h2 class="text-lg font-extrabold text-navy-900">${sc.name}</h2><p class="text-xs text-slate-600 mt-1">${sc.rationale}</p><div class="mt-3 space-y-1.5 border-t pt-3">${sc.holdings.map(h => `<div class="flex justify-between text-xs"><span class="font-mono font-bold">${h.ticker}</span><span class="font-mono text-slate-600">${h.weight}%</span></div>`).join("")}</div></div>`).join("");
+  document.getElementById("smallcases-grid").innerHTML = REPO_DATA.smallcases.map(sc => `<div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm"><h2 class="text-lg font-extrabold text-navy-900">${sc.name}</h2><div class="rich text-xs text-slate-600 mt-1">${rich(sc.rationale)}</div><div class="mt-3 space-y-1.5 border-t pt-3">${sc.holdings.map(h => `<div class="flex justify-between text-xs"><span class="font-mono font-bold">${h.ticker}</span><span class="font-mono text-slate-600">${h.weight}%</span></div>`).join("")}</div></div>`).join("");
 }
 let selectedStrategyView = "All";
 function initStrategies() {
@@ -663,14 +669,14 @@ function initStrategies() {
 }
 function renderStrategies() {
   const list = REPO_DATA.optionStrategies.filter(s => selectedStrategyView === "All" || s.view === selectedStrategyView);
-  document.getElementById("strategies-grid").innerHTML = list.map(s => `<div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-2"><div class="flex justify-between"><h2 class="text-base font-extrabold text-navy-900">${s.name}</h2><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100">${s.view}</span></div><div class="text-xs text-slate-600"><strong>Profit:</strong> ${s.profit} · <strong>Loss:</strong> ${s.loss}</div><div class="text-xs text-slate-600"><strong>Adjust:</strong> ${s.adjust}</div></div>`).join("");
+  document.getElementById("strategies-grid").innerHTML = list.map(s => `<div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-2"><div class="flex justify-between"><h2 class="text-base font-extrabold text-navy-900">${s.name}</h2><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100">${s.view}</span></div><div class="text-xs text-slate-600"><strong>Profit:</strong> ${richIn(s.profit)} · <strong>Loss:</strong> ${richIn(s.loss)}</div><div class="text-xs text-slate-600"><strong>Adjust:</strong> ${richIn(s.adjust)}</div></div>`).join("");
 }
 function renderSectors() {
   document.getElementById("sectors-tbody").innerHTML = REPO_DATA.sectors.map(s => `<tr><td class="font-semibold text-navy-900">${s.name}</td><td class="font-mono ${s.w1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.w1 >= 0 ? '+' : ''}${s.w1.toFixed(1)}%</td><td class="font-mono">${s.m1 >= 0 ? '+' : ''}${s.m1.toFixed(1)}%</td><td class="font-mono">${s.m3 >= 0 ? '+' : ''}${s.m3.toFixed(1)}%</td><td class="font-mono">${s.rs}</td><td>${statusBadge(s.regime)}</td></tr>`).join("");
 }
 function renderEvents() {
-  document.getElementById("events-tbody").innerHTML = REPO_DATA.events.map(e => `<tr><td class="font-mono font-semibold whitespace-nowrap">${e.date}</td><td class="font-semibold text-navy-900">${e.title}</td><td><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">${e.type}</span></td><td class="text-xs sm:text-sm text-slate-600">${e.note}</td></tr>`).join("");
-  document.getElementById("earnings-takeaways").innerHTML = REPO_DATA.earningsTakeaways.map(t => `<div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-mono text-sm font-extrabold text-navy-900">${t.ticker}</div><p class="text-xs text-slate-600 mt-1">${t.note}</p></div>`).join("");
+  document.getElementById("events-tbody").innerHTML = REPO_DATA.events.map(e => `<tr><td class="font-mono font-semibold whitespace-nowrap">${e.date}</td><td class="font-semibold text-navy-900">${richIn(e.title)}</td><td><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">${e.type}</span></td><td class="text-xs sm:text-sm text-slate-600"><div class="rich">${rich(e.note)}</div></td></tr>`).join("");
+  document.getElementById("earnings-takeaways").innerHTML = REPO_DATA.earningsTakeaways.map(t => `<div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-mono text-sm font-extrabold text-navy-900">${t.ticker}</div><div class="rich text-xs text-slate-600 mt-1">${rich(t.note)}</div></div>`).join("");
 }
 let selectedLibraryCat = "All";
 function initLibrary() {
@@ -679,10 +685,10 @@ function initLibrary() {
 }
 function renderLibrary() {
   const list = REPO_DATA.library.filter(b => selectedLibraryCat === "All" || b.category === selectedLibraryCat);
-  document.getElementById("library-tbody").innerHTML = list.map(b => `<tr><td><div class="font-bold text-navy-900">${b.title}</div><div class="text-xs text-slate-500">${b.author}</div></td><td class="text-xs">${b.category}</td><td class="text-xs">${b.diff}</td><td class="text-xs text-slate-600">${b.takeaway}</td><td><a href="${b.link}" target="_blank" rel="noopener" class="text-xs font-semibold text-emerald-700 hover:underline">Open →</a></td></tr>`).join("");
+  document.getElementById("library-tbody").innerHTML = list.map(b => `<tr><td><div class="font-bold text-navy-900">${richIn(b.title)}</div><div class="text-xs text-slate-500">${richIn(b.author)}</div></td><td class="text-xs">${b.category}</td><td class="text-xs">${b.diff}</td><td class="text-xs text-slate-600"><div class="rich">${rich(b.takeaway)}</div></td><td><a href="${b.link}" target="_blank" rel="noopener" class="text-xs font-semibold text-emerald-700 hover:underline">Open →</a></td></tr>`).join("");
 }
 function renderPlaybookLinks() {
-  document.getElementById("playbook-links").innerHTML = REPO_DATA.playbookLinks.map(l => `<a href="${l.url}" target="_blank" rel="noopener" class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 transition block"><div class="text-sm font-bold text-navy-900">${l.name} →</div><div class="text-xs text-slate-500 mt-0.5">${l.desc}</div></a>`).join("");
+  document.getElementById("playbook-links").innerHTML = REPO_DATA.playbookLinks.map(l => `<a href="${l.url}" target="_blank" rel="noopener" class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 transition block"><div class="text-sm font-bold text-navy-900">${l.name} →</div><div class="text-xs text-slate-500 mt-0.5">${richIn(l.desc)}</div></a>`).join("");
 }
 function calculatePosition() {
   const capital = parseFloat(document.getElementById("calc-capital").value) || 0;
@@ -704,7 +710,7 @@ function renderResearch() {
   const box = document.getElementById("research-list"); if (!box) return;
   const q = document.getElementById("research-search").value.trim().toLowerCase();
   const items = REPO_DATA.research.filter(r => (researchCat === "All" || r.category === researchCat) && (!q || (r.title + " " + r.descText).toLowerCase().includes(q)));
-  box.innerHTML = items.length ? items.map(r => `<article class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm"><h2 class="text-base font-extrabold text-navy-900">${escH(r.title)}</h2><p class="text-xs text-slate-600 mt-1">${escH(r.descText)}</p></article>`).join("") : `<div class="md:col-span-3 text-center text-slate-500 text-sm bg-white border border-slate-200 rounded-xl py-10">No research papers yet.</div>`;
+  box.innerHTML = items.length ? items.map(r => `<article class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm"><h2 class="text-base font-extrabold text-navy-900">${escH(r.title)}</h2><div class="rich text-xs sm:text-sm text-slate-700 mt-3">${rich(r.description)}</div></article>`).join("") : `<div class="md:col-span-3 text-center text-slate-500 text-sm bg-white border border-slate-200 rounded-xl py-10">No research papers yet.</div>`;
 }
 function closePaper() { document.getElementById("research-doc-view").classList.add("hidden"); document.getElementById("research-list-view").classList.remove("hidden"); }
 function handleContactSubmit(e) { e.preventDefault(); e.target.reset(); showToast("Suggestion recorded locally — thank you!"); }
