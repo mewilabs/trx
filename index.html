@@ -210,6 +210,9 @@
           <button onclick="navigateTo('events')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="events">Events</button>
           <button onclick="navigateTo('library')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="library">Library</button>
           <button onclick="navigateTo('playbook')" class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition" data-page="playbook">Playbook</button>
+
+          <!-- 11. Blog (separate page) -->
+          <a href="blog.html" class="px-3 py-2 rounded-lg text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 transition">Blog</a>
         </nav>
 
         <!-- Mobile Menu Button -->
@@ -275,6 +278,7 @@
       <button onclick="navigateTo('events', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Events &amp; Catalysts</button>
       <button onclick="navigateTo('library', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Library (E-Books)</button>
       <button onclick="navigateTo('playbook', true)" class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Playbook &amp; Risk Guide</button>
+      <a href="blog.html" class="block w-full text-left px-3 py-2 rounded-lg text-sky-300 hover:bg-sky-500/10">Blog</a>
     </div>
   </header>
 
@@ -838,9 +842,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
       <div>
         <span class="font-bold text-navy-900">TRX Market Intelligence Repo</span> — Curated resource hub for NSE Nifty equities &amp; weekly index derivatives.
-        <div class="mt-0.5">Educational framework only; not SEBI-registered investment advice. Verify data independently before trading.</div>
+        <div class="mt-0.5">Educational framework only; not SEBI-registered investment advice. Verify data independently before trading. <a href="blog.html" class="text-emerald-700 font-semibold hover:underline">Read the Blog</a></div>
       </div>
-      <div class="font-mono bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg whitespace-nowrap">
       <div class="font-mono bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg whitespace-nowrap" id="footer-data-stamp">
         Data as of 19 Dec 2026, IST
       </div>
@@ -1297,6 +1300,9 @@
       const target = document.getElementById(`view-${pageId}`);
       if (target) target.classList.add("active");
 
+      // Keep the URL hash in sync so pages can be linked from the blog (index.html#watchlist)
+      if (target && location.hash !== `#${pageId}`) history.replaceState(null, "", `#${pageId}`);
+
       // Highlight active desktop nav link
       document.querySelectorAll(".nav-link").forEach(btn => {
         btn.classList.remove("bg-white/15", "text-white");
@@ -1684,7 +1690,16 @@
     window.addEventListener("DOMContentLoaded", () => {
       renderPulse(); initWatchlist(); renderDossiers(); renderTechnicals(); renderDerivatives();
       renderSmallcases(); initStrategies(); renderSectors(); renderEvents(); initLibrary();
-      renderPlaybookLinks(); calculatePosition(); navigateTo("market-pulse");
+      renderPlaybookLinks(); calculatePosition();
+
+      // Open the page named in the URL hash (e.g. index.html#watchlist, linked from the blog)
+      const startPage = location.hash.slice(1);
+      navigateTo(document.getElementById("view-" + startPage) ? startPage : "market-pulse");
+      window.addEventListener("hashchange", () => {
+        const h = location.hash.slice(1);
+        if (document.getElementById("view-" + h)) navigateTo(h);
+      });
+
       syncRepoData(false);
     });
   </script>
