@@ -4,37 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NSE Scrips Screener — TRX Market Intelligence Repo</title>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
+  <link rel="stylesheet" href="assets/css/trx.css" />
+
   <!-- React 18 & Babel Standalone -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-          colors: {
-            navy: {
-              900: '#0b1628',
-              800: '#10203a',
-              700: '#1a3052',
-            },
-          },
-        },
-      },
-    };
-  </script>
 
   <style>
     html { scroll-behavior: smooth; }
@@ -70,17 +55,15 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <!-- Shared Header (injected by layout.js from header.html) -->
-  <div id="site-header"></div>
 
-  <!-- React Screener App -->
+  <!-- SHARED HEADER -->
+  <div id="site-header" class="sticky top-0 z-50"></div>
+
+  <!-- MAIN APP -->
   <div id="root" class="flex-grow flex flex-col"></div>
 
-  <!-- Shared Footer (injected by layout.js from footer.html) -->
-  <footer id="site-footer" class="bg-white border-t border-slate-200 mt-12"></footer>
-
-  <!-- Shared Layout Loader -->
-  <script src="layout.js"></script>
+  <!-- SHARED FOOTER -->
+  <div id="site-footer"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
@@ -1060,7 +1043,7 @@
         <div className="flex-grow flex flex-col">
           {/* ==================== MAIN CONTENT ==================== */}
           <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-            {/* Sheet Sync Bar (moved out of header so header.html stays uniform) */}
+            {/* Sheet Sync Bar */}
             <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <div className="flex flex-wrap items-center gap-2 font-mono">
                 <span className={`px-2 py-0.5 rounded border font-semibold ${badgeCls}`}>{syncStatus}</span>
@@ -1280,5 +1263,9 @@
     const root = ReactDOM.createRoot(document.getElementById("root"));
     root.render(<App />);
   </script>
+
+  <!-- SHARED HEADER / FOOTER INJECTION AND MENU BEHAVIOUR -->
+  <script src="assets/js/layout.js"></script>
+
 </body>
 </html>
