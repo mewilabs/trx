@@ -1,3 +1,5 @@
+main.html
+100%
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -899,9 +901,6 @@
 
   <!-- ==================== CENTRALIZED DATA & APP LOGIC ==================== -->
   <script>
-    /**
-     * CENTRALIZED FALLBACK DATA (used when opened via file:// or if a ./data/*.txt file is missing)
-     */
     const REPO_DATA = {
       research: [],
       tldr: [
@@ -1163,8 +1162,6 @@
       ]
     };
 
-    // Google Sheets is the single read-only source of truth.
-    // Paste your restricted Google Sheets API key below before publishing.
     const GOOGLE_SHEETS_API_KEY = "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k";
     const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
 
@@ -1320,7 +1317,6 @@
       if (manual && Object.values(syncState).every(s => s === "loaded")) showToast("All Google Sheets tabs refreshed.");
     }
 
-    /* ==================== HELPERS ==================== */
     function statusBadge(status, tip) {
       const styles = {
         Accumulate: { cls: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✓" },
@@ -1349,17 +1345,11 @@
       setTimeout(() => { el.remove(); }, 3500);
     }
 
-    /* ==================== NAVIGATION / SPA ROUTING ==================== */
     function navigateTo(pageId, closeMobile = false) {
-      // Hide all sections
       document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
       const target = document.getElementById(`view-${pageId}`);
       if (target) target.classList.add("active");
-
-      // Keep the URL hash in sync so pages can be linked from the blog (index.html#watchlist)
       if (target && location.hash !== `#${pageId}`) history.replaceState(null, "", `#${pageId}`);
-
-      // Highlight active desktop nav link
       document.querySelectorAll(".nav-link").forEach(btn => {
         btn.classList.remove("bg-white/15", "text-white");
       });
@@ -1371,8 +1361,6 @@
       if (["smallcases", "option-strategies"].includes(pageId)) {
         document.querySelector('.nav-link[data-group="advisory"]')?.classList.add("bg-white/15", "text-white");
       }
-
-      // Close dropdowns & mobile menu
       document.querySelectorAll(".nav-dropdown").forEach(dd => dd.classList.remove("open"));
       if (closeMobile) {
         document.getElementById("mobile-menu").classList.add("hidden");
@@ -1391,17 +1379,14 @@
       document.getElementById("mobile-menu").classList.toggle("hidden");
     }
 
-    // Close dropdowns when clicking outside
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".nav-dropdown")) {
         document.querySelectorAll(".nav-dropdown").forEach(dd => dd.classList.remove("open"));
       }
     });
 
-    /* ==================== RENDER FUNCTIONS ==================== */
     function renderPulse() {
       document.getElementById("pulse-tldr").innerHTML = REPO_DATA.tldr.map(t => `<li>${t}</li>`).join("");
-
       document.getElementById("pulse-kpis").innerHTML = REPO_DATA.kpis.map(k => {
         const subColor = k.status === "bull" ? "text-emerald-700" : k.status === "warn" ? "text-amber-700" : "text-slate-500";
         return `
@@ -1412,7 +1397,6 @@
           </div>
         `;
       }).join("");
-
       document.getElementById("pulse-sector-movers").innerHTML = REPO_DATA.sectors.slice(0, 5).map(s => `
         <tr>
           <td class="font-semibold text-navy-900">${s.name.replace("Nifty ", "")}</td>
@@ -1736,9 +1720,6 @@
       document.getElementById("res-pct").textContent = `${pctOfCap.toFixed(1)}%`;
     }
 
-    /* ==================== RESEARCH PAPERS ==================== */
-    // Published Google Docs block cross-site reads (no CORS), so the reader needs a tiny
-    // Apps Script proxy. Paste its web-app URL here. If empty, papers open in a new tab instead.
     const RESEARCH_PROXY_URL = "";
     const paperCache = new Map();
     let researchCat = "All";
@@ -1772,8 +1753,6 @@
         : `<div class="md:col-span-2 lg:col-span-3 text-center text-slate-500 text-sm bg-white border border-slate-200 rounded-xl py-10">${REPO_DATA.research.length ? "No matching papers found." : "No research papers yet. Add rows to the Research_papers tab."}</div>`;
     }
 
-    // Convert Google's class-based styling (bold, italic, colour, alignment...) into real tags,
-    // then strip everything unsafe. Google Docs exports bold/italic as CSS classes, not <b>/<i>.
     function cleanDocHtml(html) {
       const doc = new DOMParser().parseFromString(html, "text/html");
       const css = [...doc.querySelectorAll("style")].map(st => st.textContent).join("\n");
@@ -1856,13 +1835,11 @@
       showToast("Suggestion recorded locally — thank you for contributing!");
     }
 
-    /* ==================== INITIALIZE APP ==================== */
     window.addEventListener("DOMContentLoaded", () => {
       renderPulse(); initWatchlist(); renderDossiers(); renderTechnicals(); renderDerivatives();
       renderSmallcases(); initStrategies(); renderSectors(); renderEvents(); initLibrary(); renderResearch();
       renderPlaybookLinks(); calculatePosition();
 
-      // Open the page named in the URL hash (e.g. index.html#watchlist, linked from the blog)
       const startPage = location.hash.slice(1);
       navigateTo(document.getElementById("view-" + startPage) ? startPage : "market-pulse");
       window.addEventListener("hashchange", () => {
@@ -1875,3 +1852,4 @@
   </script>
 </body>
 </html>
+Displaying main.html.
