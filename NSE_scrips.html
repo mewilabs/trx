@@ -449,7 +449,7 @@
 
     // Layout: ticker | 21dhigh | 21dlow | 21davg | 9davg | high52 | date_high52 | one column per date
     const parsePriceTab = (values) => {
-      const hi = values.findIndex((r) => String(r[0] ?? "").trim().toLowerCase() === "ticker");
+      const hi = values.findIndex((r) => r.slice(0, 3).some((c) => String(c ?? "").trim().toLowerCase() === "21dhigh"));
       if (hi < 0) return {};
       const now = new Date();
       const dateCols = [];
