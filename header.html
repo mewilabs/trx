@@ -1,275 +1,302 @@
-<header class="sticky top-0 z-50 bg-navy-900 text-slate-100 border-b border-slate-800 shadow-sm">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center justify-between h-16">
+```html
+<!-- TRX MAIN HEADER -->
+<style>
+    .trx-header {
+        width: 100%;
+        background: #0b1220;
+        color: #e5e7eb;
+        font-family: inherit;
+        position: relative;
+        z-index: 1000;
+    }
 
-      <!-- BRAND -->
-      <a href="index.html#market-pulse" class="flex items-center gap-2.5 text-left group">
-        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm group-hover:bg-emerald-500/25 transition">
-          TRX
-        </div>
-        <div class="leading-tight">
-          <div class="text-sm font-bold tracking-tight text-white">Market Intelligence</div>
-          <div class="text-[11px] text-slate-400 font-medium">NSE Nifty &amp; Derivatives Repo</div>
-        </div>
-      </a>
+    .trx-header-inner {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+    }
 
-      <!-- DESKTOP NAVIGATION -->
-      <nav class="hidden xl:flex items-center gap-1 text-[13px] font-medium">
+    .trx-brand {
+        color: #ffffff;
+        font-size: 22px;
+        font-weight: 800;
+        text-decoration: none;
+        letter-spacing: 1px;
+        white-space: nowrap;
+    }
 
-        <!-- HOME -->
-        <div class="relative nav-dropdown" id="dd-home">
-          <button type="button" data-dd="dd-home"
-            class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 inline-flex items-center gap-1 transition">
-            Home
-            <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-            </svg>
-          </button>
+    .trx-nav {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
 
-          <div class="nav-dropdown-panel absolute left-0 mt-1 w-52 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
-            <a href="index.html#market-pulse" class="block px-4 py-2 text-sm hover:bg-slate-50">Market Pulse</a>
-            <a href="index.html#about" class="block px-4 py-2 text-sm hover:bg-slate-50">About</a>
-            <a href="index.html#contact" class="block px-4 py-2 text-sm hover:bg-slate-50">Contact</a>
-          </div>
-        </div>
+    .trx-nav a,
+    .trx-nav summary,
+    .trx-mobile-nav a,
+    .trx-mobile-nav summary {
+        color: #d1d5db;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 10px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        list-style: none;
+        white-space: nowrap;
+    }
 
-        <!-- TRACKER -->
-        <div class="relative nav-dropdown" id="dd-tracker">
-          <button type="button"
-            data-dd="dd-tracker"
-            data-file="tracker.html"
-            data-group="tracker"
-            class="nav-link px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 inline-flex items-center gap-1 transition">
-            Tracker
-            <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-            </svg>
-          </button>
+    .trx-nav summary::-webkit-details-marker,
+    .trx-mobile-nav summary::-webkit-details-marker {
+        display: none;
+    }
 
-          <div class="nav-dropdown-panel absolute left-0 mt-1 w-60 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+    .trx-nav summary::after,
+    .trx-mobile-nav summary::after {
+        content: " ▾";
+        font-size: 10px;
+        color: #94a3b8;
+    }
 
-            <a href="index.html#watchlist" data-view="watchlist"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Watchlist</a>
+    .trx-nav a:hover,
+    .trx-nav summary:hover,
+    .trx-mobile-nav a:hover,
+    .trx-mobile-nav summary:hover {
+        color: #ffffff;
+        background: #1e293b;
+    }
 
-            <a href="index.html#dossiers" data-view="dossiers"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Stock Dossiers</a>
+    .trx-nav details {
+        position: relative;
+    }
 
-            <a href="index.html#technicals" data-view="technicals"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Technicals</a>
+    .trx-dropdown {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        min-width: 205px;
+        padding: 8px;
+        background: #111c2e;
+        border: 1px solid #263449;
+        border-radius: 8px;
+        box-shadow: 0 12px 28px rgba(0,0,0,.3);
+    }
 
-            <a href="index.html#derivatives" data-view="derivatives"
-              class="block px-4 py-2 text-sm text-emerald-700 hover:bg-emerald-50">NIFTY Derivatives Lab</a>
+    .trx-nav details[open] > .trx-dropdown {
+        display: block;
+    }
 
-            <div class="border-t border-slate-100 my-1"></div>
+    .trx-dropdown a {
+        display: block;
+        padding: 10px 12px;
+        border-radius: 5px;
+    }
 
-            <a href="index.html#smallcases" data-view="smallcases"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">TRX Smallcases</a>
+    .trx-nav > a {
+        display: inline-block;
+    }
 
-            <a href="index.html#option-strategies" data-view="option-strategies"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Nifty Option Strategies</a>
+    .trx-mobile-toggle {
+        display: none;
+    }
 
-            <div class="border-t border-slate-100 my-1"></div>
+    .trx-mobile-nav {
+        display: none;
+        padding: 8px 16px 18px;
+        border-top: 1px solid #263449;
+    }
 
-            <a href="index.html#sectors" data-view="sectors"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Sector Rotation</a>
+    .trx-mobile-nav details {
+        margin: 2px 0;
+    }
 
-            <a href="index.html#events" data-view="events"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Events</a>
+    .trx-mobile-nav a,
+    .trx-mobile-nav summary {
+        display: block;
+        padding: 11px 12px;
+    }
 
-            <a href="index.html#library" data-view="library"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Library</a>
+    .trx-mobile-nav .trx-dropdown {
+        display: block;
+        position: static;
+        min-width: 0;
+        padding: 0 0 5px 14px;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
 
-            <a href="index.html#playbook" data-view="playbook"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Playbook</a>
+    .trx-mobile-nav .trx-dropdown a {
+        font-weight: 500;
+        color: #aebdce;
+    }
 
-            <a href="index.html#research" data-view="research"
-              class="block px-4 py-2 text-sm hover:bg-slate-50">Research Papers</a>
+    @media (max-width: 1050px) {
+        .trx-nav {
+            display: none;
+        }
 
-          </div>
-        </div>
+        .trx-mobile-toggle {
+            display: block;
+            color: #ffffff;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 20px;
+            cursor: pointer;
+        }
 
-        <!-- NSE SCRIPS -->
-        <a href="NSE_scrips.html"
-          class="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">
-          NSE Scrips
+        .trx-header:has(.trx-mobile-toggle[aria-expanded="true"])
+        .trx-mobile-nav {
+            display: block;
+        }
+    }
+</style>
+
+<header class="trx-header">
+    <div class="trx-header-inner">
+
+        <a class="trx-brand" href="index.html#market-pulse">
+            TRX
         </a>
 
-        <!-- BLOG -->
-        <a href="blog.html"
-          class="px-3 py-2 rounded-lg text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 transition">
-          Blog
-        </a>
+        <!-- DESKTOP NAVIGATION -->
+        <nav class="trx-nav" aria-label="Main navigation">
 
-      </nav>
+            <!-- HOME -->
+            <details>
+                <summary>Home</summary>
+                <div class="trx-dropdown">
+                    <a href="index.html#market-pulse">Market Pulse</a>
+                    <a href="index.html#about">About</a>
+                    <a href="index.html#contact">Contact</a>
+                </div>
+            </details>
 
-      <!-- MOBILE CONTROLS -->
-      <div class="xl:hidden flex items-center gap-2">
-        <button type="button" onclick="toggleSyncDrawer()"
-          class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-          Sync
+            <!-- TRACKER -->
+            <details>
+                <summary>Tracker</summary>
+                <div class="trx-dropdown">
+                    <a href="index.html#sectors">Sector Rotation</a>
+                    <a href="index.html#watchlist">Watchlist</a>
+                    <a href="index.html#dossiers">Stock Dossiers</a>
+                    <a href="index.html#technicals">Technicals</a>
+                    <a href="index.html#events">Events</a>
+                </div>
+            </details>
+
+            <!-- ADVISORY -->
+            <details>
+                <summary>Advisory</summary>
+                <div class="trx-dropdown">
+                    <a href="index.html#smallcases">TRX Smallcases</a>
+                </div>
+            </details>
+
+            <!-- DERIVATIVES -->
+            <details>
+                <summary>
+                    <a href="index.html#derivatives">Derivatives</a>
+                </summary>
+                <div class="trx-dropdown">
+                    <a href="index.html#option-strategies">
+                        Nifty Option Strategies
+                    </a>
+                </div>
+            </details>
+
+            <!-- TRX REFERENCES -->
+            <details>
+                <summary>TRX References</summary>
+                <div class="trx-dropdown">
+                    <a href="index.html#research">Research Papers</a>
+                    <a href="index.html#playbook">Playbook</a>
+                    <a href="index.html#library">Library</a>
+                </div>
+            </details>
+
+            <a href="NSE_scrips.html">NSE Scripts</a>
+            <a href="blog.html">Blog</a>
+
+        </nav>
+
+        <!-- MOBILE MENU BUTTON -->
+        <button
+            class="trx-mobile-toggle"
+            type="button"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            onclick="
+                const menu = this.closest('.trx-header').querySelector('.trx-mobile-nav');
+                const isOpen = menu.style.display === 'block';
+                menu.style.display = isOpen ? 'none' : 'block';
+                this.setAttribute('aria-expanded', String(!isOpen));
+            "
+        >
+            ☰
         </button>
 
-        <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()"
-          class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none"
-          aria-label="Open menu">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-          </svg>
-        </button>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- SYNC STATUS BAR -->
-  <div id="sync-status-bar" class="bg-navy-800/95 border-t border-slate-800 text-[11px] text-slate-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
-
-      <div class="flex flex-wrap items-center gap-2 font-mono">
-        <span id="sync-badge" class="px-2 py-0.5 rounded bg-slate-700 text-slate-100 font-semibold">INIT</span>
-        <span id="sync-summary">Connecting to Google Sheets…</span>
-        <span id="sync-stamp" class="text-slate-400"></span>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="syncRepoData(true)"
-          class="px-2.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-semibold transition">
-          Refresh
-        </button>
-
-        <button type="button" onclick="toggleSyncDrawer()"
-          class="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/15 text-white font-semibold transition">
-          Sync &amp; Sheets Guide
-        </button>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- SYNC DRAWER -->
-  <div id="sync-drawer" class="hidden bg-slate-900 border-t border-slate-700 text-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3 text-xs">
-
-      <div class="flex items-center justify-between">
-        <div class="font-bold text-white">Google Sheets — read-only live connection</div>
-
-        <a href="https://docs.google.com/spreadsheets/d/1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8/edit"
-          target="_blank" rel="noopener"
-          class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
-          Open spreadsheet
-        </a>
-      </div>
-
-      <div id="sync-file-list" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 font-mono"></div>
-
-      <div class="text-[11px] text-slate-400">
-        Reads <code>price_data</code>,
-        <code>global_indices!A2:I16</code>,
-        <code>indian_indices!A3:G34</code>,
-        and core repo tabs directly via Google Sheets API v4.
-      </div>
-
-    </div>
-  </div>
-
-  <!-- MOBILE NAVIGATION -->
-  <div id="mobile-menu"
-    class="hidden xl:hidden bg-navy-800 border-t border-slate-700/60 px-4 py-3 space-y-1 text-sm">
-
-    <!-- HOME -->
-    <div class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-      Home
     </div>
 
-    <a href="index.html#market-pulse"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-100 hover:bg-white/10">
-      Market Pulse
-    </a>
+    <!-- MOBILE NAVIGATION -->
+    <nav class="trx-mobile-nav" aria-label="Mobile navigation">
 
-    <a href="index.html#about"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      About
-    </a>
+        <details>
+            <summary>Home</summary>
+            <div class="trx-dropdown">
+                <a href="index.html#market-pulse">Market Pulse</a>
+                <a href="index.html#about">About</a>
+                <a href="index.html#contact">Contact</a>
+            </div>
+        </details>
 
-    <a href="index.html#contact"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Contact
-    </a>
+        <details>
+            <summary>Tracker</summary>
+            <div class="trx-dropdown">
+                <a href="index.html#sectors">Sector Rotation</a>
+                <a href="index.html#watchlist">Watchlist</a>
+                <a href="index.html#dossiers">Stock Dossiers</a>
+                <a href="index.html#technicals">Technicals</a>
+                <a href="index.html#events">Events</a>
+            </div>
+        </details>
 
-    <div class="border-t border-slate-700/60 my-2"></div>
+        <details>
+            <summary>Advisory</summary>
+            <div class="trx-dropdown">
+                <a href="index.html#smallcases">TRX Smallcases</a>
+            </div>
+        </details>
 
-    <!-- TRACKER -->
-    <div class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-      Tracker
-    </div>
+        <details>
+            <summary>
+                <a href="index.html#derivatives">Derivatives</a>
+            </summary>
+            <div class="trx-dropdown">
+                <a href="index.html#option-strategies">
+                    Nifty Option Strategies
+                </a>
+            </div>
+        </details>
 
-    <a href="index.html#watchlist" data-view="watchlist"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Watchlist
-    </a>
+        <details>
+            <summary>TRX References</summary>
+            <div class="trx-dropdown">
+                <a href="index.html#research">Research Papers</a>
+                <a href="index.html#playbook">Playbook</a>
+                <a href="index.html#library">Library</a>
+            </div>
+        </details>
 
-    <a href="index.html#dossiers" data-view="dossiers"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Stock Dossiers
-    </a>
+        <a href="NSE_scrips.html">NSE Scripts</a>
+        <a href="blog.html">Blog</a>
 
-    <a href="index.html#technicals" data-view="technicals"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Technicals
-    </a>
-
-    <a href="index.html#derivatives" data-view="derivatives"
-      class="block w-full text-left px-3 py-2 rounded-lg text-emerald-300 hover:bg-emerald-500/10">
-      NIFTY Derivatives Lab
-    </a>
-
-    <a href="index.html#smallcases" data-view="smallcases"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      TRX Smallcases
-    </a>
-
-    <a href="index.html#option-strategies" data-view="option-strategies"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Nifty Option Strategies
-    </a>
-
-    <a href="index.html#sectors" data-view="sectors"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Sector Rotation
-    </a>
-
-    <a href="index.html#events" data-view="events"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Events
-    </a>
-
-    <a href="index.html#library" data-view="library"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Library
-    </a>
-
-    <a href="index.html#playbook" data-view="playbook"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Playbook
-    </a>
-
-    <a href="index.html#research" data-view="research"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      Research Papers
-    </a>
-
-    <div class="border-t border-slate-700/60 my-2"></div>
-
-    <!-- OTHER LINKS -->
-    <a href="NSE_scrips.html"
-      class="block w-full text-left px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">
-      NSE Scrips
-    </a>
-
-    <a href="blog.html"
-      class="block w-full text-left px-3 py-2 rounded-lg text-sky-300 hover:bg-sky-500/10">
-      Blog
-    </a>
-
-  </div>
+    </nav>
 </header>
+```
