@@ -155,6 +155,17 @@
     .doc-prose table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; }
     .doc-prose td, .doc-prose th { border: 1px solid #e2e8f0; padding: 0.4rem 0.7rem; }
 
+    /* Rich description inside research cards */
+    .card-prose { font-size: 0.875rem; line-height: 1.6; color: #475569; overflow-wrap: anywhere; }
+    .card-prose h1, .card-prose h2, .card-prose h3, .card-prose h4, .card-prose h5, .card-prose h6 { color: #0b1628; font-weight: 800; line-height: 1.3; margin: 0.8em 0 0.25em; }
+    .card-prose h1 { font-size: 1.1rem; } .card-prose h2 { font-size: 1rem; } .card-prose h3, .card-prose h4, .card-prose h5, .card-prose h6 { font-size: 0.925rem; }
+    .card-prose p { margin: 0.5em 0; }
+    .card-prose ul { list-style: disc; padding-left: 1.2rem; } .card-prose ol { list-style: decimal; padding-left: 1.2rem; }
+    .card-prose a { color: #047857; text-decoration: underline; }
+    .card-prose blockquote { border-left: 3px solid #cbd5e1; padding-left: 0.75rem; color: #64748b; }
+    .card-prose code { background: #f1f5f9; padding: 0 0.25rem; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.8em; }
+    .card-prose.clamped { max-height: 9rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+
     /* Toast notification */
     #toast-container {
       position: fixed;
@@ -899,6 +910,9 @@
 
   <!-- ==================== CENTRALIZED DATA & APP LOGIC ==================== -->
   <script>
+    /**
+     * CENTRALIZED FALLBACK DATA (used when opened via file:// or if a ./data/*.txt file is missing)
+     */
     const REPO_DATA = {
       research: [],
       tldr: [
@@ -1160,6 +1174,8 @@
       ]
     };
 
+    // Google Sheets is the single read-only source of truth.
+    // Paste your restricted Google Sheets API key below before publishing.
     const GOOGLE_SHEETS_API_KEY = "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k";
     const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
 
@@ -1266,6 +1282,7 @@
           return {
             idx, title: String(r.title || ""), description: String(r.description || ""),
             category: String(r.category || "Uncategorized").trim(),
+            descText: plainText(r.description),
             tags: String(r.tags || ""), url: String(r.published_googledoc_url || "").trim(),
             dateText: raw === "" ? "" : sheetDate(raw), ts
           };
@@ -1315,6 +1332,7 @@
       if (manual && Object.values(syncState).every(s => s === "loaded")) showToast("All Google Sheets tabs refreshed.");
     }
 
+    /* ==================== HELPERS ==================== */
     function statusBadge(status, tip) {
       const styles = {
         Accumulate: { cls: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✓" },
@@ -1343,11 +1361,17 @@
       setTimeout(() => { el.remove(); }, 3500);
     }
 
+    /* ==================== NAVIGATION / SPA ROUTING ==================== */
     function navigateTo(pageId, closeMobile = false) {
+      // Hide all sections
       document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
       const target = document.getElementById(`view-${pageId}`);
       if (target) target.classList.add("active");
+
+      // Keep the URL hash in sync so pages can be linked from the blog (index.html#watchlist)
       if (target && location.hash !== `#${pageId}`) history.replaceState(null, "", `#${pageId}`);
+
+      // Highlight active desktop nav link
       document.querySelectorAll(".nav-link").forEach(btn => {
         btn.classList.remove("bg-white/15", "text-white");
       });
@@ -1359,6 +1383,8 @@
       if (["smallcases", "option-strategies"].includes(pageId)) {
         document.querySelector('.nav-link[data-group="advisory"]')?.classList.add("bg-white/15", "text-white");
       }
+
+      // Close dropdowns & mobile menu
       document.querySelectorAll(".nav-dropdown").forEach(dd => dd.classList.remove("open"));
       if (closeMobile) {
         document.getElementById("mobile-menu").classList.add("hidden");
@@ -1377,14 +1403,17 @@
       document.getElementById("mobile-menu").classList.toggle("hidden");
     }
 
+    // Close dropdowns when clicking outside
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".nav-dropdown")) {
         document.querySelectorAll(".nav-dropdown").forEach(dd => dd.classList.remove("open"));
       }
     });
 
+    /* ==================== RENDER FUNCTIONS ==================== */
     function renderPulse() {
       document.getElementById("pulse-tldr").innerHTML = REPO_DATA.tldr.map(t => `<li>${t}</li>`).join("");
+
       document.getElementById("pulse-kpis").innerHTML = REPO_DATA.kpis.map(k => {
         const subColor = k.status === "bull" ? "text-emerald-700" : k.status === "warn" ? "text-amber-700" : "text-slate-500";
         return `
@@ -1395,6 +1424,7 @@
           </div>
         `;
       }).join("");
+
       document.getElementById("pulse-sector-movers").innerHTML = REPO_DATA.sectors.slice(0, 5).map(s => `
         <tr>
           <td class="font-semibold text-navy-900">${s.name.replace("Nifty ", "")}</td>
@@ -1718,10 +1748,65 @@
       document.getElementById("res-pct").textContent = `${pctOfCap.toFixed(1)}%`;
     }
 
+    /* ==================== RESEARCH PAPERS ==================== */
+    // Published Google Docs block cross-site reads (no CORS), so the reader needs a tiny
+    // Apps Script proxy. Paste its web-app URL here. If empty, papers open in a new tab instead.
     const RESEARCH_PROXY_URL = "";
     const paperCache = new Map();
     let researchCat = "All";
     const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const plainText = h => new DOMParser().parseFromString(String(h ?? ""), "text/html").body.textContent.trim();
+
+    function toggleDesc(btn) {
+      const box = btn.previousElementSibling;
+      const open = box.classList.toggle("clamped") === false;
+      btn.textContent = open ? "Show less ▴" : "Show more ▾";
+    }
+
+    // Render a sheet cell as safe rich text: keeps line breaks, allows a small set of HTML tags.
+    function richHtml(src) {
+      const ALLOWED = new Set(["B","STRONG","I","EM","U","S","BR","P","H1","H2","H3","H4","H5","H6","UL","OL","LI","A","CODE","BLOCKQUOTE","SPAN","SUB","SUP","HR"]);
+      const BLOCK = /^(H[1-6]|P|UL|OL|LI|BLOCKQUOTE|HR)$/;
+      const doc = new DOMParser().parseFromString("<div id='r'>" + String(src ?? "") + "</div>", "text/html");
+      const root = doc.getElementById("r");
+      (function clean(node) {
+        [...node.childNodes].forEach(ch => {
+          if (ch.nodeType === 3) return;
+          if (ch.nodeType !== 1) { ch.remove(); return; }
+          clean(ch);
+          if (!ALLOWED.has(ch.tagName)) {
+            if (/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|FORM|LINK|META|TEMPLATE)$/.test(ch.tagName)) ch.remove();
+            else ch.replaceWith(...ch.childNodes);
+            return;
+          }
+          const href = ch.tagName === "A" ? ch.getAttribute("href") : null;
+          [...ch.attributes].forEach(a => ch.removeAttribute(a.name));
+          if (ch.tagName === "A") {
+            if (href && /^(https?:|mailto:)/i.test(href.trim())) { ch.setAttribute("href", href.trim()); ch.target = "_blank"; ch.rel = "noopener noreferrer"; }
+          }
+        });
+      })(root);
+      const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const texts = [];
+      while (walker.nextNode()) texts.push(walker.currentNode);
+      texts.forEach(t => {
+        if (!t.nodeValue.includes("\n")) return;
+        const isBlock = n => !n || (n.nodeType === 1 && BLOCK.test(n.tagName));
+        const prevBlock = isBlock(t.previousSibling), nextBlock = isBlock(t.nextSibling);
+        const parts = t.nodeValue.replace(/\r/g, "").split("\n");
+        const frag = doc.createDocumentFragment();
+        parts.forEach((part, i) => {
+          if (i > 0) {
+            const skip = (i === 1 && parts[0] === "" && prevBlock) || (i === parts.length - 1 && part === "" && nextBlock);
+            if (!skip) frag.appendChild(doc.createElement("br"));
+          }
+          if (part) frag.appendChild(doc.createTextNode(part));
+        });
+        t.replaceWith(frag);
+      });
+      return root.innerHTML;
+    }
 
     function setResearchCat(c) { researchCat = c; renderResearch(); }
     function searchResearchTag(t) { document.getElementById("research-search").value = t; renderResearch(); }
@@ -1736,7 +1821,7 @@
         <button data-cat="${escH(c)}" onclick="setResearchCat(this.dataset.cat)" class="px-3 py-1 rounded-full text-xs font-semibold border transition ${c === researchCat ? "bg-navy-900 text-white border-navy-900" : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"}">${escH(c)}</button>`).join("");
       const items = REPO_DATA.research.filter(r =>
         (researchCat === "All" || r.category === researchCat) &&
-        (!q || (r.title + " " + r.description + " " + r.category + " " + r.tags).toLowerCase().includes(q)));
+        (!q || (r.title + " " + r.descText + " " + r.category + " " + r.tags).toLowerCase().includes(q)));
       box.innerHTML = items.length ? items.map(r => `
         <article class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2 text-[11px] font-semibold">
@@ -1744,13 +1829,16 @@
             <span class="font-mono text-slate-500">${escH(r.dateText)}</span>
           </div>
           <h2 class="text-base font-extrabold text-navy-900 leading-snug"><button onclick="openPaper(${r.idx})" class="text-left hover:text-emerald-700 transition">${escH(r.title)}</button></h2>
-          <p class="text-sm text-slate-600 leading-relaxed">${escH(r.description)}</p>
+          <div class="card-prose ${r.descText.length > 320 ? "clamped" : ""}">${richHtml(r.description)}</div>
+          ${r.descText.length > 320 ? `<button onclick="toggleDesc(this)" class="self-start text-xs font-semibold text-slate-500 hover:text-navy-900">Show more ▾</button>` : ""}
           <div class="flex flex-wrap gap-1.5">${r.tags.split(",").map(t => t.trim()).filter(Boolean).map(t => `<button data-t="${escH(t)}" onclick="searchResearchTag(this.dataset.t)" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 hover:bg-navy-900 hover:text-white transition">#${escH(t)}</button>`).join("")}</div>
           <button onclick="openPaper(${r.idx})" class="mt-auto pt-2 text-left text-xs font-semibold text-emerald-700 hover:underline">Read paper →</button>
         </article>`).join("")
         : `<div class="md:col-span-2 lg:col-span-3 text-center text-slate-500 text-sm bg-white border border-slate-200 rounded-xl py-10">${REPO_DATA.research.length ? "No matching papers found." : "No research papers yet. Add rows to the Research_papers tab."}</div>`;
     }
 
+    // Convert Google's class-based styling (bold, italic, colour, alignment...) into real tags,
+    // then strip everything unsafe. Google Docs exports bold/italic as CSS classes, not <b>/<i>.
     function cleanDocHtml(html) {
       const doc = new DOMParser().parseFromString(html, "text/html");
       const css = [...doc.querySelectorAll("style")].map(st => st.textContent).join("\n");
@@ -1833,11 +1921,13 @@
       showToast("Suggestion recorded locally — thank you for contributing!");
     }
 
+    /* ==================== INITIALIZE APP ==================== */
     window.addEventListener("DOMContentLoaded", () => {
       renderPulse(); initWatchlist(); renderDossiers(); renderTechnicals(); renderDerivatives();
       renderSmallcases(); initStrategies(); renderSectors(); renderEvents(); initLibrary(); renderResearch();
       renderPlaybookLinks(); calculatePosition();
 
+      // Open the page named in the URL hash (e.g. index.html#watchlist, linked from the blog)
       const startPage = location.hash.slice(1);
       navigateTo(document.getElementById("view-" + startPage) ? startPage : "market-pulse");
       window.addEventListener("hashchange", () => {
@@ -1850,4 +1940,3 @@
   </script>
 </body>
 </html>
-
