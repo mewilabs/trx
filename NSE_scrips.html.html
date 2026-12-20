@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSE Scrips Screener — TRX Market Intelligence Repo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            navy: {
+              900: '#0b1628',
+              800: '#10203a',
+              700: '#1a3052',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .repo-table th, .repo-table td {
+      text-align: left;
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .repo-table thead th {
+      background-color: #f1f5f9;
+      color: #334155;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+    .repo-table tbody tr:hover { background-color: #f8fafc; }
+
+    .nav-dropdown-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .nav-dropdown:hover .nav-dropdown-panel,
+    .nav-dropdown.open .nav-dropdown-panel {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="root" class="min-h-screen flex flex-col"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ==================== CONFIGURATION ====================
+    const GOOGLE_SHEETS_API_KEY = "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k";
+    const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
+    const SHEET_TAB_NAME = "NSE_Scrips"; // <-- Change this to your exact Google Sheet tab name
+
+    // ==================== SAMPLE FALLBACK DATA ====================
+    const SAMPLE_DATA = [
+      {
+        "Date Screened": "20-Dec-2026",
+        "Name": "Reliance Industries Limited",
+        "Ticker": "RELIANCE",
+        "Sub-Sector": "Oil & Gas - Refining & Marketing",
+        "Market Cap": "1,683,448",
+        "Close Price": "1,246.00",
+        "PE Ratio": "20.84",
+        "TTM PE Ratio": "20.50",
+        "Sector PE": "11.55",
+        "Forward PE Ratio": "17.85",
+        "Dividend Yield": "0.48",
+        "Sector Dividend Yield": "1.79",
+        "PB Ratio": "1.55",
+        "Sector PB": "1.31",
+        "Enterprise Value": "2,024,838",
+        "Debt to Equity": "0.37",
+        "Earning Power": "6.90",
+        "1Y Historical Revenue Growth": "10.53",
+        "1Y Forward Revenue Growth": "18.12",
+        "Total Revenue": "1,086,181.00",
+        "Net Income": "80,775.00",
+        "Total revenue (Q)": "336,394.00",
+        "Net Income (Q)": "25,548.00",
+        "Earnings Per Share": "59.69",
+        "Total Debt": "402,962.00",
+        "Total Equity": "1,085,866.00",
+        "Free Cash Flow": "69,197.00",
+        "Reserves & Surplus": "797,380.00",
+        "Total Cash Dividend Paid": "7,879.00",
+        "Capital Expenditure": "122,916.00",
+        "Domestic Institutional Holding": "21.72",
+        "DII Holding Change – 3M": "0.53",
+        "Foreign Institutional Holding": "16.67",
+        "FII Holding Change – 3M": "-0.52",
+        "Mutual Fund Holding": "10.31",
+        "MF Holding Change – 6M": "0.53",
+        "Promoter Holding": "50.44",
+        "Promoter Holding Change – 3M": "-0.04",
+        "Pledged Promoter Holdings": "0.00",
+        "Retail Investor Holding": "7.24",
+        "Insider Trades - 1M Cumulative": "",
+        "Bulk Deals - 1M Cumulative": "",
+        "Total no. of analysts": "28",
+        "No. of analysts with buy reco": "25",
+        "Percentage Upside": "30.10",
+        "Earnings Quality Rank": "40.00",
+        "Delivery Volume": "8,375,506",
+        "37_Total Institutional holding": "38.39",
+        "38_Change in Institutional holding 3 M": "0.00",
+        "PE Ratio/ TTM PE Ratio": "1.02",
+        "PE Ratio / Sector PE": "1.81",
+        "PE Ratio/ Forward PE ratio": "1.17",
+        "PB Ratio/Sector PB": "1.19",
+        "Divident Yield / Sector Dividend Yield": "0.27",
+        "Target price": "₹1,621.00",
+        "Forecast(TV)": "https://in.tradingview.com/symbols/NSE:RELIANCE/forecast/",
+        "SCREENER": "https://www.screener.in/company/RELIANCE#quarters",
+        "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:RELIANCE",
+        "Trading View chart": "https://in.tradingview.com/chart/?symbol=NSE:RELIANCE",
+        "Trading View technicals": "https://in.tradingview.com/symbols/NSE:RELIANCE/technicals/",
+        "Finology": "https://ticker.finology.in/company/RELIANCE",
+        "GoogleFin-page": "https://www.google.com/finance/quote/RELIANCE:NSE",
+        "News": "https://news.google.com/search?q=Reliance Industries Limited share price",
+        "Ideas": "https://in.tradingview.com/symbols/NSE:RELIANCE/ideas/",
+        "youtube": "https://www.youtube.com/results?search_query=Reliance Industries Limited+ share price"
+      },
+      {
+        "Date Screened": "20-Dec-2026",
+        "Name": "HDFC Bank Limited",
+        "Ticker": "HDFCBANK",
+        "Sub-Sector": "Private Banks",
+        "Market Cap": "1,354,413",
+        "Close Price": "876.45",
+        "PE Ratio": "17.82",
+        "TTM PE Ratio": "16.91",
+        "Sector PE": "18.30",
+        "Forward PE Ratio": "16.54",
+        "Dividend Yield": "1.76",
+        "Sector Dividend Yield": "1.26",
+        "PB Ratio": "2.23",
+        "Sector PB": "2.30",
+        "Enterprise Value": "1,064,871",
+        "Debt to Equity": "0.00",
+        "Earning Power": "2.08",
+        "1Y Historical Revenue Growth": "5.21",
+        "1Y Forward Revenue Growth": "-59.93",
+        "Total Revenue": "495,462.81",
+        "Net Income": "76,025.97",
+        "Total revenue (Q)": "129,358.69",
+        "Net Income (Q)": "20,700.03",
+        "Earnings Per Share": "49.53",
+        "Total Debt": "",
+        "Total Equity": "608,444.43",
+        "Free Cash Flow": "109,616.41",
+        "Reserves & Surplus": "442,748.04",
+        "Total Cash Dividend Paid": "20,705.98",
+        "Capital Expenditure": "3,889.97",
+        "Domestic Institutional Holding": "43.63",
+        "DII Holding Change – 3M": "1.71",
+        "Foreign Institutional Holding": "39.40",
+        "FII Holding Change – 3M": "-2.43",
+        "Mutual Fund Holding": "31.88",
+        "MF Holding Change – 6M": "2.34",
+        "Promoter Holding": "0.00",
+        "Promoter Holding Change – 3M": "0.00",
+        "Pledged Promoter Holdings": "0.00",
+        "Retail Investor Holding": "10.87",
+        "Insider Trades - 1M Cumulative": "",
+        "Bulk Deals - 1M Cumulative": "",
+        "Total no. of analysts": "40",
+        "No. of analysts with buy reco": "38",
+        "Percentage Upside": "8.96",
+        "Earnings Quality Rank": "34.00",
+        "Delivery Volume": "15,291,456",
+        "37_Total Institutional holding": "83.03",
+        "38_Change in Institutional holding 3 M": "-0.72",
+        "PE Ratio/ TTM PE Ratio": "1.05",
+        "PE Ratio / Sector PE": "0.97",
+        "PE Ratio/ Forward PE ratio": "1.08",
+        "PB Ratio/Sector PB": "0.97",
+        "Divident Yield / Sector Dividend Yield": "1.39",
+        "Target price": "₹955.00",
+        "Forecast(TV)": "https://in.tradingview.com/symbols/NSE:HDFCBANK/forecast/",
+        "SCREENER": "https://www.screener.in/company/HDFCBANK#quarters",
+        "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:HDFCBANK",
+        "Trading View chart": "https://in.tradingview.com/chart/?symbol=NSE:HDFCBANK",
+        "Trading View technicals": "https://in.tradingview.com/symbols/NSE:HDFCBANK/technicals/",
+        "Finology": "https://ticker.finology.in/company/HDFCBANK",
+        "GoogleFin-page": "https://www.google.com/finance/quote/HDFCBANK:NSE",
+        "News": "https://news.google.com/search?q=HDFC Bank Limited share price",
+        "Ideas": "https://in.tradingview.com/symbols/NSE:HDFCBANK/ideas/",
+        "youtube": "https://www.youtube.com/results?search_query=HDFC Bank Limited+ share price"
+      }
+    ];
+
+    // ==================== HELPERS ====================
+    const parseNum = (v) => {
+      if (v === "" || v == null) return NaN;
+      if (typeof v === "number") return v;
+      const cleaned = String(v).replace(/[₹,%]/g, "").replace(/,/g, "").trim();
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n : NaN;
+    };
+
+    const fmtNum = (v, decimals = 2) => {
+      const n = parseNum(v);
+      if (Number.isNaN(n)) return "—";
+      return n.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    };
+
+    const fmtCr = (v) => {
+      const n = parseNum(v);
+      if (Number.isNaN(n)) return "—";
+      if (Math.abs(n) >= 100000) return `₹${(n / 100000).toFixed(2)}L Cr`;
+      return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })} Cr`;
+    };
+
+    const getCapCategory = (mcapVal) => {
+      const n = parseNum(mcapVal);
+      if (Number.isNaN(n)) return "Unknown";
+      if (n >= 50000) return "Large Cap";
+      if (n >= 15000) return "Mid Cap";
+      if (n >= 5000) return "Small Cap";
+      return "Micro Cap";
+    };
+
+    // Normalize flexible header keys from Google Sheets (handles trailing spaces / NBSP / newlines)
+    const cleanKey = (k) => String(k ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+    const getVal = (row, ...candidates) => {
+      for (const c of candidates) {
+        if (row[c] !== undefined && row[c] !== "") return row[c];
+      }
+      return "";
+    };
+
+    // ==================== DETAIL MODAL COMPONENT ====================
+    function ScripDetailModal({ scrip, onClose }) {
+      useEffect(() => {
+        const onKey = (e) => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [onClose]);
+
+      if (!scrip) return null;
+
+      const ticker = getVal(scrip, "Ticker");
+      const name = getVal(scrip, "Name");
+      const subSector = getVal(scrip, "Sub-Sector");
+      const mcap = parseNum(getVal(scrip, "Market Cap"));
+      const capCat = getCapCategory(mcap);
+      const upside = parseNum(getVal(scrip, "Percentage Upside"));
+      const buyAnalysts = parseNum(getVal(scrip, "No. of analysts with buy reco"));
+      const totalAnalysts = parseNum(getVal(scrip, "Total no. of analysts"));
+      const buyPct = !Number.isNaN(buyAnalysts) && !Number.isNaN(totalAnalysts) && totalAnalysts > 0
+        ? Math.round((buyAnalysts / totalAnalysts) * 100) : null;
+
+      const MetricCard = ({ label, value, sub, tone }) => (
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</div>
+          <div className={`text-sm sm:text-base font-extrabold font-mono mt-0.5 tabular-nums ${tone === 'pos' ? 'text-emerald-700' : tone === 'neg' ? 'text-rose-700' : 'text-navy-900'}`}>{value}</div>
+          {sub && <div className="text-[11px] text-slate-500 mt-0.5">{sub}</div>}
+        </div>
+      );
+
+      const extLinks = [
+        { label: "Screener.in", url: getVal(scrip, "SCREENER") },
+        { label: "TV Chart (Custom)", url: getVal(scrip, "Trading View chart- custom") },
+        { label: "TV Chart", url: getVal(scrip, "Trading View chart") },
+        { label: "TV Technicals", url: getVal(scrip, "Trading View technicals") },
+        { label: "TV Forecast", url: getVal(scrip, "Forecast(TV)") },
+        { label: "TV Ideas", url: getVal(scrip, "Ideas") },
+        { label: "Finology", url: getVal(scrip, "Finology") },
+        { label: "Google Finance", url: getVal(scrip, "GoogleFin-page") },
+        { label: "News", url: getVal(scrip, "News") },
+        { label: "YouTube", url: getVal(scrip, "youtube") },
+      ].filter(l => l.url && String(l.url).startsWith("http"));
+
+      return (
+        <div className="fixed inset-0 z-[100] bg-navy-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
+          <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
+            {/* Modal Header */}
+            <div className="bg-navy-900 text-white px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">{ticker}</span>
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-white/10 text-slate-200">{capCat}</span>
+                  <span className="text-[11px] text-slate-400 font-mono">Screened: {getVal(scrip, "Date Screened") || "—"}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">{name}</h2>
+                <p className="text-xs sm:text-sm text-slate-300 mt-0.5">{subSector}</p>
+              </div>
+              <div className="flex items-center gap-4 self-start sm:self-center">
+                <div className="text-left sm:text-right">
+                  <div className="text-xs text-slate-400">Close Price</div>
+                  <div className="text-2xl font-extrabold font-mono tabular-nums">₹{fmtNum(getVal(scrip, "Close Price"))}</div>
+                  <div className={`text-xs font-mono font-semibold ${upside >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    Target: {getVal(scrip, "Target price") || "—"} ({!Number.isNaN(upside) ? `${upside >= 0 ? '+' : ''}${upside.toFixed(1)}%` : "—"})
+                  </div>
+                </div>
+                <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 sm:p-7 space-y-6 max-h-[75vh] overflow-y-auto">
+              {/* 1. Valuation & Relative Ratios */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Valuation &amp; Sector-Relative Ratios</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                  <MetricCard label="Market Cap" value={fmtCr(mcap)} />
+                  <MetricCard label="Enterprise Value" value={fmtCr(getVal(scrip, "Enterprise Value"))} />
+                  <MetricCard label="P/E Ratio" value={fmtNum(getVal(scrip, "PE Ratio"))} sub={`Sector: ${fmtNum(getVal(scrip, "Sector PE"))}`} />
+                  <MetricCard label="TTM / Fwd P/E" value={`${fmtNum(getVal(scrip, "TTM PE Ratio"))} / ${fmtNum(getVal(scrip, "Forward PE Ratio"))}`} />
+                  <MetricCard label="P/B Ratio" value={fmtNum(getVal(scrip, "PB Ratio"))} sub={`Sector: ${fmtNum(getVal(scrip, "Sector PB"))}`} />
+                  <MetricCard label="Dividend Yield" value={`${fmtNum(getVal(scrip, "Dividend Yield"))}%`} sub={`Sector: ${fmtNum(getVal(scrip, "Sector Dividend Yield"))}%`} />
+                  <MetricCard label="PE / TTM PE" value={fmtNum(getVal(scrip, "PE Ratio/ TTM PE Ratio"))} />
+                  <MetricCard label="PE / Sector PE" value={fmtNum(getVal(scrip, "PE Ratio / Sector PE"))} tone={parseNum(getVal(scrip, "PE Ratio / Sector PE")) <= 1 ? 'pos' : ''} />
+                  <MetricCard label="PE / Fwd PE" value={fmtNum(getVal(scrip, "PE Ratio/ Forward PE ratio"))} />
+                  <MetricCard label="PB / Sector PB" value={fmtNum(getVal(scrip, "PB Ratio/Sector PB"))} />
+                </div>
+              </div>
+
+              {/* 2. Financials, Growth & Balance Sheet */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">2. Financials, Growth &amp; Cash Flow (₹ Cr)</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                  <MetricCard label="Total Revenue (FY)" value={fmtNum(getVal(scrip, "Total Revenue"), 0)} sub={`Qtr: ${fmtNum(getVal(scrip, "Total revenue (Q)"), 0)}`} />
+                  <MetricCard label="Net Income (FY)" value={fmtNum(getVal(scrip, "Net Income"), 0)} sub={`Qtr: ${fmtNum(getVal(scrip, "Net Income (Q)"), 0)}`} />
+                  <MetricCard label="EPS (₹)" value={`₹${fmtNum(getVal(scrip, "Earnings Per Share"))}`} sub={`Earning Power: ${fmtNum(getVal(scrip, "Earning Power"))}%`} />
+                  <MetricCard label="1Y Hist Rev Gr." value={`${fmtNum(getVal(scrip, "1Y Historical Revenue Growth"))}%`} tone={parseNum(getVal(scrip, "1Y Historical Revenue Growth")) >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="1Y Fwd Rev Gr." value={`${fmtNum(getVal(scrip, "1Y Forward Revenue Growth"))}%`} tone={parseNum(getVal(scrip, "1Y Forward Revenue Growth")) >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="Free Cash Flow" value={fmtNum(getVal(scrip, "Free Cash Flow"), 0)} tone={parseNum(getVal(scrip, "Free Cash Flow")) >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="Total Debt" value={fmtNum(getVal(scrip, "Total Debt"), 0)} sub={`D/E: ${fmtNum(getVal(scrip, "Debt to Equity"))}`} />
+                  <MetricCard label="Total Equity" value={fmtNum(getVal(scrip, "Total Equity"), 0)} sub={`Reserves: ${fmtNum(getVal(scrip, "Reserves & Surplus"), 0)}`} />
+                  <MetricCard label="CapEx" value={fmtNum(getVal(scrip, "Capital Expenditure"), 0)} />
+                  <MetricCard label="Cash Div Paid" value={fmtNum(getVal(scrip, "Total Cash Dividend Paid"), 0)} />
+                </div>
+              </div>
+
+              {/* 3. Shareholding & Institutional Activity */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">3. Shareholding &amp; Smart Money</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                  <MetricCard label="Promoter Holding" value={`${fmtNum(getVal(scrip, "Promoter Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "Promoter Holding Change – 3M"))}%`} />
+                  <MetricCard label="Pledged Promoter" value={`${fmtNum(getVal(scrip, "Pledged Promoter Holdings"))}%`} tone={parseNum(getVal(scrip, "Pledged Promoter Holdings")) > 0 ? 'neg' : 'pos'} />
+                  <MetricCard label="DII Holding" value={`${fmtNum(getVal(scrip, "Domestic Institutional Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "DII Holding Change – 3M"))}%`} />
+                  <MetricCard label="FII Holding" value={`${fmtNum(getVal(scrip, "Foreign Institutional Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "FII Holding Change – 3M"))}%`} />
+                  <MetricCard label="Mutual Fund" value={`${fmtNum(getVal(scrip, "Mutual Fund Holding"))}%`} sub={`6M Chg: ${fmtNum(getVal(scrip, "MF Holding Change – 6M"))}%`} />
+                  <MetricCard label="Total Inst. (37)" value={`${fmtNum(getVal(scrip, "37_Total Institutional holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "38_Change in Institutional holding 3 M"))}%`} />
+                  <MetricCard label="Retail Holding" value={`${fmtNum(getVal(scrip, "Retail Investor Holding"))}%`} />
+                  <MetricCard label="Delivery Volume" value={fmtNum(getVal(scrip, "Delivery Volume"), 0)} />
+                  <MetricCard label="Insider Trades 1M" value={getVal(scrip, "Insider Trades - 1M Cumulative") || "—"} />
+                  <MetricCard label="Bulk Deals 1M" value={getVal(scrip, "Bulk Deals - 1M Cumulative") || "—"} />
+                </div>
+              </div>
+
+              {/* 4. Analyst Consensus & Quality */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">4. Analyst Consensus &amp; Quality</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <MetricCard label="Analyst Coverage" value={`${getVal(scrip, "No. of analysts with buy reco") || "—"} / ${getVal(scrip, "Total no. of analysts") || "—"}`} sub={buyPct !== null ? `${buyPct}% Buy Consensus` : "Buy / Total"} tone={buyPct >= 70 ? 'pos' : ''} />
+                  <MetricCard label="Target Price" value={getVal(scrip, "Target price") || "—"} />
+                  <MetricCard label="Upside %" value={!Number.isNaN(upside) ? `${upside >= 0 ? '+' : ''}${upside.toFixed(2)}%` : "—"} tone={upside >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="Earnings Quality Rank" value={fmtNum(getVal(scrip, "Earnings Quality Rank"))} />
+                </div>
+              </div>
+
+              {/* 5. Quick Research Links */}
+              {extLinks.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">5. External Research Links</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {extLinks.map((l) => (
+                      <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-navy-900 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 transition inline-flex items-center gap-1">
+                        {l.label} <span>↗</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== MAIN APP ====================
+    function App() {
+      const [rows, setRows] = useState(SAMPLE_DATA);
+      const [syncStatus, setSyncStatus] = useState("INIT"); // INIT | LIVE | FALLBACK | ERROR
+      const [syncMessage, setSyncMessage] = useState("Connecting to Google Sheets…");
+      const [lastChecked, setLastChecked] = useState("");
+      const [mobileOpen, setMobileOpen] = useState(false);
+
+      // Filters & Search
+      const [search, setSearch] = useState("");
+      const [capFilter, setCapFilter] = useState("All");
+      const [sectorFilter, setSectorFilter] = useState("All");
+      const [peFilter, setPeFilter] = useState("All");
+      const [upsideFilter, setUpsideFilter] = useState("All");
+      const [sortConfig, setSortConfig] = useState({ key: "Market Cap", dir: "desc" });
+
+      // Pagination
+      const [page, setPage] = useState(1);
+      const [pageSize, setPageSize] = useState(25);
+
+      // Detail Modal
+      const [selectedScrip, setSelectedScrip] = useState(null);
+
+      const loadFromSheets = async () => {
+        setSyncStatus("INIT");
+        setSyncMessage(`Loading '${SHEET_TAB_NAME}' from Google Sheets…`);
+        try {
+          const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${SHEET_TAB_NAME}'!A:BZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=FORMATTED_VALUE`;
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          const values = json.values || [];
+          if (values.length < 2) throw new Error("Sheet tab is empty or missing rows.");
+
+          const headers = values[0].map(cleanKey);
+          const parsed = values.slice(1)
+            .filter(r => r.some(cell => cell !== "" && cell != null))
+            .map(r => {
+              const obj = {};
+              headers.forEach((h, i) => { if (h) obj[h] = r[i] ?? ""; });
+              return obj;
+            });
+
+          setRows(parsed);
+          setSyncStatus("LIVE");
+          setSyncMessage(`${parsed.length.toLocaleString("en-IN")} NSE scrips loaded from '${SHEET_TAB_NAME}'`);
+        } catch (err) {
+          console.warn("Using sample data fallback:", err.message);
+          setRows(SAMPLE_DATA);
+          setSyncStatus("FALLBACK");
+          setSyncMessage(`Showing sample preview (set tab '${SHEET_TAB_NAME}' in Sheet or check API key)`);
+        }
+        setLastChecked(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) + " IST");
+      };
+
+      useEffect(() => { loadFromSheets(); }, []);
+
+      // Distinct Sub-Sectors for dropdown
+      const sectors = useMemo(() => {
+        const set = new Set();
+        rows.forEach(r => {
+          const s = getVal(r, "Sub-Sector");
+          if (s) set.add(String(s).trim());
+        });
+        return ["All", ...Array.from(set).sort()];
+      }, [rows]);
+
+      // Reset to page 1 on filter change
+      useEffect(() => { setPage(1); }, [search, capFilter, sectorFilter, peFilter, upsideFilter, pageSize]);
+
+      // Filtered & Sorted Data
+      const filteredRows = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        const filtered = rows.filter(r => {
+          if (q) {
+            const name = String(getVal(r, "Name")).toLowerCase();
+            const ticker = String(getVal(r, "Ticker")).toLowerCase();
+            const sub = String(getVal(r, "Sub-Sector")).toLowerCase();
+            if (!name.includes(q) && !ticker.includes(q) && !sub.includes(q)) return false;
+          }
+          if (capFilter !== "All" && getCapCategory(getVal(r, "Market Cap")) !== capFilter) return false;
+          if (sectorFilter !== "All" && String(getVal(r, "Sub-Sector")).trim() !== sectorFilter) return false;
+
+          const pe = parseNum(getVal(r, "PE Ratio"));
+          if (peFilter === "Under 15" && !(pe > 0 && pe < 15)) return false;
+          if (peFilter === "15 - 30" && !(pe >= 15 && pe <= 30)) return false;
+          if (peFilter === "Above 30" && !(pe > 30)) return false;
+
+          const up = parseNum(getVal(r, "Percentage Upside"));
+          if (upsideFilter === "20%+" && !(up >= 20)) return false;
+          if (upsideFilter === "10%+" && !(up >= 10)) return false;
+          if (upsideFilter === "Positive" && !(up > 0)) return false;
+          if (upsideFilter === "Negative" && !(up < 0)) return false;
+
+          return true;
+        });
+
+        return [...filtered].sort((a, b) => {
+          const av = a[sortConfig.key];
+          const bv = b[sortConfig.key];
+          const an = parseNum(av);
+          const bn = parseNum(bv);
+          let cmp = 0;
+          if (!Number.isNaN(an) && !Number.isNaN(bn)) {
+            cmp = an - bn;
+          } else {
+            cmp = String(av ?? "").localeCompare(String(bv ?? ""));
+          }
+          return sortConfig.dir === "asc" ? cmp : -cmp;
+        });
+      }, [rows, search, capFilter, sectorFilter, peFilter, upsideFilter, sortConfig]);
+
+      const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+      const safePage = Math.min(page, totalPages);
+      const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+      const handleSort = (key) => {
+        setSortConfig(prev => prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
+      };
+      const sortArrow = (key) => sortConfig.key === key ? (sortConfig.dir === "asc" ? " ↑" : " ↓") : "";
+
+      const badgeCls = syncStatus === "LIVE"
+        ? "bg-emerald-500/20 text-emerald-300"
+        : syncStatus === "INIT"
+        ? "bg-slate-700 text-slate-200"
+        : "bg-amber-500/20 text-amber-300";
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* ==================== STICKY TOP NAVIGATION (Matches main.html) ==================== */}
+          <header className="sticky top-0 z-50 bg-navy-900 text-slate-100 border-b border-slate-800 shadow-sm">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between h-16">
+                {/* Brand Logo */}
+                <a href="main.html#market-pulse" className="flex items-center gap-2.5 text-left group focus:outline-none">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm group-hover:bg-emerald-500/25 transition">
+                    TRX
+                  </div>
+                  <div className="leading-tight">
+                    <div className="text-sm font-bold tracking-tight text-white">Market Intelligence</div>
+                    <div className="text-[11px] text-slate-400 font-medium">NSE Nifty &amp; Derivatives Repo</div>
+                  </div>
+                </a>
+
+                {/* Desktop Nav */}
+                <nav className="hidden xl:flex items-center gap-1 text-[13px] font-medium">
+                  <a href="main.html#market-pulse" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Home</a>
+                  <a href="main.html#watchlist" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Watchlist</a>
+                  <a href="main.html#dossiers" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Dossiers</a>
+                  <a href="main.html#technicals" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Technicals</a>
+                  <a href="main.html#derivatives" className="px-3 py-2 rounded-lg text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 transition">Derivatives</a>
+                  <a href="main.html#smallcases" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Advisory</a>
+                  <a href="main.html#sectors" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Sectors</a>
+                  <a href="main.html#events" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Events</a>
+                  <a href="main.html#library" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Library</a>
+                  <a href="main.html#playbook" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Playbook</a>
+                  <a href="main.html#research" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Research</a>
+                  <a href="NSE_scrips.html" className="px-3 py-2 rounded-lg bg-white/15 text-amber-300 font-semibold transition">NSE Scrips</a>
+                  <a href="blog.html" className="px-3 py-2 rounded-lg text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 transition">Blog</a>
+                </nav>
+
+                {/* Mobile Menu Button */}
+                <button onClick={() => setMobileOpen(!mobileOpen)} className="xl:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Compact Sync Status Bar */}
+            <div className="bg-navy-800/95 border-t border-slate-800 text-[11px] text-slate-300">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 font-mono">
+                  <span className={`px-2 py-0.5 rounded font-semibold ${badgeCls}`}>{syncStatus}</span>
+                  <span>{syncMessage}</span>
+                  {lastChecked && <span className="text-slate-400">· {lastChecked}</span>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={loadFromSheets} className="px-2.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-semibold transition">Refresh</button>
+                  <a href={`https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit`} target="_blank" rel="noopener" className="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/15 text-white font-semibold transition">Open Sheet ↗</a>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile Drawer */}
+            {mobileOpen && (
+              <div className="xl:hidden bg-navy-800 border-t border-slate-700/60 px-4 py-3 space-y-1 text-sm">
+                <a href="main.html#market-pulse" className="block px-3 py-2 rounded-lg text-slate-100 hover:bg-white/10">Market Pulse</a>
+                <a href="main.html#watchlist" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Watchlist</a>
+                <a href="main.html#dossiers" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Dossiers</a>
+                <a href="main.html#technicals" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Technicals</a>
+                <a href="main.html#derivatives" className="block px-3 py-2 rounded-lg text-emerald-300 hover:bg-emerald-500/10">Derivatives</a>
+                <a href="main.html#sectors" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Sectors</a>
+                <a href="NSE_scrips.html" className="block px-3 py-2 rounded-lg bg-white/10 text-amber-300 font-semibold">NSE Scrips</a>
+                <a href="blog.html" className="block px-3 py-2 rounded-lg text-sky-300 hover:bg-sky-500/10">Blog</a>
+              </div>
+            )}
+          </header>
+
+          {/* ==================== MAIN CONTENT ==================== */}
+          <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+            {/* Heading */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  ● Full NSE Universe
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-2 tracking-tight">NSE Scrips Screener</h1>
+                <p className="text-sm text-slate-600 mt-1">Search, filter by Market Cap tier, Sub-Sector, P/E, or upside, and click any scrip for the full structured dossier.</p>
+              </div>
+              <div className="text-xs font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2 self-start sm:self-auto">
+                Showing <strong className="text-navy-900">{filteredRows.length.toLocaleString("en-IN")}</strong> of {rows.length.toLocaleString("en-IN")} scrips
+              </div>
+            </div>
+
+            {/* Filter Toolbar */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+              <div className="lg:col-span-2">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search Ticker / Name / Sector</label>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="e.g., RELIANCE, HDFC, Banks..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Market Cap Tier</label>
+                <select value={capFilter} onChange={(e) => setCapFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  <option value="All">All Caps</option>
+                  <option value="Large Cap">Large Cap (≥ ₹50k Cr)</option>
+                  <option value="Mid Cap">Mid Cap (₹15k–50k Cr)</option>
+                  <option value="Small Cap">Small Cap (₹5k–15k Cr)</option>
+                  <option value="Micro Cap">Micro Cap (&lt; ₹5k Cr)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sub-Sector</label>
+                <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  {sectors.map(s => <option key={s} value={s}>{s === "All" ? "All Sub-Sectors" : s}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">P/E Ratio</label>
+                <select value={peFilter} onChange={(e) => setPeFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  <option value="All">Any P/E</option>
+                  <option value="Under 15">Under 15</option>
+                  <option value="15 - 30">15 – 30</option>
+                  <option value="Above 30">Above 30</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Analyst Upside</label>
+                <select value={upsideFilter} onChange={(e) => setUpsideFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  <option value="All">Any Upside</option>
+                  <option value="20%+">20% &amp; above</option>
+                  <option value="10%+">10% &amp; above</option>
+                  <option value="Positive">Positive (&gt; 0%)</option>
+                  <option value="Negative">Negative (&lt; 0%)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Data Table */}
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="repo-table w-full text-sm">
+                  <thead>
+                    <tr>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Ticker")}>Ticker{sortArrow("Ticker")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Name")}>Company{sortArrow("Name")}</th>
+                      <th>Sub-Sector</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Market Cap")}>Market Cap{sortArrow("Market Cap")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Close Price")}>Price (₹){sortArrow("Close Price")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PE Ratio")}>P/E{sortArrow("PE Ratio")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PB Ratio")}>P/B{sortArrow("PB Ratio")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Percentage Upside")}>Upside %{sortArrow("Percentage Upside")}</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedRows.length > 0 ? pagedRows.map((row, idx) => {
+                      const ticker = getVal(row, "Ticker");
+                      const mcap = getVal(row, "Market Cap");
+                      const cap = getCapCategory(mcap);
+                      const upside = parseNum(getVal(row, "Percentage Upside"));
+                      return (
+                        <tr key={`${ticker}-${idx}`} className="cursor-pointer" onClick={() => setSelectedScrip(row)}>
+                          <td className="font-mono font-bold text-navy-900">{ticker}</td>
+                          <td className="font-semibold text-slate-800 max-w-[220px] truncate" title={getVal(row, "Name")}>{getVal(row, "Name")}</td>
+                          <td className="text-xs text-slate-600 max-w-[200px] truncate" title={getVal(row, "Sub-Sector")}>{getVal(row, "Sub-Sector")}</td>
+                          <td>
+                            <div className="font-mono font-semibold text-navy-900 tabular-nums">{fmtCr(mcap)}</div>
+                            <div className="text-[10px] font-semibold text-slate-500">{cap}</div>
+                          </td>
+                          <td className="font-mono font-semibold tabular-nums">₹{fmtNum(getVal(row, "Close Price"))}</td>
+                          <td className="font-mono tabular-nums text-slate-700">{fmtNum(getVal(row, "PE Ratio"))}</td>
+                          <td className="font-mono tabular-nums text-slate-700">{fmtNum(getVal(row, "PB Ratio"))}</td>
+                          <td>
+                            {!Number.isNaN(upside) ? (
+                              <span className={`font-mono font-semibold px-2 py-0.5 rounded-full text-xs border ${upside >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                                {upside >= 0 ? '+' : ''}{upside.toFixed(1)}%
+                              </span>
+                            ) : "—"}
+                          </td>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <button onClick={() => setSelectedScrip(row)} className="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition">
+                              View Detail
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    }) : (
+                      <tr>
+                        <td colspan="9" className="text-center text-slate-500 py-10">No matching NSE scrips found. Try clearing filters.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Footer */}
+              <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2 text-slate-600">
+                  <span>Rows per page:</span>
+                  <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} className="rounded border border-slate-300 bg-white px-2 py-1 font-mono">
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-1.5 font-mono">
+                  <button disabled={safePage <= 1} onClick={() => setPage(1)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">«</button>
+                  <button disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">Prev</button>
+                  <span className="px-3 py-1 text-navy-900 font-semibold">Page {safePage} of {totalPages}</span>
+                  <button disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">Next</button>
+                  <button disabled={safePage >= totalPages} onClick={() => setPage(totalPages)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">»</button>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          {/* ==================== FOOTER (Matches main.html) ==================== */}
+          <footer className="bg-white border-t border-slate-200 mt-12">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
+              <div>
+                <span className="font-bold text-navy-900">TRX Market Intelligence Repo</span> — Curated resource hub for NSE Nifty equities &amp; weekly index derivatives.
+                <div className="mt-0.5">Educational framework only; not SEBI-registered investment advice. Verify data independently before trading. <a href="blog.html" className="text-emerald-700 font-semibold hover:underline">Read the Blog</a></div>
+              </div>
+              <div className="font-mono bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg whitespace-nowrap">
+                {lastChecked ? `Synced ${lastChecked}` : "Data as of 20 Dec 2026, IST"}
+              </div>
+            </div>
+          </footer>
+
+          {/* Detail Modal */}
+          <ScripDetailModal scrip={selectedScrip} onClose={() => setSelectedScrip(null)} />
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
