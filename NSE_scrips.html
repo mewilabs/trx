@@ -67,23 +67,20 @@
       user-select: none;
     }
     .repo-table tbody tr:hover { background-color: #f8fafc; }
-
-    .nav-dropdown-panel {
-      display: none;
-      opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 0.15s ease, transform 0.15s ease;
-    }
-    .nav-dropdown:hover .nav-dropdown-panel,
-    .nav-dropdown.open .nav-dropdown-panel {
-      display: block;
-      opacity: 1;
-      transform: translateY(0);
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <div id="root" class="min-h-screen flex flex-col"></div>
+  <!-- Shared Header (injected by layout.js from header.html) -->
+  <div id="site-header"></div>
+
+  <!-- React Screener App -->
+  <div id="root" class="flex-grow flex flex-col"></div>
+
+  <!-- Shared Footer (injected by layout.js from footer.html) -->
+  <footer id="site-footer" class="bg-white border-t border-slate-200 mt-12"></footer>
+
+  <!-- Shared Layout Loader -->
+  <script src="layout.js"></script>
 
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
@@ -263,7 +260,6 @@
       return "Micro Cap";
     };
 
-    // Normalize flexible header keys from Google Sheets (handles trailing spaces / NBSP / newlines)
     const cleanKey = (k) => String(k ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
     const getVal = (row, ...candidates) => {
       for (const c of candidates) {
@@ -319,7 +315,6 @@
       return (
         <div className="fixed inset-0 z-[100] bg-navy-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
           <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
-            {/* Modal Header */}
             <div className="bg-navy-900 text-white px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -344,9 +339,7 @@
               </div>
             </div>
 
-            {/* Modal Body */}
             <div className="p-5 sm:p-7 space-y-6 max-h-[75vh] overflow-y-auto">
-              {/* 1. Valuation & Relative Ratios */}
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Valuation &amp; Sector-Relative Ratios</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -363,7 +356,6 @@
                 </div>
               </div>
 
-              {/* 2. Financials, Growth & Balance Sheet */}
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">2. Financials, Growth &amp; Cash Flow (₹ Cr)</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -380,7 +372,6 @@
                 </div>
               </div>
 
-              {/* 3. Shareholding & Institutional Activity */}
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">3. Shareholding &amp; Smart Money</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -397,7 +388,6 @@
                 </div>
               </div>
 
-              {/* 4. Analyst Consensus & Quality */}
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">4. Analyst Consensus &amp; Quality</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -408,7 +398,6 @@
                 </div>
               </div>
 
-              {/* 5. Quick Research Links */}
               {extLinks.length > 0 && (
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">5. External Research Links</h3>
@@ -447,7 +436,6 @@
     const pctS = (n, d = 1) => Number.isFinite(n) ? `${n >= 0 ? "+" : ""}${n.toFixed(d)}%` : "—";
     const inr = (n) => `₹${fmtNum(n)}`;
 
-    // Composite score -> colour (red -> amber -> green), tuned so the doc's tier bands (45 / 60 / 75) read correctly
     const scoreHue = (s) => {
       const k = [[0, 0], [45, 30], [60, 70], [75, 110], [100, 130]];
       const x = Math.max(0, Math.min(100, s));
@@ -464,7 +452,6 @@
     ];
     const tierOf = (s) => TIERS.find((x) => s >= x.min);
 
-    // price_data layout is read by header NAME, so adding columns later won't break it.
     const parsePriceTab = (values) => {
       const hi = values.findIndex((r) => r.slice(0, 3).some((c) => String(c ?? "").trim().toLowerCase() === "21dhigh"));
       if (hi < 0) return {};
@@ -494,7 +481,7 @@
         let pts = [];
         if (raw.length >= 5) {
           const m = med(raw.map((x) => x.v));
-          pts = raw.filter((x) => x.v > m / 3 && x.v < m * 3); // drops cells the Sheet mangled into dates
+          pts = raw.filter((x) => x.v > m / 3 && x.v < m * 3);
         }
         const e = {
           high21: parseNum(r[1]), low21: parseNum(r[2]), avg21: parseNum(r[3]), avg9: parseNum(r[4]),
@@ -512,7 +499,7 @@
       return map;
     };
 
-    // ==================== PRICE DATA: FIVE-PILLAR MODEL (from the methodology doc) ====================
+    // ==================== PRICE DATA: FIVE-PILLAR MODEL ====================
     const PILLARS = [
       { k: "sq", name: "Quality", w: 25, peer: "sub-sector peers",
         why: "Separates durable, cash-generating businesses from profits propped up by accruals or leverage.",
@@ -558,7 +545,7 @@
       const pts = p.pts, has = pts.length >= 2;
       const L = has ? pts[pts.length - 1] : null, F = has ? pts[0] : null, last = has ? L.v : NaN;
       const pct = (x, y) => (x / y - 1) * 100;
-      const sh = (v, c) => (Number.isFinite(v) ? v * 100 : c); // sheet fractions -> %, else computed from prices
+      const sh = (v, c) => (Number.isFinite(v) ? v * 100 : c);
       const vs21 = sh(p.closeVs21, pct(last, p.avg21));
       const vs9 = pct(last, p.avg9);
       const ma = sh(p.emaVs21, pct(p.avg9, p.avg21));
@@ -592,7 +579,6 @@
       return { has, last, L, F, vs21, vs9, ma, fromHigh, daysSince, range, upside, upsideRaw, vol, move, ret1m, rs, checks, score, verdict, n: pts.length };
     };
 
-    // Combines the 5-pillar composite (what the business is) with the technical score (what the tape says)
     const stance = (comp, ts, tv) => {
       const D = (label, cls, text) => ({ label, cls, text });
       if (!Number.isFinite(comp)) return D(tv.label, tv.cls, "Based on price action only. No composite score is available for this scrip.");
@@ -764,7 +750,6 @@
       return (
         <div className="fixed inset-0 z-[110] bg-navy-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
           <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
-            {/* Header */}
             <div className="bg-navy-900 text-white px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -797,7 +782,6 @@
             </div>
 
             <div className="p-5 sm:p-7 space-y-7 max-h-[78vh] overflow-y-auto">
-              {/* Composite panel */}
               {hasComp && (
                 <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-4">
@@ -831,10 +815,8 @@
                 </div>
               )}
 
-              {/* Chart */}
               {hasChart ? renderChart() : <p className="text-sm text-slate-500">No price history is available for this scrip yet. Scores are shown below.</p>}
 
-              {/* Technical readings */}
               {a.has && (
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Price action readings</h3>
@@ -859,7 +841,6 @@
                 </div>
               )}
 
-              {/* Five-pillar breakdown */}
               {hasComp && (
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Five-pillar breakdown</h3>
@@ -899,7 +880,6 @@
                 </div>
               )}
 
-              {/* Commentary + scorecard */}
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
                 <div className="lg:col-span-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">What the data is saying</h3>
@@ -944,7 +924,6 @@
       const [syncStatus, setSyncStatus] = useState("INIT");
       const [syncMessage, setSyncMessage] = useState("Connecting to Google Sheets…");
       const [lastChecked, setLastChecked] = useState("");
-      const [mobileOpen, setMobileOpen] = useState(false);
 
       // Filters & Search
       const [search, setSearch] = useState("");
@@ -1072,81 +1051,40 @@
       const sortArrow = (key) => sortConfig.key === key ? (sortConfig.dir === "asc" ? " ↑" : " ↓") : "";
 
       const badgeCls = syncStatus === "LIVE"
-        ? "bg-emerald-500/20 text-emerald-300"
+        ? "bg-emerald-500/20 text-emerald-700 border-emerald-300"
         : syncStatus === "INIT"
-        ? "bg-slate-700 text-slate-200"
-        : "bg-amber-500/20 text-amber-300";
+        ? "bg-slate-200 text-slate-700 border-slate-300"
+        : "bg-amber-500/20 text-amber-800 border-amber-300";
 
       return (
-        <div className="min-h-screen flex flex-col">
-          {/* ==================== STICKY TOP NAVIGATION (Matches index.html) ==================== */}
-          <header className="sticky top-0 z-50 bg-navy-900 text-slate-100 border-b border-slate-800 shadow-sm">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex items-center justify-between h-16">
-                <a href="index.html#market-pulse" className="flex items-center gap-2.5 text-left group focus:outline-none">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm group-hover:bg-emerald-500/25 transition">
-                    TRX
-                  </div>
-                  <div className="leading-tight">
-                    <div className="text-sm font-bold tracking-tight text-white">Market Intelligence</div>
-                    <div className="text-[11px] text-slate-400 font-medium">NSE Nifty &amp; Derivatives Repo</div>
-                  </div>
-                </a>
-
-                <nav className="hidden xl:flex items-center gap-1 text-[13px] font-medium">
-                  <a href="index.html#market-pulse" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Home</a>
-                  <a href="index.html#watchlist" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Watchlist</a>
-                  <a href="index.html#dossiers" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Dossiers</a>
-                  <a href="index.html#technicals" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Technicals</a>
-                  <a href="index.html#derivatives" className="px-3 py-2 rounded-lg text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 transition">Derivatives</a>
-                  <a href="index.html#smallcases" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Advisory</a>
-                  <a href="index.html#sectors" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Sectors</a>
-                  <a href="index.html#events" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Events</a>
-                  <a href="index.html#library" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Library</a>
-                  <a href="index.html#playbook" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Playbook</a>
-                  <a href="index.html#research" className="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">Research</a>
-                  <a href="NSE_scrips.html" className="px-3 py-2 rounded-lg bg-white/15 text-amber-300 font-semibold transition">NSE Scrips</a>
-                  <a href="blog.html" className="px-3 py-2 rounded-lg text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 transition">Blog</a>
-                </nav>
-
-                <button onClick={() => setMobileOpen(!mobileOpen)} className="xl:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-navy-800/95 border-t border-slate-800 text-[11px] text-slate-300">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 font-mono">
-                  <span className={`px-2 py-0.5 rounded font-semibold ${badgeCls}`}>{syncStatus}</span>
-                  <span>{syncMessage}</span>
-                  {lastChecked && <span className="text-slate-400">· {lastChecked}</span>}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => { loadFromSheets(); loadPrices(); }} className="px-2.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-semibold transition">Refresh</button>
-                  <a href={`https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit`} target="_blank" rel="noopener" className="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/15 text-white font-semibold transition">Open Sheet ↗</a>
-                </div>
-              </div>
-            </div>
-
-            {mobileOpen && (
-              <div className="xl:hidden bg-navy-800 border-t border-slate-700/60 px-4 py-3 space-y-1 text-sm">
-                <a href="index.html#market-pulse" className="block px-3 py-2 rounded-lg text-slate-100 hover:bg-white/10">Market Pulse</a>
-                <a href="index.html#watchlist" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Watchlist</a>
-                <a href="index.html#dossiers" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Dossiers</a>
-                <a href="index.html#technicals" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Technicals</a>
-                <a href="index.html#derivatives" className="block px-3 py-2 rounded-lg text-emerald-300 hover:bg-emerald-500/10">Derivatives</a>
-                <a href="index.html#sectors" className="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">Sectors</a>
-                <a href="NSE_scrips.html" className="block px-3 py-2 rounded-lg bg-white/10 text-amber-300 font-semibold">NSE Scrips</a>
-                <a href="blog.html" className="block px-3 py-2 rounded-lg text-sky-300 hover:bg-sky-500/10">Blog</a>
-              </div>
-            )}
-          </header>
-
+        <div className="flex-grow flex flex-col">
           {/* ==================== MAIN CONTENT ==================== */}
           <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+            {/* Sheet Sync Bar (moved out of header so header.html stays uniform) */}
+            <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center gap-2 font-mono">
+                <span className={`px-2 py-0.5 rounded border font-semibold ${badgeCls}`}>{syncStatus}</span>
+                <span>{syncMessage}</span>
+                {lastChecked && <span className="text-slate-400">· {lastChecked}</span>}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { loadFromSheets(); loadPrices(); }}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold transition"
+                >
+                  Refresh
+                </button>
+                <a
+                  href={`https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit`}
+                  target="_blank"
+                  rel="noopener"
+                  className="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-semibold transition"
+                >
+                  Open Sheet ↗
+                </a>
+              </div>
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
@@ -1284,15 +1222,15 @@
                           <td onClick={(e) => e.stopPropagation()}>
                             <div className="flex flex-col gap-1.5">
                               {pd && (
-                          <button
-                            onClick={() => setSelectedPrice({ row, price: pd })}
-                            style={{ background: scoreBg(pd.comp) }}
-                            title={Number.isFinite(pd.comp) ? `Composite score ${pd.comp.toFixed(1)} / 100 · ${tierOf(pd.comp).n}` : "Price data"}
-                            className="px-3 py-1 rounded-lg text-xs font-semibold text-white hover:brightness-110 transition flex items-center justify-between gap-2">
-                            <span>SCORE</span>
-                            {Number.isFinite(pd.comp) && <span className="font-mono px-1.5 rounded bg-white/25">{pd.comp.toFixed(1)}</span>}
-                          </button>
-                        )}
+                                <button
+                                  onClick={() => setSelectedPrice({ row, price: pd })}
+                                  style={{ background: scoreBg(pd.comp) }}
+                                  title={Number.isFinite(pd.comp) ? `Composite score ${pd.comp.toFixed(1)} / 100 · ${tierOf(pd.comp).n}` : "Price data"}
+                                  className="px-3 py-1 rounded-lg text-xs font-semibold text-white hover:brightness-110 transition flex items-center justify-between gap-2">
+                                  <span>SCORE</span>
+                                  {Number.isFinite(pd.comp) && <span className="font-mono px-1.5 rounded bg-white/25">{pd.comp.toFixed(1)}</span>}
+                                </button>
+                              )}
                               <button onClick={() => setSelectedScrip(row)} className="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition">
                                 View Detail
                               </button>
@@ -1330,19 +1268,6 @@
               </div>
             </div>
           </main>
-
-          {/* ==================== FOOTER (Matches index.html) ==================== */}
-          <footer className="bg-white border-t border-slate-200 mt-12">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-              <div>
-                <span className="font-bold text-navy-900">TRX Market Intelligence Repo</span> — Curated resource hub for NSE Nifty equities &amp; weekly index derivatives.
-                <div className="mt-0.5">Educational framework only; not SEBI-registered investment advice. Verify data independently before trading. <a href="blog.html" className="text-emerald-700 font-semibold hover:underline">Read the Blog</a></div>
-              </div>
-              <div className="font-mono bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg whitespace-nowrap">
-                {lastChecked ? `Synced ${lastChecked}` : "Data as of 20 Dec 2026, IST"}
-              </div>
-            </div>
-          </footer>
 
           {selectedPrice && (
             <PriceDataModal scrip={selectedPrice.row} price={selectedPrice.price} onClose={() => setSelectedPrice(null)} />
