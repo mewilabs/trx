@@ -710,7 +710,28 @@ function renderResearch() {
   const box = document.getElementById("research-list"); if (!box) return;
   const q = document.getElementById("research-search").value.trim().toLowerCase();
   const items = REPO_DATA.research.filter(r => (researchCat === "All" || r.category === researchCat) && (!q || (r.title + " " + r.descText).toLowerCase().includes(q)));
-  box.innerHTML = items.length ? items.map(r => `<article class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm"><h2 class="text-base font-extrabold text-navy-900">${escH(r.title)}</h2><div class="rich text-xs sm:text-sm text-slate-700 mt-3">${rich(r.description)}</div></article>`).join("") : `<div class="md:col-span-3 text-center text-slate-500 text-sm bg-white border border-slate-200 rounded-xl py-10">No research papers yet.</div>`;
+  const card = r => {
+    const okUrl = /^https?:\/\//i.test(r.url);
+    const date = r.ts ? new Date(r.ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "";
+    const tags = r.tags.split(",").map(t => t.trim()).filter(Boolean);
+    const meta = [
+      r.category && r.category !== "Uncategorized" ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">${escH(r.category)}</span>` : "",
+      date ? `<span class="font-mono text-slate-500">${escH(date)}</span>` : ""
+    ].filter(Boolean).join("");
+    const titleHtml = okUrl
+      ? `<a href="${escH(r.url)}" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-700 hover:underline">${escH(r.title)}</a>`
+      : escH(r.title);
+    return `<article class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col">
+      ${meta ? `<div class="flex flex-wrap items-center gap-2 text-[11px] mb-2">${meta}</div>` : ""}
+      <h2 class="text-base font-extrabold text-navy-900">${titleHtml}</h2>
+      <div class="rich text-xs sm:text-sm text-slate-700 mt-3">${rich(r.description)}</div>
+      <div class="mt-auto pt-4">
+        ${tags.length ? `<div class="flex flex-wrap gap-1.5 mb-3">${tags.map(t => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escH(t)}</span>`).join("")}</div>` : ""}
+        ${okUrl ? `<a href="${escH(r.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-navy-900 hover:bg-navy-800 px-3.5 py-2 rounded-lg transition">Read full paper ↗</a>` : `<span class="text-[11px] text-slate-400">Full paper link not available</span>`}
+      </div>
+    </article>`;
+  };
+  box.innerHTML = items.length ? items.map(card).join("") : `<div class="md:col-span-3 text-center text-slate-500 text-sm bg-white border border-slate-200 rounded-xl py-10">No research papers yet.</div>`;
 }
 function closePaper() { document.getElementById("research-doc-view").classList.add("hidden"); document.getElementById("research-list-view").classList.remove("hidden"); }
 function handleContactSubmit(e) { e.preventDefault(); e.target.reset(); showToast("Suggestion recorded locally — thank you!"); }
