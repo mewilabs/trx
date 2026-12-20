@@ -1,5 +1,6 @@
-
+```html
 <!-- TRX MAIN HEADER -->
+
 <style>
     .trx-header {
         width: 100%;
@@ -21,13 +22,15 @@
     }
 
     .trx-brand {
-        color: #ffffff;
+        color: #fff;
         font-size: 22px;
         font-weight: 800;
         text-decoration: none;
         letter-spacing: 1px;
         white-space: nowrap;
     }
+
+    /* DESKTOP NAVIGATION */
 
     .trx-nav {
         display: flex;
@@ -66,13 +69,15 @@
     .trx-nav summary:hover,
     .trx-mobile-nav a:hover,
     .trx-mobile-nav summary:hover {
-        color: #ffffff;
+        color: #fff;
         background: #1e293b;
     }
 
     .trx-nav details {
         position: relative;
     }
+
+    /* DROPDOWN PANEL */
 
     .trx-dropdown {
         display: none;
@@ -85,9 +90,14 @@
         border: 1px solid #263449;
         border-radius: 8px;
         box-shadow: 0 12px 28px rgba(0,0,0,.3);
+        z-index: 1100;
     }
 
-    .trx-nav details[open] > .trx-dropdown {
+    /* Open on hover, click or keyboard focus */
+
+    .trx-nav details:hover > .trx-dropdown,
+    .trx-nav details[open] > .trx-dropdown,
+    .trx-nav details:focus-within > .trx-dropdown {
         display: block;
     }
 
@@ -100,6 +110,8 @@
     .trx-nav > a {
         display: inline-block;
     }
+
+    /* MOBILE MENU BUTTON */
 
     .trx-mobile-toggle {
         display: none;
@@ -121,8 +133,10 @@
         padding: 11px 12px;
     }
 
+    /* Mobile dropdowns should only appear when opened */
+
     .trx-mobile-nav .trx-dropdown {
-        display: block;
+        display: none;
         position: static;
         min-width: 0;
         padding: 0 0 5px 14px;
@@ -131,10 +145,20 @@
         box-shadow: none;
     }
 
+    .trx-mobile-nav details[open] > .trx-dropdown {
+        display: block;
+    }
+
     .trx-mobile-nav .trx-dropdown a {
         font-weight: 500;
         color: #aebdce;
     }
+
+    .trx-mobile-nav > a {
+        display: block;
+    }
+
+    /* RESPONSIVE */
 
     @media (max-width: 1050px) {
         .trx-nav {
@@ -143,7 +167,7 @@
 
         .trx-mobile-toggle {
             display: block;
-            color: #ffffff;
+            color: #fff;
             background: #1e293b;
             border: 1px solid #334155;
             border-radius: 6px;
@@ -152,14 +176,14 @@
             cursor: pointer;
         }
 
-        .trx-header:has(.trx-mobile-toggle[aria-expanded="true"])
-        .trx-mobile-nav {
+        .trx-mobile-nav:not([hidden]) {
             display: block;
         }
     }
 </style>
 
 <header class="trx-header">
+
     <div class="trx-header-inner">
 
         <a class="trx-brand" href="index.html#market-pulse">
@@ -167,11 +191,17 @@
         </a>
 
         <!-- DESKTOP NAVIGATION -->
+
         <nav class="trx-nav" aria-label="Main navigation">
 
             <!-- HOME -->
-            <details>
+
+            <details
+                onmouseenter="this.parentElement.querySelectorAll(':scope > details[open]').forEach(d => { if (d !== this) d.open = false; });"
+                onmouseleave="this.open = false; this.querySelector('summary').blur();"
+            >
                 <summary>Home</summary>
+
                 <div class="trx-dropdown">
                     <a href="index.html#market-pulse">Market Pulse</a>
                     <a href="index.html#about">About</a>
@@ -180,8 +210,13 @@
             </details>
 
             <!-- TRACKER -->
-            <details>
+
+            <details
+                onmouseenter="this.parentElement.querySelectorAll(':scope > details[open]').forEach(d => { if (d !== this) d.open = false; });"
+                onmouseleave="this.open = false; this.querySelector('summary').blur();"
+            >
                 <summary>Tracker</summary>
+
                 <div class="trx-dropdown">
                     <a href="index.html#sectors">Sector Rotation</a>
                     <a href="index.html#watchlist">Watchlist</a>
@@ -192,19 +227,28 @@
             </details>
 
             <!-- ADVISORY -->
-            <details>
+
+            <details
+                onmouseenter="this.parentElement.querySelectorAll(':scope > details[open]').forEach(d => { if (d !== this) d.open = false; });"
+                onmouseleave="this.open = false; this.querySelector('summary').blur();"
+            >
                 <summary>Advisory</summary>
+
                 <div class="trx-dropdown">
                     <a href="index.html#smallcases">TRX Smallcases</a>
                 </div>
             </details>
 
             <!-- DERIVATIVES -->
-            <details>
-                <summary>
-                    <a href="index.html#derivatives">Derivatives</a>
-                </summary>
+
+            <details
+                onmouseenter="this.parentElement.querySelectorAll(':scope > details[open]').forEach(d => { if (d !== this) d.open = false; });"
+                onmouseleave="this.open = false; this.querySelector('summary').blur();"
+            >
+                <summary>Derivatives</summary>
+
                 <div class="trx-dropdown">
+                    <a href="index.html#derivatives">Derivatives Overview</a>
                     <a href="index.html#option-strategies">
                         Nifty Option Strategies
                     </a>
@@ -212,8 +256,13 @@
             </details>
 
             <!-- TRX REFERENCES -->
-            <details>
+
+            <details
+                onmouseenter="this.parentElement.querySelectorAll(':scope > details[open]').forEach(d => { if (d !== this) d.open = false; });"
+                onmouseleave="this.open = false; this.querySelector('summary').blur();"
+            >
                 <summary>TRX References</summary>
+
                 <div class="trx-dropdown">
                     <a href="index.html#research">Research Papers</a>
                     <a href="index.html#playbook">Playbook</a>
@@ -221,22 +270,26 @@
                 </div>
             </details>
 
+            <!-- DIRECT LINKS -->
+
             <a href="NSE_scrips.html">NSE Scripts</a>
             <a href="blog.html">Blog</a>
 
         </nav>
 
         <!-- MOBILE MENU BUTTON -->
+
         <button
             class="trx-mobile-toggle"
             type="button"
             aria-label="Toggle navigation menu"
             aria-expanded="false"
+            aria-controls="trx-mobile-nav"
             onclick="
-                const menu = this.closest('.trx-header').querySelector('.trx-mobile-nav');
-                const isOpen = menu.style.display === 'block';
-                menu.style.display = isOpen ? 'none' : 'block';
+                const menu = document.getElementById('trx-mobile-nav');
+                const isOpen = this.getAttribute('aria-expanded') === 'true';
                 this.setAttribute('aria-expanded', String(!isOpen));
+                menu.hidden = isOpen;
             "
         >
             ☰
@@ -245,10 +298,19 @@
     </div>
 
     <!-- MOBILE NAVIGATION -->
-    <nav class="trx-mobile-nav" aria-label="Mobile navigation">
+
+    <nav
+        class="trx-mobile-nav"
+        id="trx-mobile-nav"
+        aria-label="Mobile navigation"
+        hidden
+    >
+
+        <!-- HOME -->
 
         <details>
             <summary>Home</summary>
+
             <div class="trx-dropdown">
                 <a href="index.html#market-pulse">Market Pulse</a>
                 <a href="index.html#about">About</a>
@@ -256,8 +318,11 @@
             </div>
         </details>
 
+        <!-- TRACKER -->
+
         <details>
             <summary>Tracker</summary>
+
             <div class="trx-dropdown">
                 <a href="index.html#sectors">Sector Rotation</a>
                 <a href="index.html#watchlist">Watchlist</a>
@@ -267,26 +332,34 @@
             </div>
         </details>
 
+        <!-- ADVISORY -->
+
         <details>
             <summary>Advisory</summary>
+
             <div class="trx-dropdown">
                 <a href="index.html#smallcases">TRX Smallcases</a>
             </div>
         </details>
 
+        <!-- DERIVATIVES -->
+
         <details>
-            <summary>
-                <a href="index.html#derivatives">Derivatives</a>
-            </summary>
+            <summary>Derivatives</summary>
+
             <div class="trx-dropdown">
+                <a href="index.html#derivatives">Derivatives Overview</a>
                 <a href="index.html#option-strategies">
                     Nifty Option Strategies
                 </a>
             </div>
         </details>
 
+        <!-- TRX REFERENCES -->
+
         <details>
             <summary>TRX References</summary>
+
             <div class="trx-dropdown">
                 <a href="index.html#research">Research Papers</a>
                 <a href="index.html#playbook">Playbook</a>
@@ -294,9 +367,12 @@
             </div>
         </details>
 
+        <!-- DIRECT LINKS -->
+
         <a href="NSE_scrips.html">NSE Scripts</a>
         <a href="blog.html">Blog</a>
 
     </nav>
-</header>
 
+</header>
+```
