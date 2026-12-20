@@ -277,15 +277,6 @@
         </div>
       </div>
 
-      <!-- 3-Bullet TL;DR Box -->
-      <div class="bg-navy-900 text-slate-100 rounded-2xl p-5 sm:p-6 border border-slate-800 shadow-sm">
-        <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-          TL;DR — What Matters Today
-        </div>
-        <ul id="pulse-tldr" class="space-y-2 text-sm text-slate-200 leading-relaxed list-disc pl-5"></ul>
-      </div>
-
       <!-- KPI Strip -->
       <div id="pulse-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"></div>
 
@@ -295,7 +286,7 @@
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">price_data · NIFTY_50</span>
             <h2 class="text-xl font-extrabold text-navy-900 mt-1.5">NIFTY 50 Price Action &amp; Key Levels</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Interactive closing-price chart with 21-day range, moving averages, and 52-week high. Tap any level pill to hide/show and zoom.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Interactive closing-price chart (dd-mmm) with 21-day range, moving averages, and 52-week high. Tap any level pill to hide/show and zoom.</p>
           </div>
           <div id="nifty-pa-verdict" class="flex items-center gap-2 self-start sm:self-center"></div>
         </div>
@@ -306,7 +297,7 @@
             <div id="nifty-chart-readout" class="flex items-baseline justify-between px-2 pb-1 font-mono text-xs text-slate-500"></div>
             <div id="nifty-chart-wrap" class="w-full overflow-x-auto"></div>
           </div>
-          <p class="text-[10px] text-slate-400 mt-1.5">Why it matters: the 21-day high and low act as near-term resistance and support; the 9-day EMA vs 21-day average tracks short-term momentum; the 52-week high is the overhead ceiling.</p>
+          <p class="text-[10px] text-slate-400 mt-1.5">Why it matters: the 21-day high and low act as near-term resistance and support; the 9-day EMA vs 21-day average tracks short-term momentum; the 52-week high is the overhead ceiling. Missing day values are skipped without plotting.</p>
         </div>
 
         <div>
@@ -318,6 +309,15 @@
           <h3 class="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">What the NIFTY 50 Tape Is Saying</h3>
           <div id="nifty-pa-notes" class="space-y-2 text-sm text-slate-700 leading-relaxed"></div>
         </div>
+      </div>
+
+      <!-- 3-Bullet TL;DR Box (moved directly above Global Indices & Overnight Cues) -->
+      <div class="bg-navy-900 text-slate-100 rounded-2xl p-5 sm:p-6 border border-slate-800 shadow-sm">
+        <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          TL;DR — What Matters Today
+        </div>
+        <ul id="pulse-tldr" class="space-y-2 text-sm text-slate-200 leading-relaxed list-disc pl-5"></ul>
       </div>
 
       <!-- Global Indices (from global_indices!A2:I16) -->
@@ -612,9 +612,9 @@
         pts: [
           { d: "18-Nov", v: 25227.95 }, { d: "19-Nov", v: 25514.30 }, { d: "20-Nov", v: 25800.60 },
           { d: "23-Nov", v: 25349.65 }, { d: "25-Nov", v: 25819.25 }, { d: "26-Nov", v: 25884.50 },
-          { d: "27-Nov", v: 25607.20 }, { d: "30-Nov", v: 26150.55 }, { d: "1-Dec", v: 25893.25 },
-          { d: "2-Dec", v: 25670.00 },  { d: "4-Dec", v: 25698.90 },  { d: "7-Dec", v: 25921.20 },
-          { d: "8-Dec", v: 25935.35 },  { d: "9-Dec", v: 25963.35 },  { d: "10-Dec", v: 25719.45 },
+          { d: "27-Nov", v: 25607.20 }, { d: "30-Nov", v: 26150.55 }, { d: "01-Dec", v: 25893.25 },
+          { d: "02-Dec", v: 25670.00 }, { d: "04-Dec", v: 25698.90 }, { d: "07-Dec", v: 25921.20 },
+          { d: "08-Dec", v: 25935.35 }, { d: "09-Dec", v: 25963.35 }, { d: "10-Dec", v: 25719.45 },
           { d: "11-Dec", v: 25921.80 }, { d: "14-Dec", v: 25931.50 }, { d: "15-Dec", v: 25900.60 },
           { d: "16-Dec", v: 25666.70 }, { d: "17-Dec", v: 25660.25 }, { d: "18-Dec", v: 25728.55 }
         ],
@@ -713,7 +713,9 @@
     ];
     const syncState = Object.fromEntries(SHEET_TABS.map(name => [name, "pending"]));
 
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const toggleSyncDrawer = () => document.getElementById("sync-drawer").classList.toggle("hidden");
+
     const parseNum = (v) => {
       if (v === "" || v == null) return NaN;
       if (typeof v === "number") return v;
@@ -733,6 +735,34 @@
       }
       return String(v ?? "");
     };
+
+    // Format any Google Sheets serial date or date string to dd-mmm
+    function formatDdMmm(raw) {
+      if (raw === "" || raw == null) return "";
+      if (typeof raw === "number" && raw > 20000 && raw < 80000) {
+        const d = new Date(Date.UTC(1899, 11, 30) + raw * 86400000);
+        return `${String(d.getUTCDate()).padStart(2, "0")}-${MONTHS[d.getUTCMonth()]}`;
+      }
+      const s = String(raw).trim();
+      // Already dd-mmm (e.g., 18-Nov or 1-Dec)
+      const dm = s.match(/^(\d{1,2})[-/\s]([A-Za-z]{3})(?:[-/\s]\d{2,4})?$/);
+      if (dm) {
+        const mon = dm[2].charAt(0).toUpperCase() + dm[2].slice(1).toLowerCase();
+        return `${dm[1].padStart(2, "0")}-${mon}`;
+      }
+      // Numeric string serial
+      if (/^\d{5}(\.\d+)?$/.test(s)) {
+        const d = new Date(Date.UTC(1899, 11, 30) + parseFloat(s) * 86400000);
+        return `${String(d.getUTCDate()).padStart(2, "0")}-${MONTHS[d.getUTCMonth()]}`;
+      }
+      const parsed = Date.parse(s);
+      if (Number.isFinite(parsed)) {
+        const d = new Date(parsed);
+        return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}`;
+      }
+      return s;
+    }
+
     const asRows = (values) => {
       if (!values || values.length < 2) return [];
       const headers = values[0].map(h => String(h ?? "").trim());
@@ -761,19 +791,23 @@
       if (!values || values.length < 2) return null;
       const hi = values.findIndex(r => r.slice(0, 3).some(c => String(c ?? "").trim().toLowerCase() === "21dhigh"));
       if (hi < 0) return null;
-      const head = values[hi].map(h => String(h ?? "").trim());
+      const head = values[hi].map(h => h ?? "");
       const row = values.slice(hi + 1).find(r => {
         const t = String(r[0] ?? "").trim().toUpperCase().replace(/\s+/g, "_");
         return t === "NIFTY_50" || t === "NIFTY50" || t === "NIFTY";
       });
       if (!row) return null;
-      const fx = (pre) => head.findIndex(h => h.toLowerCase().startsWith(pre));
+      const fx = (pre) => head.findIndex(h => String(h).trim().toLowerCase().startsWith(pre));
+
+      // Include all date columns; keep missing values as null so they are not plotted
       const pts = [];
       for (let i = 7; i < head.length; i++) {
-        const label = head[i];
-        if (!label || /^(close_vs|ema9_vs|dist_52|range_pos|ret_1m|rs_vs|sub_|adj_|fcf_|upside|pledge|score_|composite|rank)/i.test(label)) continue;
+        const rawLabel = head[i];
+        const strLabel = String(rawLabel ?? "").trim();
+        if (!strLabel || /^(close_vs|ema9_vs|dist_52|range_pos|ret_1m|rs_vs|sub_|adj_|fcf_|upside|pledge|score_|composite|rank)/i.test(strLabel)) continue;
+        const label = formatDdMmm(rawLabel);
         const v = parseNum(row[i]);
-        if (Number.isFinite(v) && v > 1000) pts.push({ d: label, v });
+        pts.push({ d: label, v: Number.isFinite(v) ? v : null });
       }
       const g = (pre) => { const idx = fx(pre); return idx < 0 ? NaN : parseNum(row[idx]); };
       const dateRaw = row[6];
@@ -812,8 +846,15 @@
 
     function renderNiftyPA() {
       const p = REPO_DATA.niftyPA;
-      if (!p || !p.pts || p.pts.length < 2) return;
-      const pts = p.pts, n = pts.length, last = pts[n - 1].v, first = pts[0].v;
+      if (!p || !p.pts || p.pts.length === 0) return;
+
+      // Filter only valid points for calculations, keep full pts array for X-axis continuity
+      const validPts = p.pts.filter(x => Number.isFinite(x.v));
+      if (validPts.length < 2) return;
+
+      const pts = p.pts, n = pts.length;
+      const last = validPts[validPts.length - 1].v;
+      const first = validPts[0].v;
       const vs21 = ((last / p.avg21) - 1) * 100;
       const ma = ((p.avg9 / p.avg21) - 1) * 100;
       const dist52 = Number.isFinite(p.dist52) && Math.abs(p.dist52) > 0.0001 ? p.dist52 * 100 : ((last / p.high52) - 1) * 100;
@@ -842,27 +883,50 @@
       `;
 
       const vis = lines.filter(l => !niftyOff[l.k]);
-      const all = [...pts.map(x => x.v), ...vis.map(l => l.v)];
+      const all = [...validPts.map(x => x.v), ...vis.map(l => l.v)];
       let lo = Math.min(...all), hi = Math.max(...all);
       const pad = (hi - lo) * 0.08 || 50; lo -= pad; hi += pad;
       const W = 960, H = 320, ml = 66, mr = 18, mt = 14, mb = 30, iw = W - ml - mr, ih = H - mt - mb;
       const X = (i) => ml + (n > 1 ? i / (n - 1) : 0.5) * iw;
       const Y = (v) => mt + (1 - (v - lo) / (hi - lo)) * ih;
       const ticks = [0, 1, 2, 3, 4].map(t => lo + ((hi - lo) * t) / 4);
-      const path = pts.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x.v).toFixed(1)}`).join(" ");
-      const hp = niftyHov !== null && niftyHov < n ? niftyHov : n - 1;
-      const prevV = hp > 0 ? pts[hp - 1].v : null;
-      const nx = Math.min(7, n);
-      const xIdxs = [...Array(nx).keys()].map(k => Math.round((k * (n - 1)) / (nx - 1)));
 
-      document.getElementById("nifty-chart-readout").innerHTML = `<span>Session: <strong class="text-slate-700">${pts[hp].d}</strong></span><span>Close: <strong class="text-navy-900">${fmt(pts[hp].v)}</strong> ${prevV !== null ? `<span class="ml-1.5 ${pts[hp].v >= prevV ? 'text-emerald-600' : 'text-rose-600'}">${fmtPct((pts[hp].v / prevV - 1) * 100)}</span>` : ""}</span>`;
+      // Build polyline path skipping missing (null) points
+      let path = "";
+      let penDown = false;
+      for (let i = 0; i < n; i++) {
+        if (Number.isFinite(pts[i].v)) {
+          path += `${penDown ? "L" : "M"}${X(i).toFixed(1)},${Y(pts[i].v).toFixed(1)} `;
+          penDown = true;
+        } else {
+          penDown = false;
+        }
+      }
+
+      // Default hover to last valid point
+      let lastValidIdx = n - 1;
+      for (let i = n - 1; i >= 0; i--) { if (Number.isFinite(pts[i].v)) { lastValidIdx = i; break; } }
+      const hp = niftyHov !== null && niftyHov < n ? niftyHov : lastValidIdx;
+      const hpVal = Number.isFinite(pts[hp].v) ? pts[hp].v : null;
+      let prevV = null;
+      if (hpVal !== null) {
+        for (let i = hp - 1; i >= 0; i--) { if (Number.isFinite(pts[i].v)) { prevV = pts[i].v; break; } }
+      }
+
+      const nx = Math.min(8, n);
+      const xIdxs = nx > 1 ? [...Array(nx).keys()].map(k => Math.round((k * (n - 1)) / (nx - 1))) : [0];
+
+      document.getElementById("nifty-chart-readout").innerHTML = `
+        <span>Date: <strong class="text-slate-700">${formatDdMmm(pts[hp].d)}</strong></span>
+        <span>Close: <strong class="text-navy-900">${hpVal !== null ? fmt(hpVal) : "No data"}</strong> ${hpVal !== null && prevV !== null ? `<span class="ml-1.5 ${hpVal >= prevV ? 'text-emerald-600' : 'text-rose-600'}">${fmtPct((hpVal / prevV - 1) * 100)}</span>` : ""}</span>
+      `;
       document.getElementById("nifty-chart-wrap").innerHTML = `
         <svg id="nifty-svg" viewBox="0 0 ${W} ${H}" class="w-full h-auto min-w-[600px] select-none">
           ${ticks.map(t => `<g><line x1="${ml}" x2="${W - mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e2e8f0" /><text x="${ml - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="#64748b" font-family="JetBrains Mono, monospace">${fmt(t, 0)}</text></g>`).join("")}
-          ${xIdxs.map(i => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#64748b">${pts[i].d}</text>`).join("")}
+          ${xIdxs.map(i => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#64748b">${formatDdMmm(pts[i].d)}</text>`).join("")}
           ${vis.map(l => `<g><line x1="${ml}" x2="${W - mr}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="${l.c}" stroke-width="1.8" stroke-dasharray="${l.dash || ''}" /><text x="${W - mr - 4}" y="${Y(l.v) - 4}" text-anchor="end" font-size="10.5" font-weight="600" fill="${l.c}">${l.label} ${fmt(l.v, 0)}</text></g>`).join("")}
-          <path d="${path}" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" />
-          ${pts.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="${i === hp ? 5 : 2.8}" fill="#2563eb" stroke="${i === hp ? '#fff' : 'none'}" stroke-width="2" />`).join("")}
+          <path d="${path.trim()}" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+          ${pts.map((x, i) => Number.isFinite(x.v) ? `<circle cx="${X(i)}" cy="${Y(x.v)}" r="${i === hp ? 5 : 2.8}" fill="#2563eb" stroke="${i === hp ? '#fff' : 'none'}" stroke-width="2" />` : "").join("")}
           <line x1="${X(hp)}" x2="${X(hp)}" y1="${mt}" y2="${H - mb}" stroke="#94a3b8" stroke-dasharray="3 3" />
         </svg>
       `;
@@ -883,7 +947,7 @@
         { label: "Close vs 21d Avg", val: fmtPct(vs21), sub: `21d Avg: ${fmt(p.avg21)}`, tone: vs21 >= 0 ? "pos" : "neg", note: "A close just under the 21-day average shows mild short-term hesitation; reclaim confirms buyers." },
         { label: "9d EMA vs 21d Avg", val: fmtPct(ma), sub: `9d Avg: ${fmt(p.avg9)}`, tone: ma >= 0 ? "pos" : "neg", note: "Faster 9d average remains slightly above the 21d average, keeping near-term momentum constructive." },
         { label: "21d Range Position", val: `${rangePos.toFixed(0)}%`, sub: `${fmt(p.low21, 0)} – ${fmt(p.high21, 0)}`, tone: rangePos >= 66 ? "pos" : rangePos <= 33 ? "neg" : "warn", note: "Sitting mid-range means consolidation — wait for edge breaks for clean risk-reward." },
-        { label: "1M Return (18-Nov)", val: fmtPct(ret1m), sub: `From ${fmt(first)}`, tone: ret1m >= 0 ? "pos" : "neg", note: "Positive trailing-month return confirms the broader swing bias stays upward." },
+        { label: "1M Return", val: fmtPct(ret1m), sub: `From ${fmt(first)}`, tone: ret1m >= 0 ? "pos" : "neg", note: "Positive trailing-month return confirms the broader swing bias stays upward." },
         { label: "Support / Resistance", val: `${fmt(p.low21, 0)} / ${fmt(p.high21, 0)}`, sub: "21-day band", tone: "neutral", note: "Put writers defend 25,230–25,500; Call writers guard 26,000–26,150." }
       ];
       document.getElementById("nifty-pa-boxes").innerHTML = boxes.map(b => {
@@ -969,7 +1033,8 @@
       const vix = ind.find(x => x.name.toLowerCase().includes("vix"));
       const it = ind.find(x => x.name.toLowerCase().includes("nifty it"));
       const pvt = ind.find(x => x.name.toLowerCase().includes("private bank"));
-      const last = p && p.pts.length ? p.pts[p.pts.length - 1].v : 0;
+      const validPts = p && p.pts ? p.pts.filter(x => Number.isFinite(x.v)) : [];
+      const last = validPts.length ? validPts[validPts.length - 1].v : 0;
 
       document.getElementById("market-summary-infer").innerHTML = `
         <div class="bg-white/5 border border-white/10 rounded-xl p-4 space-y-1.5">
@@ -1004,7 +1069,7 @@
       if (!values || !values.length) throw new Error(`No values returned for ${sheetName}`);
       if (sheetName === "price_data") {
         const pa = parseNiftyPriceData(values);
-        if (pa && pa.pts.length >= 2) REPO_DATA.niftyPA = pa;
+        if (pa && pa.pts.some(x => Number.isFinite(x.v))) REPO_DATA.niftyPA = pa;
       } else if (sheetName === "global_indices") {
         const g = parseIndicesRows(values);
         if (g.length) REPO_DATA.globalIndices = g;
