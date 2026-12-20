@@ -773,6 +773,16 @@
                   {a.has && <span className="text-[11px] text-slate-400 font-mono">{a.n} sessions · to {fmtDF(a.L.d)}</span>}
                 </div>
                 <h2 className="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">{name}</h2>
+                {getResearchLinks(scrip).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {getResearchLinks(scrip).map((l) => (
+                      <a key={l.short} href={l.url} target="_blank" rel="noopener noreferrer" title={l.label}
+                        className="px-2 py-0.5 rounded text-[11px] font-semibold bg-white/10 hover:bg-emerald-500/30 text-slate-100 border border-white/15 transition">
+                        {l.short}
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-4">
                 <div className="text-left sm:text-right">
@@ -1279,7 +1289,7 @@
                             style={{ background: scoreBg(pd.comp) }}
                             title={Number.isFinite(pd.comp) ? `Composite score ${pd.comp.toFixed(1)} / 100 · ${tierOf(pd.comp).n}` : "Price data"}
                             className="px-3 py-1 rounded-lg text-xs font-semibold text-white hover:brightness-110 transition flex items-center justify-between gap-2">
-                            <span>Price Data</span>
+                            <span>SCORE</span>
                             {Number.isFinite(pd.comp) && <span className="font-mono px-1.5 rounded bg-white/25">{pd.comp.toFixed(1)}</span>}
                           </button>
                         )}
