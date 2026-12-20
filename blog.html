@@ -1,68 +1,83 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TRX Market Intelligence — Blog</title>
+
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = { theme: { extend: {
-      fontFamily: { sans: ['Inter','system-ui','sans-serif'], mono: ['JetBrains Mono','ui-monospace','monospace'] },
-      colors: { navy: { 900: '#0b1628', 800: '#10203a', 700: '#1a3052' } } } } };
-  </script>
+
+  <link rel="stylesheet" href="assets/css/trx.css" />
+
   <style>
     html { scroll-behavior: smooth; }
-    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
-    mark { background: #fef08a; color: inherit; border-radius: 3px; padding: 0 2px; }
-    .ph { background: linear-gradient(135deg, #10203a, #1a3052); }
-    .card-img { transition: transform .4s ease; }
-    article:hover .card-img { transform: scale(1.04); }
-    #modal.open { display: flex; }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    mark {
+      background: #fef08a;
+      color: inherit;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    .ph {
+      background: linear-gradient(135deg, #10203a, #1a3052);
+    }
+
+    .card-img {
+      transition: transform .4s ease;
+    }
+
+    article:hover .card-img {
+      transform: scale(1.04);
+    }
+
+    #modal.open {
+      display: flex;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
+
 <body class="min-h-screen flex flex-col">
 
-  <!-- HEADER (same look as main site) -->
-  <header class="sticky top-0 z-50 bg-navy-900 text-slate-100 border-b border-slate-800 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
-        <a href="index.html" class="flex items-center gap-2.5 group">
-          <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm group-hover:bg-emerald-500/25 transition">TRX</div>
-          <div class="leading-tight">
-            <div class="text-sm font-bold tracking-tight text-white">Market Intelligence</div>
-            <div class="text-[11px] text-slate-400 font-medium">NSE Nifty &amp; Derivatives Repo</div>
-          </div>
-        </a>
-        <nav id="main-nav" class="hidden lg:flex items-center gap-1 text-[13px] font-medium"></nav>
-        <div class="flex items-center gap-2">
-          <a href="index.html" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 transition">← Back to main site</a>
-          <button id="menu-btn" class="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10" aria-label="Open menu" aria-expanded="false">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div class="bg-navy-800/95 border-t border-slate-800 text-[11px] text-slate-300">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-2 font-mono">
-        <div class="flex items-center gap-2"><span id="sync-badge" class="px-2 py-0.5 rounded bg-slate-700 text-slate-100 font-semibold">INIT</span><span id="sync-text">Connecting to Google Sheets…</span></div>
-        <button id="refresh" class="px-2.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-semibold transition">Refresh</button>
-      </div>
-    </div>
-    <div id="mobile-menu" class="hidden lg:hidden bg-navy-800 border-t border-slate-700/60 px-4 py-3 space-y-1 text-sm"></div>
-  </header>
+  <!-- SHARED HEADER -->
+  <div id="site-header" class="sticky top-0 z-50"></div>
 
+  <!-- MAIN BLOG CONTENT -->
   <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
     <!-- Hero -->
     <section class="bg-navy-900 text-slate-100 rounded-2xl border border-slate-800 shadow-sm overflow-hidden relative">
       <div id="hero-bg" class="absolute inset-0 bg-cover bg-center opacity-15"></div>
+
       <div class="relative p-6 sm:p-10 max-w-3xl">
-        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">Blog</span>
-        <h1 id="hero-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mt-3">Blog</h1>
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">
+          Blog
+        </span>
+
+        <h1 id="hero-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mt-3">
+          Blog
+        </h1>
+
         <p id="hero-sub" class="text-sm sm:text-base text-slate-300 mt-2 leading-relaxed"></p>
       </div>
     </section>
@@ -71,266 +86,728 @@
     <section class="space-y-3">
       <div class="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
         <div id="cat-pills" class="flex flex-wrap gap-1.5"></div>
-        <input id="q" type="search" placeholder="Search title, topic or tag…  ( / )" autocomplete="off" aria-label="Search posts"
-          class="w-full sm:w-72 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+
+        <input
+          id="q"
+          type="search"
+          placeholder="Search title, topic or tag…  ( / )"
+          autocomplete="off"
+          aria-label="Search posts"
+          class="w-full sm:w-72 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+        />
       </div>
+
       <div id="result-info" class="text-xs text-slate-500 min-h-[1.25rem]" aria-live="polite"></div>
     </section>
 
+    <!-- Posts -->
     <section class="space-y-6">
       <div id="featured"></div>
+
       <div id="grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
       <div id="empty" class="hidden text-center bg-white border border-slate-200 rounded-xl py-12 text-slate-500 text-sm">
-        <strong class="text-navy-900">No posts found.</strong><br />Try a different keyword, or <button id="reset" class="text-emerald-700 font-semibold hover:underline">clear filters</button>.
+        <strong class="text-navy-900">No posts found.</strong>
+        <br />
+        Try a different keyword, or
+        <button id="reset" class="text-emerald-700 font-semibold hover:underline">
+          clear filters
+        </button>.
       </div>
+
       <div id="more-wrap" class="hidden text-center">
         <div id="page-info" class="text-xs text-slate-500 mb-2"></div>
+
         <button id="more" class="bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition"></button>
       </div>
     </section>
 
     <!-- About -->
     <section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col sm:flex-row gap-5 items-start">
-      <img id="about-photo" alt="" class="w-20 h-20 rounded-full object-cover border border-slate-200 hidden" />
+      <img
+        id="about-photo"
+        alt=""
+        class="w-20 h-20 rounded-full object-cover border border-slate-200 hidden"
+      />
+
       <div>
-        <h2 id="about-heading" class="text-base font-bold text-navy-900">About</h2>
+        <h2 id="about-heading" class="text-base font-bold text-navy-900">
+          About
+        </h2>
+
         <div id="about-bio" class="text-sm text-slate-600 mt-2 leading-relaxed space-y-2"></div>
-        <a href="index.html#contact" class="inline-block mt-3 text-xs font-semibold text-emerald-700 hover:underline">Suggest a topic →</a>
+
+        <a href="index.html#contact" class="inline-block mt-3 text-xs font-semibold text-emerald-700 hover:underline">
+          Suggest a topic →
+        </a>
       </div>
     </section>
+
   </main>
 
-  <!-- Reader modal -->
-  <div id="modal" class="hidden fixed inset-0 z-[70] items-start sm:items-center justify-center bg-navy-900/70 p-4 overflow-y-auto" role="dialog" aria-modal="true">
+  <!-- READER MODAL -->
+  <div
+    id="modal"
+    class="hidden fixed inset-0 z-[70] items-start sm:items-center justify-center bg-navy-900/70 p-4 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+  >
     <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto">
       <div id="modal-body"></div>
     </div>
   </div>
 
-  <!-- FOOTER (same as main site) -->
-  <footer class="bg-white border-t border-slate-200 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-      <div>
-        <span class="font-bold text-navy-900">TRX Market Intelligence Repo</span> — Curated resource hub for NSE Nifty equities &amp; weekly index derivatives.
-        <div class="mt-0.5">Educational framework only; not SEBI-registered investment advice. <a href="index.html" class="text-emerald-700 font-semibold hover:underline">Back to main site</a></div>
-      </div>
-      <div id="footer-stamp" class="font-mono bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg whitespace-nowrap">© 2026 TRX</div>
-    </div>
-  </footer>
+  <!-- SHARED FOOTER -->
+  <div id="site-footer"></div>
 
   <script>
-  /* ===== CONFIG: same spreadsheet and API key as the main site ===== */
+  /* =========================================================
+     CONFIG: Google Sheets connection
+     ========================================================= */
+
   const CFG = {
     SHEET_ID: "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8",
     API_KEY: "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k",
     TABS: ["Settings", "Categories", "Posts", "About"],
     CACHE_MIN: 5
   };
-  // Main-site pages shown in the nav (blog links back to index.html#page)
-  const SITE_LINKS = [
-    ["Market Pulse","index.html#market-pulse"],["Watchlist","index.html#watchlist"],["Technicals","index.html#technicals"],
-    ["Derivatives","index.html#derivatives"],["Research","index.html#research"],["NSE Scrips","NSE_scrips.html"],["Smallcases","index.html#smallcases"],["Sectors","index.html#sectors"],
-    ["Library","index.html#library"],["Playbook","index.html#playbook"]
-  ];
 
-  /* Fallback content if the sheet cannot be reached */
+  /* =========================================================
+     FALLBACK CONTENT
+     ========================================================= */
+
   const DEMO = {
-    Settings: [["key","value"],["hero_title","Market notes & trading ideas"],["hero_subtitle","Short, practical reads on Nifty, derivatives and investing."],["footer_text","© 2026 TRX"],["page_size","6"],["load_step","3"]],
-    Categories: [["name","description","image_url"],["Market updates",""],["Strategies",""],["Screeners",""]],
-    Posts: [["id","title","category","description","tags","image_url","date","read_time","featured","published"],
-      ["1","Sample post: how to read the weekly OI wall","Strategies","Replace this with posts from your Posts tab.","nifty, options","","2026-12-18","4 min read","TRUE","TRUE"]],
-    About: [["key","value"],["heading","About"],["bio","TRX distills NSE opportunities into scannable checklists."]]
+    Settings: [
+      ["key", "value"],
+      ["hero_title", "Market notes & trading ideas"],
+      ["hero_subtitle", "Short, practical reads on Nifty, derivatives and investing."],
+      ["page_size", "6"],
+      ["load_step", "3"]
+    ],
+
+    Categories: [
+      ["name", "description", "image_url"],
+      ["Market updates", ""],
+      ["Strategies", ""],
+      ["Screeners", ""]
+    ],
+
+    Posts: [
+      ["id", "title", "category", "description", "tags", "image_url", "date", "read_time", "featured", "published"],
+      ["1", "Sample post: how to read the weekly OI wall", "Strategies", "Replace this with posts from your Posts tab.", "nifty, options", "", "2026-12-18", "4 min read", "TRUE", "TRUE"]
+    ],
+
+    About: [
+      ["key", "value"],
+      ["heading", "About"],
+      ["bio", "TRX distills NSE opportunities into scannable checklists."]
+    ]
   };
 
-  /* ===== helpers ===== */
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+
   const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const url = u => { try { const x = new URL(String(u).trim(), location.href); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
+
+  const url = u => {
+    try {
+      const x = new URL(String(u).trim(), location.href);
+      return /^https?:$/.test(x.protocol) ? x.href : "";
+    } catch {
+      return "";
+    }
+  };
+
   const yes = v => /^(true|yes|1|y)$/i.test(String(v).trim());
-  const no  = v => /^(false|no|0|n)$/i.test(String(v).trim());
-  const kv = (vals = []) => { const o = {}; vals.slice(1).forEach(r => { if (r[0]) o[String(r[0]).trim().toLowerCase()] = String(r[1] ?? "").trim(); }); return o; };
+
+  const no = v => /^(false|no|0|n)$/i.test(String(v).trim());
+
+  const kv = (vals = []) => {
+    const o = {};
+
+    vals.slice(1).forEach(r => {
+      if (r[0]) {
+        o[String(r[0]).trim().toLowerCase()] = String(r[1] ?? "").trim();
+      }
+    });
+
+    return o;
+  };
+
   const rows = (vals = []) => {
     if (!vals.length) return [];
-    const h = vals[0].map(x => String(x).trim().toLowerCase());
-    return vals.slice(1).filter(r => r.some(c => String(c).trim() !== "")).map(r => Object.fromEntries(h.map((k, i) => [k, String(r[i] ?? "").trim()])));
-  };
-  const pdate = s => { const d = /^\d{4}-\d{2}-\d{2}/.test(s) ? new Date(s.slice(0,10) + "T00:00:00") : new Date(s); return isNaN(d) ? null : d; };
-  const fdate = s => { const d = pdate(s); return d ? d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : s; };
 
-  /* ===== data: cached batchGet with graceful fallback ===== */
+    const h = vals[0].map(x => String(x).trim().toLowerCase());
+
+    return vals.slice(1)
+      .filter(r => r.some(c => String(c).trim() !== ""))
+      .map(r => Object.fromEntries(
+        h.map((k, i) => [k, String(r[i] ?? "").trim()])
+      ));
+  };
+
+  const pdate = s => {
+    const d = /^\d{4}-\d{2}-\d{2}/.test(s)
+      ? new Date(s.slice(0, 10) + "T00:00:00")
+      : new Date(s);
+
+    return isNaN(d) ? null : d;
+  };
+
+  const fdate = s => {
+    const d = pdate(s);
+
+    return d
+      ? d.toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        })
+      : s;
+  };
+
+  /* =========================================================
+     GOOGLE SHEETS: CACHED BATCH GET
+     ========================================================= */
+
   async function loadSheets(force) {
     const ck = "trx-blog-" + CFG.SHEET_ID;
-    if (!force) { try { const c = JSON.parse(sessionStorage.getItem(ck)); if (c && Date.now() - c.t < CFG.CACHE_MIN * 60000) return { raw: c.d, cached: true }; } catch {} }
-    const p = new URLSearchParams({ key: CFG.API_KEY, majorDimension: "ROWS", valueRenderOption: "FORMATTED_VALUE" });
+
+    if (!force) {
+      try {
+        const c = JSON.parse(sessionStorage.getItem(ck));
+
+        if (c && Date.now() - c.t < CFG.CACHE_MIN * 60000) {
+          return { raw: c.d, cached: true };
+        }
+      } catch {}
+    }
+
+    const p = new URLSearchParams({
+      key: CFG.API_KEY,
+      majorDimension: "ROWS",
+      valueRenderOption: "FORMATTED_VALUE"
+    });
+
     CFG.TABS.forEach(t => p.append("ranges", `'${t}'!A:Z`));
-    const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${CFG.SHEET_ID}/values:batchGet?${p}`);
-    if (!res.ok) throw new Error("Sheets API " + res.status);
-    const j = await res.json(), raw = {};
-    CFG.TABS.forEach((t, i) => raw[t] = (j.valueRanges?.[i]?.values) || []);
-    try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: raw })); } catch {}
+
+    const res = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${CFG.SHEET_ID}/values:batchGet?${p}`
+    );
+
+    if (!res.ok) {
+      throw new Error("Sheets API " + res.status);
+    }
+
+    const j = await res.json();
+    const raw = {};
+
+    CFG.TABS.forEach((t, i) => {
+      raw[t] = (j.valueRanges?.[i]?.values) || [];
+    });
+
+    try {
+      sessionStorage.setItem(ck, JSON.stringify({
+        t: Date.now(),
+        d: raw
+      }));
+    } catch {}
+
     return { raw, cached: false };
   }
 
-  /* ===== state ===== */
-  let S = {}, posts = [], cats = [], FIRST = 6, STEP = 3, limit = 6;
-  let state = { cat: "", q: "" };
+  /* =========================================================
+     STATE
+     ========================================================= */
+
+  let S = {};
+  let posts = [];
+  let cats = [];
+
+  let FIRST = 6;
+  let STEP = 3;
+  let limit = 6;
+
+  let state = {
+    cat: "",
+    q: ""
+  };
+
+  /* =========================================================
+     NORMALISE DATA
+     ========================================================= */
 
   function normalise(raw) {
     S = kv(raw.Settings);
-    FIRST = parseInt(S.page_size) || 6; STEP = parseInt(S.load_step) || 3; limit = FIRST;
+
+    FIRST = parseInt(S.page_size) || 6;
+    STEP = parseInt(S.load_step) || 3;
+    limit = FIRST;
+
     const now = new Date();
+
     posts = rows(raw.Posts)
       .filter(r => r.title && !no(r.published))
       .map(r => {
         const body = r.body || "";
-        const words = (r.title + " " + r.description + " " + body).split(/\s+/).length;
-        return { id: r.id || r.title, title: r.title, cat: r.category || "General", desc: r.description, body,
-          tags: (r.tags || "").split(",").map(t => t.trim().replace(/^#/, "")).filter(Boolean),
-          img: url(r.image_url), date: r.date, d: pdate(r.date), read: r.read_time || Math.max(1, Math.round(words / 200)) + " min read",
-          featured: yes(r.featured), link: url(r.url) };
+
+        const words = (
+          r.title + " " + r.description + " " + body
+        ).split(/\s+/).length;
+
+        return {
+          id: r.id || r.title,
+          title: r.title,
+          cat: r.category || "General",
+          desc: r.description,
+          body,
+
+          tags: (r.tags || "")
+            .split(",")
+            .map(t => t.trim().replace(/^#/, ""))
+            .filter(Boolean),
+
+          img: url(r.image_url),
+          date: r.date,
+          d: pdate(r.date),
+
+          read: r.read_time ||
+            Math.max(1, Math.round(words / 200)) + " min read",
+
+          featured: yes(r.featured),
+          link: url(r.url)
+        };
       })
-      .filter(p => !p.d || p.d <= now)                       // scheduled (future-dated) posts stay hidden
+
+      // Future-dated posts remain hidden until their publication date.
+      .filter(p => !p.d || p.d <= now)
+
       .sort((a, b) => (b.d || 0) - (a.d || 0));
-    // categories = sheet categories + any category used by a post (so nothing is ever orphaned)
-    const fromSheet = rows(raw.Categories).map(c => c.name).filter(Boolean);
+
+    // Include categories used by posts, even if not listed in Categories.
+    const fromSheet = rows(raw.Categories)
+      .map(c => c.name)
+      .filter(Boolean);
+
     const used = [...new Set(posts.map(p => p.cat))];
-    cats = [...fromSheet.filter(c => used.includes(c)), ...used.filter(c => !fromSheet.includes(c))];
+
+    cats = [
+      ...fromSheet.filter(c => used.includes(c)),
+      ...used.filter(c => !fromSheet.includes(c))
+    ];
+
     const a = kv(raw.About);
-    $("hero-title").textContent = S.hero_title || "Blog";
-    $("hero-sub").textContent = S.hero_subtitle || "";
-    const hi = url(S.hero_image); if (hi) $("hero-bg").style.backgroundImage = `url("${hi}")`;
-    $("footer-stamp").textContent = S.footer_text || "© " + now.getFullYear() + " TRX";
-    $("about-heading").textContent = a.heading || "About";
-    $("about-bio").innerHTML = (a.bio || "").split(/\n+/).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join("");
-    const ph = url(a.photo_url); if (ph) { $("about-photo").src = ph; $("about-photo").classList.remove("hidden"); }
+
+    $("hero-title").textContent =
+      S.hero_title || "Blog";
+
+    $("hero-sub").textContent =
+      S.hero_subtitle || "";
+
+    const hi = url(S.hero_image);
+
+    if (hi) {
+      $("hero-bg").style.backgroundImage = `url("${hi}")`;
+    }
+
+    $("about-heading").textContent =
+      a.heading || "About";
+
+    $("about-bio").innerHTML = (a.bio || "")
+      .split(/\n+/)
+      .filter(Boolean)
+      .map(t => `<p>${esc(t)}</p>`)
+      .join("");
+
+    const ph = url(a.photo_url);
+
+    if (ph) {
+      $("about-photo").src = ph;
+      $("about-photo").classList.remove("hidden");
+    }
   }
 
-  /* ===== render ===== */
+  /* =========================================================
+     RENDER
+     ========================================================= */
+
   const hl = (text, terms) => {
-    const t = esc(text); if (!terms.length) return t;
-    return t.replace(new RegExp("(" + terms.map(x => rx(esc(x))).join("|") + ")", "gi"), "<mark>$1</mark>");
+    const t = esc(text);
+
+    if (!terms.length) return t;
+
+    return t.replace(
+      new RegExp(
+        "(" + terms.map(x => rx(esc(x))).join("|") + ")",
+        "gi"
+      ),
+      "<mark>$1</mark>"
+    );
   };
-  const isNew = p => p.d && (Date.now() - p.d) < 7 * 864e5;
+
+  const isNew = p =>
+    p.d && (Date.now() - p.d) < 7 * 864e5;
 
   function card(p, terms, big) {
-    const img = p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" class="card-img w-full h-full object-cover" onerror="this.remove()" />` : "";
-    const tags = p.tags.map(t => `<button data-tag="${esc(t)}" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 hover:bg-navy-900 hover:text-white transition">#${esc(t)}</button>`).join("");
-    return `<article class="${big ? "md:grid md:grid-cols-5" : "flex flex-col"} bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:border-slate-300 transition">
-      <div class="ph ${big ? "md:col-span-2 min-h-[220px]" : "h-44"} overflow-hidden">${img}</div>
-      <div class="${big ? "md:col-span-3 p-6 sm:p-8" : "p-5"} flex flex-col gap-2 flex-1">
-        <div class="flex items-center gap-2 text-[11px] font-semibold">
-          <button data-cat="${esc(p.cat)}" class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100">${esc(p.cat)}</button>
-          ${isNew(p) ? '<span class="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">New</span>' : ""}
-          ${big ? '<span class="text-slate-500">Featured</span>' : ""}
+    const img = p.img
+      ? `<img src="${esc(p.img)}" alt="" loading="lazy" class="card-img w-full h-full object-cover" onerror="this.remove()" />`
+      : "";
+
+    const tags = p.tags.map(t => `
+      <button
+        data-tag="${esc(t)}"
+        class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 hover:bg-navy-900 hover:text-white transition"
+      >
+        #${esc(t)}
+      </button>
+    `).join("");
+
+    return `
+      <article class="${big ? "md:grid md:grid-cols-5" : "flex flex-col"} bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:border-slate-300 transition">
+
+        <div class="ph ${big ? "md:col-span-2 min-h-[220px]" : "h-44"} overflow-hidden">
+          ${img}
         </div>
-        <h2 class="${big ? "text-xl sm:text-2xl" : "text-base"} font-extrabold text-navy-900 leading-snug"><button data-open="${esc(p.id)}" class="text-left hover:text-emerald-700 transition">${hl(p.title, terms)}</button></h2>
-        <p class="text-sm text-slate-600 leading-relaxed ${big ? "" : "line-clamp-3"}">${hl(p.desc, terms)}</p>
-        <div class="flex flex-wrap gap-1.5">${tags}</div>
-        <div class="mt-auto pt-2 text-xs text-slate-500 font-mono">${esc(fdate(p.date))} · ${esc(p.read)}</div>
-      </div></article>`;
+
+        <div class="${big ? "md:col-span-3 p-6 sm:p-8" : "p-5"} flex flex-col gap-2 flex-1">
+
+          <div class="flex items-center gap-2 text-[11px] font-semibold">
+            <button
+              data-cat="${esc(p.cat)}"
+              class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100"
+            >
+              ${esc(p.cat)}
+            </button>
+
+            ${isNew(p)
+              ? '<span class="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">New</span>'
+              : ""}
+
+            ${big
+              ? '<span class="text-slate-500">Featured</span>'
+              : ""}
+          </div>
+
+          <h2 class="${big ? "text-xl sm:text-2xl" : "text-base"} font-extrabold text-navy-900 leading-snug">
+            <button
+              data-open="${esc(p.id)}"
+              class="text-left hover:text-emerald-700 transition"
+            >
+              ${hl(p.title, terms)}
+            </button>
+          </h2>
+
+          <p class="text-sm text-slate-600 leading-relaxed ${big ? "" : "line-clamp-3"}">
+            ${hl(p.desc, terms)}
+          </p>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${tags}
+          </div>
+
+          <div class="mt-auto pt-2 text-xs text-slate-500 font-mono">
+            ${esc(fdate(p.date))} · ${esc(p.read)}
+          </div>
+
+        </div>
+      </article>
+    `;
   }
 
   function render() {
-    const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const match = p => (!state.cat || p.cat === state.cat) &&
-      terms.every(t => (p.title + " " + p.desc + " " + p.cat + " " + p.tags.join(" ")).toLowerCase().includes(t));
+    const terms = state.q.toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const match = p =>
+      (!state.cat || p.cat === state.cat) &&
+      terms.every(t =>
+        (
+          p.title + " " +
+          p.desc + " " +
+          p.cat + " " +
+          p.tags.join(" ")
+        ).toLowerCase().includes(t)
+      );
+
     const list = posts.filter(match);
+
     const filtering = state.cat || terms.length;
-    const feat = !filtering ? posts.find(p => p.featured) : null;
+
+    const feat = !filtering
+      ? posts.find(p => p.featured)
+      : null;
+
     const rest = list.filter(p => p !== feat);
-    $("featured").innerHTML = feat ? card(feat, [], true) : "";
-    $("grid").innerHTML = rest.slice(0, limit).map(p => card(p, terms, false)).join("");
-    $("empty").classList.toggle("hidden", list.length > 0);
+
+    $("featured").innerHTML =
+      feat ? card(feat, [], true) : "";
+
+    $("grid").innerHTML = rest
+      .slice(0, limit)
+      .map(p => card(p, terms, false))
+      .join("");
+
+    $("empty").classList.toggle(
+      "hidden",
+      list.length > 0
+    );
+
     const left = rest.length - limit;
-    $("more-wrap").classList.toggle("hidden", rest.length <= limit && true);
+
+    $("more-wrap").classList.toggle(
+      "hidden",
+      rest.length <= limit
+    );
+
     if (rest.length > limit) {
-      $("more").textContent = `Load ${Math.min(STEP, left)} more`;
-      $("page-info").textContent = `Showing ${limit} of ${rest.length} posts`;
+      $("more").textContent =
+        `Load ${Math.min(STEP, left)} more`;
+
+      $("page-info").textContent =
+        `Showing ${limit} of ${rest.length} posts`;
     }
-    $("result-info").textContent = filtering ? `${list.length} ${list.length === 1 ? "post" : "posts"}${state.cat ? " in " + state.cat : ""}${terms.length ? ` for “${state.q}”` : ""}` : "";
-    const pill = (label, val) => `<button data-cat="${esc(val)}" class="px-3 py-1 rounded-full text-xs font-semibold border transition ${state.cat === val ? "bg-navy-900 text-white border-navy-900" : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"}">${esc(label)}</button>`;
-    $("cat-pills").innerHTML = pill("All", "") + cats.map(c => pill(c, c)).join("");
+
+    $("result-info").textContent = filtering
+      ? `${list.length} ${list.length === 1 ? "post" : "posts"}${state.cat ? " in " + state.cat : ""}${terms.length ? ` for “${state.q}”` : ""}`
+      : "";
+
+    const pill = (label, val) => `
+      <button
+        data-cat="${esc(val)}"
+        class="px-3 py-1 rounded-full text-xs font-semibold border transition ${state.cat === val
+          ? "bg-navy-900 text-white border-navy-900"
+          : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"}"
+      >
+        ${esc(label)}
+      </button>
+    `;
+
+    $("cat-pills").innerHTML =
+      pill("All", "") +
+      cats.map(c => pill(c, c)).join("");
   }
 
-  /* ===== reader modal (opens post; external url if the sheet has one) ===== */
+  /* =========================================================
+     READER MODAL
+     ========================================================= */
+
   function openPost(id) {
-    const p = posts.find(x => String(x.id) === String(id)); if (!p) return;
-    const related = posts.filter(x => x !== p && (x.cat === p.cat || x.tags.some(t => p.tags.includes(t)))).slice(0, 3);
-    const body = (p.body || p.desc).split(/\n+/).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join("");
+    const p = posts.find(x => String(x.id) === String(id));
+
+    if (!p) return;
+
+    const related = posts
+      .filter(x =>
+        x !== p &&
+        (
+          x.cat === p.cat ||
+          x.tags.some(t => p.tags.includes(t))
+        )
+      )
+      .slice(0, 3);
+
+    const body = (p.body || p.desc)
+      .split(/\n+/)
+      .filter(Boolean)
+      .map(t => `<p>${esc(t)}</p>`)
+      .join("");
+
     $("modal-body").innerHTML = `
-      ${p.img ? `<div class="ph h-48 overflow-hidden"><img src="${esc(p.img)}" alt="" class="w-full h-full object-cover" onerror="this.remove()" /></div>` : ""}
+      ${p.img
+        ? `<div class="ph h-48 overflow-hidden">
+             <img src="${esc(p.img)}" alt="" class="w-full h-full object-cover" onerror="this.remove()" />
+           </div>`
+        : ""}
+
       <div class="p-6 sm:p-8">
+
         <div class="flex items-center justify-between gap-3">
-          <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">${esc(p.cat)}</span>
-          <button id="close" class="text-slate-400 hover:text-navy-900 text-xl leading-none" aria-label="Close">✕</button>
+          <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            ${esc(p.cat)}
+          </span>
+
+          <button
+            id="close"
+            class="text-slate-400 hover:text-navy-900 text-xl leading-none"
+            aria-label="Close"
+          >
+            ✕
+          </button>
         </div>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-navy-900 mt-3 leading-snug">${esc(p.title)}</h2>
-        <div class="text-xs text-slate-500 font-mono mt-1">${esc(fdate(p.date))} · ${esc(p.read)}</div>
-        <div class="text-sm text-slate-700 leading-7 mt-4 space-y-3">${body}</div>
-        ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener" class="inline-block mt-4 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold px-4 py-2 rounded-lg">Read full article →</a>` : ""}
-        ${related.length ? `<div class="mt-6 pt-4 border-t border-slate-200"><div class="text-xs font-bold text-slate-500 mb-2">Related posts</div>${related.map(r => `<button data-open="${esc(r.id)}" class="block text-left text-sm font-semibold text-navy-900 hover:text-emerald-700 py-1">${esc(r.title)}</button>`).join("")}</div>` : ""}
-      </div>`;
-    $("modal").classList.add("open"); $("modal").classList.remove("hidden");
+
+        <h2 class="text-xl sm:text-2xl font-extrabold text-navy-900 mt-3 leading-snug">
+          ${esc(p.title)}
+        </h2>
+
+        <div class="text-xs text-slate-500 font-mono mt-1">
+          ${esc(fdate(p.date))} · ${esc(p.read)}
+        </div>
+
+        <div class="text-sm text-slate-700 leading-7 mt-4 space-y-3">
+          ${body}
+        </div>
+
+        ${p.link
+          ? `<a href="${esc(p.link)}" target="_blank" rel="noopener" class="inline-block mt-4 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+               Read full article →
+             </a>`
+          : ""}
+
+        ${related.length
+          ? `<div class="mt-6 pt-4 border-t border-slate-200">
+               <div class="text-xs font-bold text-slate-500 mb-2">Related posts</div>
+               ${related.map(r => `
+                 <button
+                   data-open="${esc(r.id)}"
+                   class="block text-left text-sm font-semibold text-navy-900 hover:text-emerald-700 py-1"
+                 >
+                   ${esc(r.title)}
+                 </button>
+               `).join("")}
+             </div>`
+          : ""}
+
+      </div>
+    `;
+
+    $("modal").classList.add("open");
+    $("modal").classList.remove("hidden");
+
     $("modal").scrollTop = 0;
-    history.replaceState(null, "", "#post-" + encodeURIComponent(p.id));
+
+    history.replaceState(
+      null,
+      "",
+      "#post-" + encodeURIComponent(p.id)
+    );
   }
+
   function closePost() {
-    $("modal").classList.remove("open"); $("modal").classList.add("hidden");
-    history.replaceState(null, "", location.pathname + location.search);
+    $("modal").classList.remove("open");
+    $("modal").classList.add("hidden");
+
+    history.replaceState(
+      null,
+      "",
+      location.pathname + location.search
+    );
   }
 
-  /* ===== nav ===== */
-  function buildNav() {
-    $("main-nav").innerHTML = SITE_LINKS.slice(0, 6).map(([l, h]) => `<a href="${h}" class="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition">${l}</a>`).join("") +
-      `<a href="blog.html" class="px-3 py-2 rounded-lg bg-white/15 text-white">Blog</a>`;
-    $("mobile-menu").innerHTML = `<a href="index.html" class="block px-3 py-2 rounded-lg text-emerald-300 hover:bg-emerald-500/10">← Back to main site</a>` +
-      SITE_LINKS.map(([l, h]) => `<a href="${h}" class="block px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10">${l}</a>`).join("") +
-      `<a href="blog.html" class="block px-3 py-2 rounded-lg bg-white/15 text-white">Blog</a>`;
-  }
-  $("menu-btn").addEventListener("click", () => {
-    const open = $("mobile-menu").classList.toggle("hidden") === false;
-    $("menu-btn").setAttribute("aria-expanded", open);
-  });
+  /* =========================================================
+     EVENTS
+     ========================================================= */
 
-  /* ===== events ===== */
   document.addEventListener("click", e => {
     const t = e.target;
-    const cat = t.closest("[data-cat]"), tag = t.closest("[data-tag]"), op = t.closest("[data-open]");
-    if (cat) { state.cat = cat.dataset.cat; limit = FIRST; render(); return; }
-    if (tag) { $("q").value = tag.dataset.tag; state.q = tag.dataset.tag; limit = FIRST; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    if (op) { openPost(op.dataset.open); return; }
-    if (t.closest("#close") || t === $("modal")) closePost();
-  });
-  $("q").addEventListener("input", e => { state.q = e.target.value.trim(); limit = FIRST; render(); });
-  $("more").addEventListener("click", () => { limit += STEP; render(); });
-  $("reset").addEventListener("click", () => { state = { cat: "", q: "" }; $("q").value = ""; limit = FIRST; render(); });
-  document.addEventListener("keydown", e => {
-    if (e.key === "/" && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $("q").focus(); }
-    if (e.key === "Escape") closePost();
-  });
-  $("refresh").addEventListener("click", () => init(true));
 
-  /* ===== init ===== */
-  function setStatus(badge, cls, text) {
-    $("sync-badge").textContent = badge; $("sync-badge").className = "px-2 py-0.5 rounded font-semibold " + cls;
-    $("sync-text").textContent = text;
-  }
-  async function init(force) {
-    buildNav();
-    try {
-      const { raw, cached } = await loadSheets(force);
-      normalise(raw);
-      setStatus("LIVE SHEETS", "bg-emerald-500/20 text-emerald-300", `${posts.length} posts loaded${cached ? " (cached)" : ""}`);
-    } catch (err) {
-      console.error(err);
-      normalise(DEMO);
-      setStatus("FALLBACK", "bg-amber-500/20 text-amber-300", "Showing sample posts — " + err.message);
+    const cat = t.closest("[data-cat]");
+    const tag = t.closest("[data-tag]");
+    const op = t.closest("[data-open]");
+
+    if (cat) {
+      state.cat = cat.dataset.cat;
+      limit = FIRST;
+      render();
+      return;
     }
+
+    if (tag) {
+      $("q").value = tag.dataset.tag;
+      state.q = tag.dataset.tag;
+      limit = FIRST;
+      render();
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+
+      return;
+    }
+
+    if (op) {
+      openPost(op.dataset.open);
+      return;
+    }
+
+    if (t.closest("#close") || t === $("modal")) {
+      closePost();
+    }
+  });
+
+  $("q").addEventListener("input", e => {
+    state.q = e.target.value.trim();
+    limit = FIRST;
     render();
-    const m = location.hash.match(/^#post-(.+)$/); if (m) openPost(decodeURIComponent(m[1]));
+  });
+
+  $("more").addEventListener("click", () => {
+    limit += STEP;
+    render();
+  });
+
+  $("reset").addEventListener("click", () => {
+    state = { cat: "", q: "" };
+    $("q").value = "";
+    limit = FIRST;
+    render();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (
+      e.key === "/" &&
+      !/input|textarea/i.test(document.activeElement.tagName)
+    ) {
+      e.preventDefault();
+      $("q").focus();
+    }
+
+    if (e.key === "Escape") {
+      closePost();
+    }
+  });
+
+  /* =========================================================
+     INITIALISATION
+     ========================================================= */
+
+  async function init() {
+    try {
+      const { raw } = await loadSheets(false);
+      normalise(raw);
+    } catch (err) {
+      console.error("Blog Google Sheets load failed:", err);
+      normalise(DEMO);
+    }
+
+    render();
+
+    const m = location.hash.match(/^#post-(.+)$/);
+
+    if (m) {
+      openPost(decodeURIComponent(m[1]));
+    }
   }
-  init(false);
+
+  init();
+
   </script>
+
+  <!-- SHARED HEADER / FOOTER INJECTION AND MENU BEHAVIOUR -->
+  <script src="assets/js/layout.js"></script>
+
 </body>
 </html>
+```
