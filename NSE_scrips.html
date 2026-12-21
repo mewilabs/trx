@@ -490,6 +490,20 @@
         };
         if (pts.length >= 5 || Number.isFinite(e.comp)) map[t] = e;
       });
+
+            // Recalculate price readings from the price history, ignoring the sheet's columns
+      const nifty = map["NIFTY_50"] || map["NIFTY50"] || map["NIFTY"];
+      Object.values(map).forEach((e) => {
+        if (!e.pts.length) return;
+        const first = e.pts[0], latest = e.pts[e.pts.length - 1];
+        e.closeVs21 = latest.v / e.avg21 - 1;
+        e.dist52 = latest.v / e.high52 - 1;
+        e.rangePos = (latest.v - e.low21) / (e.high21 - e.low21);
+        e.ret1m = latest.v / first.v - 1;
+        const n = nifty ? nifty.pts.filter((x) => x.d >= first.d && x.d <= latest.d) : [];
+        e.rs = n.length >= 2 ? e.ret1m - (n[n.length - 1].v / n[0].v - 1) : NaN;
+      });
+      
       const total = Object.values(map).filter((e) => Number.isFinite(e.comp)).length;
       Object.values(map).forEach((e) => { e.total = total; });
       return map;
