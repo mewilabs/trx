@@ -264,6 +264,19 @@
       { short: "YT", label: "YouTube", url: getVal(row, "youtube") },
     ].filter((l) => l.url && String(l.url).startsWith("http"));
 
+    // ==================== SECTOR RS BADGE ====================
+    function SectorRS({ value, url }) {
+      const n = parseNum(value);
+      if (Number.isNaN(n)) return null;
+      const tone = n >= 70 ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+        : n >= 40 ? "bg-amber-100 text-amber-800 border-amber-300"
+        : "bg-rose-100 text-rose-800 border-rose-300";
+      const cls = `inline-block mt-1 px-2 py-0.5 rounded-full border font-mono font-semibold text-[10px] ${tone}`;
+      return url.startsWith("http")
+        ? <a href={url} target="_blank" rel="noopener noreferrer" title="Open sector on Finology" className={`${cls} hover:underline`}>Sector RS {n.toFixed(1)} ↗</a>
+        : <span className={cls}>Sector RS {n.toFixed(1)}</span>;
+    }
+
     // ==================== DETAIL MODAL COMPONENT ====================
     function ScripDetailModal({ scrip, onClose }) {
       useEffect(() => {
@@ -954,7 +967,10 @@
             .filter(r => r.some(cell => cell !== "" && cell != null))
             .map(r => {
               const obj = {};
-              headers.forEach((h, i) => { if (h) obj[h] = r[i] ?? ""; });
+              headers.forEach((h, i) => { if (h && i < 66) obj[h] = r[i] ?? ""; });
+              obj._sector = String(r[66] ?? "").trim();      // BO: Sector
+              obj._sectorRS = r[67] ?? "";                   // BP: Sector RS
+              obj._sectorLink = String(r[68] ?? "").trim();  // BQ: sector Finology link
               return obj;
             });
 
@@ -990,7 +1006,8 @@
             const name = String(getVal(r, "Name")).toLowerCase();
             const ticker = String(getVal(r, "Ticker")).toLowerCase();
             const sub = String(getVal(r, "Sub-Sector")).toLowerCase();
-            if (!name.includes(q) && !ticker.includes(q) && !sub.includes(q)) return false;
+            const sector = String(r._sector || "").toLowerCase();
+            if (!name.includes(q) && !ticker.includes(q) && !sub.includes(q) && !sector.includes(q)) return false;
           }
           if (capFilter !== "All" && getCapCategory(getVal(r, "Market Cap")) !== capFilter) return false;
           if (sectorFilter !== "All" && String(getVal(r, "Sub-Sector")).trim() !== sectorFilter) return false;
@@ -1142,7 +1159,7 @@
                     <tr>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Ticker")}>Ticker{sortArrow("Ticker")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Name")}>Company{sortArrow("Name")}</th>
-                      <th>Sub-Sector</th>
+                      <th>Sector</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Market Cap")}>Market Cap{sortArrow("Market Cap")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Close Price")}>Price (₹){sortArrow("Close Price")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PE Ratio")}>P/E{sortArrow("PE Ratio")}</th>
@@ -1187,7 +1204,10 @@
                               </div>
                             )}
                           </td>
-                          <td className="text-xs text-slate-600 max-w-[200px] truncate" title={getVal(row, "Sub-Sector")}>{getVal(row, "Sub-Sector")}</td>
+                          <td className="text-xs text-slate-600" onClick={(e) => e.stopPropagation()}>
+                            <div className="max-w-[200px]" style={{ whiteSpace: "normal" }}>{row._sector || "—"}</div>
+                            <SectorRS value={row._sectorRS} url={row._sectorLink} />
+                          </td>
                           <td>
                             <div className="font-mono font-semibold text-navy-900 tabular-nums">{fmtCr(mcap)}</div>
                             <div className="text-[10px] font-semibold text-slate-500">{cap}</div>
