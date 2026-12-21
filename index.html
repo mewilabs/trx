@@ -274,12 +274,98 @@
       <div id="strategy-filter-pills" class="flex flex-wrap gap-1.5"></div>
       <div id="strategies-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
     </section>
-
     <!-- 7. SECTORS -->
     <section id="view-sectors" class="view-section space-y-5">
-      <div><span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Relative Strength</span><h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Sector Rotation &amp; Breadth</h1></div>
-      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"><div class="overflow-x-auto"><table class="repo-table w-full text-sm"><thead><tr><th>Sector Index</th><th>1W %</th><th>1M %</th><th>3M %</th><th>RS vs. Nifty 50</th><th>Regime</th></tr></thead><tbody id="sectors-tbody"></tbody></table></div></div>
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div><span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Relative Strength</span><h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Sector Rotation &amp; Breadth</h1></div>
+        <input id="sx-search" type="search" placeholder="Search industry or sector..." class="w-full sm:w-72 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+        <button data-sxf="" class="px-3 py-1 rounded-full border border-slate-300 bg-navy-900 text-white">All</button>
+        <button data-sxf="s" class="px-3 py-1 rounded-full border border-slate-300 bg-white text-slate-700">Strong (70+)</button>
+        <button data-sxf="n" class="px-3 py-1 rounded-full border border-slate-300 bg-white text-slate-700">Neutral (40–69)</button>
+        <button data-sxf="w" class="px-3 py-1 rounded-full border border-slate-300 bg-white text-slate-700">Weak (below 40)</button>
+        <span id="sx-msg" role="status" class="ml-auto font-mono font-normal text-slate-500">Loading sectors…</span>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"><div class="overflow-auto max-h-[70vh]"><table class="repo-table w-full text-xs"><thead id="sx-head" class="sticky top-0 bg-slate-100"></thead><tbody id="sx-body"></tbody></table></div></div>
+      <table class="hidden"><tbody id="sectors-tbody"></tbody></table>
+      <dialog id="sx-dialog" class="m-auto w-[92vw] max-w-xl rounded-2xl border border-slate-200 p-5 backdrop:bg-black/50"></dialog>
+      <script>
+      (() => {
+        const SHEET = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
+        const $ = id => document.getElementById(id);
+        const periods = [["Daily","daily","rsdaily"],["1 week","1week","rs1wk"],["1 month","1month","rs1mnth"],["3 months","3months","rs3mnth"],["6 months","6months","rs6mnth"],["1 year","1year","rs1yr"]];
+        const cols = [["Industry","name"],["Combined RS","combinedrs"],...periods.map(p => [p[0], p[1]]),["M.Cap (₹ Cr)","marketcap"],["P/E","pe"]];
+        let data = [], filter = "", key = "combinedrs", dir = -1;
+        const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+        const fmt = (v, d = 2) => isNaN(v) ? "—" : v.toLocaleString("en-IN", {minimumFractionDigits:d, maximumFractionDigits:d});
+        const band = v => isNaN(v) ? "" : v >= 70 ? "s" : v >= 40 ? "n" : "w";
+        const tone = {s:"bg-emerald-100 text-emerald-800", n:"bg-amber-100 text-amber-800", w:"bg-rose-100 text-rose-800", "":"bg-slate-100 text-slate-600"};
+        const tag = (t, c) => `<span class="inline-block min-w-[3.5rem] text-center whitespace-nowrap rounded-full px-2 py-0.5 font-semibold font-mono ${tone[c]}">${t}</span>`;
+        const rs = v => tag(fmt(v, 1), band(v));
+        const ret = v => tag(isNaN(v) ? "—" : (v > 0 ? "▲ " : v < 0 ? "▼ " : "") + fmt(Math.abs(v)) + "%", v > 0 ? "s" : v < 0 ? "w" : "");
+        const name = r => { const p = r.name.split("/"), sub = p.length > 2 ? p.slice(1).join("/") : p[1] || ""; return `<div class="font-bold text-navy-900">${esc(p[0])}</div><div class="text-slate-500">${esc(sub)}</div>`; };
+        const btn = "inline-block whitespace-nowrap rounded-lg border border-slate-300 px-2.5 py-1 font-semibold hover:bg-slate-100";
+        const fin = r => r.link ? `<a class="${btn} text-emerald-700" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Finology ↗</a>` : "";
+
+        function draw() {
+          const q = $("sx-search").value.toLowerCase();
+          const val = r => isNaN(r[key]) ? -Infinity : r[key];
+          const rows = data.filter(r => r.name.toLowerCase().includes(q) && (!filter || band(r.combinedrs) === filter))
+            .sort((a, b) => (key === "name" ? a.name.localeCompare(b.name) : val(a) - val(b)) * dir);
+          $("sx-head").innerHTML = "<tr>" + cols.map(c => `<th class="cursor-pointer" data-sxk="${c[1]}">${c[0]}${c[1] === key ? (dir < 0 ? " ▼" : " ▲") : ""}</th>`).join("") + "<th>Actions</th></tr>";
+          $("sx-body").innerHTML = rows.map(r => `<tr><td class="min-w-[180px]">${name(r)}</td><td>${rs(r.combinedrs)}</td>${periods.map(p => `<td>${ret(r[p[1]])}</td>`).join("")}<td class="font-mono">${fmt(r.marketcap)}</td><td class="font-mono">${fmt(r.pe)}</td><td class="whitespace-nowrap"><button class="${btn}" data-sxi="${data.indexOf(r)}">View</button> ${fin(r)}</td></tr>`).join("") || '<tr><td colspan="11">No sectors to show.</td></tr>';
+        }
+
+        function show(r) {
+          const facts = [["Market cap (₹ Cr)",fmt(r.marketcap)],["Stocks",fmt(r.stocks,0)],["Dividend yield (%)",fmt(r.dividend)],["P/E",fmt(r.pe)],["Book value (avg)",fmt(r.bvaverage)],["TTM EPS",fmt(r.ttmeps)],["Volume (shares)",fmt(r.volumes,0)]];
+          $("sx-dialog").innerHTML = `<div class="flex justify-between gap-3 text-sm"><div>${name(r)}</div><div class="text-right text-xs text-slate-500">Combined RS<br>${rs(r.combinedrs)}</div></div>
+            <table class="repo-table w-full text-xs mt-3"><thead><tr><th>Period</th><th>Return</th><th>RS rank</th></tr></thead><tbody>${periods.map(p => `<tr><td>${p[0]}</td><td>${ret(r[p[1]])}</td><td>${rs(r[p[2]])}</td></tr>`).join("")}</tbody></table>
+            <div class="grid grid-cols-2 gap-2 mt-3 text-xs">${facts.map(f => `<div class="rounded-lg bg-slate-50 border border-slate-200 p-2"><div class="text-slate-500">${f[0]}</div><div class="font-mono font-bold">${f[1]}</div></div>`).join("")}</div>
+            <form method="dialog" class="flex justify-end gap-2 mt-4 text-xs">${fin(r)}<button class="${btn}">Close</button></form>`;
+          $("sx-dialog").showModal();
+        }
+
+        window.sxReceive = res => {
+          if (res.status === "error") { $("sx-msg").textContent = "Could not read the sheet. Check link sharing."; return; }
+          const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+          const heads = res.table.cols.map(c => norm(c.label));
+          const at = k => heads.indexOf(k) >= 0 ? heads.indexOf(k) : heads.findIndex(h => h.startsWith(k));
+          if (at("name") < 0 || at("combinedrs") < 0) { $("sx-msg").textContent = "Headers not found in the sectors tab."; return; }
+          const keys = [...periods.flatMap(p => [p[1], p[2]]), "combinedrs","marketcap","stocks","dividend","pe","bvaverage","ttmeps","volumes"];
+          data = res.table.rows.map(row => {
+            const text = k => { const c = row.c[at(k)]; return c ? String(c.f ?? c.v ?? "") : ""; };
+            const r = { name: text("name").trim(), link: text("finology").trim() };
+            if (!/^https:\/\//.test(r.link)) r.link = "";
+            keys.forEach(k => r[k] = parseFloat(text(k).replace(/[^0-9.\-]/g, "")));
+            return r;
+          }).filter(r => r.name);
+          $("sx-msg").textContent = `${data.length} sectors`;
+          draw();
+        };
+
+        $("view-sectors").addEventListener("click", e => {
+          const t = e.target.closest("[data-sxi],[data-sxk],[data-sxf]");
+          if (!t) return;
+          const d = t.dataset;
+          if (d.sxi !== undefined) return show(data[d.sxi]);
+          if (d.sxk) { dir = d.sxk === key ? -dir : -1; key = d.sxk; }
+          else {
+            filter = d.sxf;
+            document.querySelectorAll("[data-sxf]").forEach(b => { const on = b === t; b.classList.toggle("bg-navy-900", on); b.classList.toggle("text-white", on); b.classList.toggle("bg-white", !on); b.classList.toggle("text-slate-700", !on); });
+          }
+          draw();
+        });
+        $("sx-search").addEventListener("input", draw);
+
+        const s = document.createElement("script");
+        s.src = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?sheet=sectors&headers=1&tqx=responseHandler:sxReceive`;
+        s.onerror = () => $("sx-msg").textContent = "Could not reach Google Sheets. Check link sharing.";
+        document.body.appendChild(s);
+      })();
+      </script>
     </section>
+
 
     <!-- 8. EVENTS -->
     <section id="view-events" class="view-section space-y-6">
