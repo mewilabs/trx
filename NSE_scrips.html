@@ -927,6 +927,7 @@
       const [sectorFilter, setSectorFilter] = useState("All");
       const [peFilter, setPeFilter] = useState("All");
       const [upsideFilter, setUpsideFilter] = useState("All");
+      const [rsFilter, setRsFilter] = useState("All");
       const [sortConfig, setSortConfig] = useState({ key: "Market Cap", dir: "desc" });
 
       // Pagination
@@ -997,7 +998,7 @@
         return ["All", ...Array.from(set).sort()];
       }, [rows]);
 
-      useEffect(() => { setPage(1); }, [search, capFilter, sectorFilter, peFilter, upsideFilter, pageSize]);
+      useEffect(() => { setPage(1); }, [search, capFilter, sectorFilter, peFilter, upsideFilter, rsFilter, pageSize]);
 
       const filteredRows = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -1016,6 +1017,12 @@
           if (peFilter === "Under 15" && !(pe > 0 && pe < 15)) return false;
           if (peFilter === "15 - 30" && !(pe >= 15 && pe <= 30)) return false;
           if (peFilter === "Above 30" && !(pe > 30)) return false;
+
+          if (rsFilter !== "All") {
+            const [min, max] = rsFilter.split("-").map(Number);
+            const rs = parseNum(r._sectorRS);
+            if (!(rs >= min && rs < max)) return false;   // blank RS is excluded
+          }
 
           const up = parseNum(getVal(r, "Percentage Upside"));
           if (upsideFilter === "20%+" && !(up >= 20)) return false;
@@ -1039,7 +1046,7 @@
           }
           return sortConfig.dir === "asc" ? cmp : -cmp;
         });
-      }, [rows, search, capFilter, sectorFilter, peFilter, upsideFilter, sortConfig]);
+      }, [rows, search, capFilter, sectorFilter, peFilter, upsideFilter, rsFilter, sortConfig]);
 
       const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
       const safePage = Math.min(page, totalPages);
@@ -1099,7 +1106,7 @@
             </div>
 
             {/* Filter Toolbar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
               <div className="lg:col-span-2">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search Ticker / Name / Sector</label>
                 <input
@@ -1126,6 +1133,17 @@
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sub-Sector</label>
                 <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
                   {sectors.map(s => <option key={s} value={s}>{s === "All" ? "All Sub-Sectors" : s}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sector RS</label>
+                <select value={rsFilter} onChange={(e) => setRsFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  <option value="All">Any Sector RS</option>
+                  <option value="80-101">80 &amp; above</option>
+                  <option value="70-101">70 &amp; above (Strong)</option>
+                  <option value="40-70">40 to below 70 (Neutral)</option>
+                  <option value="0-40">Below 40 (Weak)</option>
                 </select>
               </div>
 
