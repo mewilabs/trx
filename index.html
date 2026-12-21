@@ -274,8 +274,7 @@
       <div id="strategy-filter-pills" class="flex flex-wrap gap-1.5"></div>
       <div id="strategies-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
     </section>
-
-        <!-- 7. SECTORS -->
+    <!-- 7. SECTORS -->
     <section id="view-sectors" class="view-section space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div><span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Relative Strength</span><h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Sector Rotation &amp; Breadth</h1></div>
@@ -288,7 +287,7 @@
         <button data-sxf="w" class="px-3 py-1 rounded-full border border-slate-300 bg-white text-slate-700">Weak (below 40)</button>
         <span id="sx-msg" role="status" class="ml-auto font-mono font-normal text-slate-500">Loading sectors…</span>
       </div>
-      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"><div class="overflow-y-auto overflow-x-hidden max-h-[70vh]"><table id="sx-table" class="repo-table"><thead id="sx-head" class="sticky top-0 bg-slate-100"></thead><tbody id="sx-body"></tbody></table></div></div>
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"><div><table id="sx-table" class="repo-table"><thead id="sx-head" class="bg-slate-100"></thead><tbody id="sx-body"></tbody></table></div></div>
       <style>
         #sx-table{table-layout:fixed;width:100%;font-size:11px}
         #sx-table th,#sx-table td{padding:5px 3px!important;font-size:11px!important;white-space:normal;overflow-wrap:anywhere;text-align:center;vertical-align:middle}
@@ -379,6 +378,7 @@
       })();
       </script>
     </section>
+
 
 
 
