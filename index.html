@@ -3,7 +3,7 @@
 <head>
 
   <meta charset="UTF-8" />
-<link rel="stylesheet" href="trx.css" />
+  <link rel="stylesheet" href="trx.css" />
   
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TRX Market Intelligence Repo — Indian Nifty & Derivatives Hub</title>
@@ -277,8 +277,93 @@
 
     <!-- 7. SECTORS -->
     <section id="view-sectors" class="view-section space-y-5">
-      <div><span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Relative Strength</span><h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">Sector Rotation &amp; Breadth</h1></div>
-      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"><div class="overflow-x-auto"><table class="repo-table w-full text-sm"><thead><tr><th>Sector Index</th><th>1W %</th><th>1M %</th><th>3M %</th><th>RS vs. Nifty 50</th><th>Regime</th></tr></thead><tbody id="sectors-tbody"></tbody></table></div></div>
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">● Relative Strength &amp; Fundamentals</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-2 tracking-tight">Sector Rotation &amp; Breadth</h1>
+          <p class="text-xs text-slate-600 mt-1">Multi-timeframe returns, percentile Relative Strength (RS), and aggregate valuation across NSE sectors.</p>
+        </div>
+        <div class="w-full sm:w-64">
+          <input id="sectors-search" oninput="renderSectors()" type="search" placeholder="Search sector or group..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <!-- Summary KPI Strip -->
+      <div id="sectors-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Top Daily Mover</div>
+          <div id="sec-kpi-top-daily" class="text-sm font-extrabold text-navy-900 mt-1 truncate">—</div>
+          <div id="sec-kpi-top-daily-val" class="text-xs font-mono font-semibold text-emerald-600 mt-0.5">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Highest Combined RS</div>
+          <div id="sec-kpi-top-rs" class="text-sm font-extrabold text-navy-900 mt-1 truncate">—</div>
+          <div id="sec-kpi-top-rs-val" class="text-xs font-mono font-semibold text-emerald-600 mt-0.5">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Weakest Combined RS</div>
+          <div id="sec-kpi-low-rs" class="text-sm font-extrabold text-navy-900 mt-1 truncate">—</div>
+          <div id="sec-kpi-low-rs-val" class="text-xs font-mono font-semibold text-rose-600 mt-0.5">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sectors Tracked / Cap</div>
+          <div id="sec-kpi-count" class="text-sm font-extrabold text-navy-900 mt-1 font-mono">—</div>
+          <div id="sec-kpi-mcap" class="text-xs font-mono text-slate-500 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Controls Bar: View Tabs + Regime Filter -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
+        <div id="sector-view-tabs" class="flex flex-wrap items-center gap-1">
+          <button type="button" data-view="overview" onclick="setSectorView('overview')" class="sector-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-navy-900 text-white transition">Overview</button>
+          <button type="button" data-view="performance" onclick="setSectorView('performance')" class="sector-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Performance (%)</button>
+          <button type="button" data-view="rs" onclick="setSectorView('rs')" class="sector-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">RS Matrix (0–100)</button>
+          <button type="button" data-view="valuation" onclick="setSectorView('valuation')" class="sector-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Valuation &amp; Size</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="sectors-regime-filter" class="text-[11px] font-semibold text-slate-500 hidden sm:inline">Regime:</label>
+          <select id="sectors-regime-filter" onchange="renderSectors()" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+            <option value="All">All Regimes</option>
+            <option value="Leader">Leader (RS ≥ 75)</option>
+            <option value="Improving">Improving / Neutral (40–74)</option>
+            <option value="Lagging">Lagging (RS &lt; 40)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="repo-table w-full text-xs sm:text-sm whitespace-nowrap">
+            <thead id="sectors-thead" class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="sticky left-0 z-10 bg-slate-50 text-left px-4 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('name')">Sector</th>
+                <th class="text-right px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('daily')">1D %</th>
+                <th class="text-right px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('w1')">1W %</th>
+                <th class="text-right px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('m1')">1M %</th>
+                <th class="text-right px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('m3')">3M %</th>
+                <th class="text-right px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('y1')">1Y %</th>
+                <th class="text-right px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('pe')">P/E</th>
+                <th class="text-right px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('mcap')">MCap (₹ Cr)</th>
+                <th class="text-center px-3 py-3 cursor-pointer hover:text-navy-900" onclick="sortSectors('rsCombined')">Combined RS</th>
+                <th class="text-center px-4 py-3">Regime</th>
+              </tr>
+            </thead>
+            <tbody id="sectors-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <!-- Legend Footer -->
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Leader (RS ≥ 75)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Neutral (40–74)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Lagging (RS &lt; 40)</span>
+          </div>
+          <span class="font-mono">Click any column header to sort · Cleanly parses multi-line sector names</span>
+        </div>
+      </div>
     </section>
 
     <!-- 8. EVENTS -->
@@ -351,7 +436,7 @@
   <footer id="site-footer" class="bg-white border-t border-slate-200 mt-8"></footer>
 
   <div id="toast-container"></div>
-<script src="assets/js/rich-text.js"></script>
+  <script src="assets/js/rich-text.js"></script>
   <script src="assets/js/layout.js"></script>
   <script src="assets/js/index-app.js"></script>
 </body>
