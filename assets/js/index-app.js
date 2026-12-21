@@ -268,10 +268,11 @@ function renderNiftyPA() {
   const first = validPts[0].v;
   const vs21 = ((last / p.avg21) - 1) * 100;
   const ma = ((p.avg9 / p.avg21) - 1) * 100;
-  const dist52 = Number.isFinite(p.dist52) && Math.abs(p.dist52) > 0.0001 ? p.dist52 * 100 : ((last / p.high52) - 1) * 100;
-  const rangePos = Number.isFinite(p.rangePos) ? p.rangePos * 100 : ((last - p.low21) / (p.high21 - p.low21)) * 100;
-  const ret1m = Number.isFinite(p.ret1m) ? p.ret1m * 100 : ((last / first) - 1) * 100;
 
+  const dist52 = ((last / p.high52) - 1) * 100;
+  const rangePos = ((last - p.low21) / (p.high21 - p.low21)) * 100;
+  const ret1m = ((last / first) - 1) * 100;
+  
   let score = 0;
   if (vs21 > 0.3) score++; else if (vs21 < -0.3) score--;
   if (ma > 0.1) score++; else if (ma < -0.1) score--;
