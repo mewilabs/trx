@@ -16,7 +16,7 @@
 
   <!-- React 18 & Babel Standalone for Live Scan Table & Modals -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
@@ -303,9 +303,11 @@
     const SCRIPS_TAB_NAME = "NSE_Scrips";
     const PRICE_TAB_NAME = "price_data";
 
-    // Column index helper (A=0 ... N=13 ... U=20 ... CP=93 ... CQ=94 ... CR=95 ... DM=116)
+    // Column index helper (A=0 ... N=13, O=14, P=15 ... U=20 ... CP=93 ... CQ=94 ... CR=95 ... DM=116)
     const colToIdx = (col) => col.split("").reduce((acc, ch) => acc * 26 + (ch.charCodeAt(0) - 64), 0) - 1;
     const IDX_N = colToIdx("N");
+    const IDX_O = colToIdx("O");
+    const IDX_P = colToIdx("P");
     const IDX_U = colToIdx("U");
     const IDX_CP = colToIdx("CP");
     const IDX_CQ = colToIdx("CQ");
@@ -482,18 +484,22 @@
         return NaN;
       };
 
+      const dayHigh = parseNum(cells[IDX_O]);
+      const dayLow = parseNum(cells[IDX_P]);
+
       const nuVals = [];
       for (let i = IDX_N; i <= IDX_U; i++) {
-        const h = (headers[i] || "").trim();
         const v = parseNum(cells[i]);
-        if (Number.isFinite(v)) nuVals.push({ i, h, v });
+        if (!Number.isFinite(v)) continue;
+        const h = i === IDX_O ? "dayHigh" : i === IDX_P ? "dayLow" : (headers[i] || "").trim();
+        nuVals.push({ i, h, v });
       }
 
       const ltp = pickByHeader([/\bltp\b/, /\blast\b/, /close\s*price/]) || fb.ltp || NaN;
-      const high21 = pickByHeader([/21d?\s*high/, /high\s*21/, /\bhigh\b/]) || (nuVals.find((x) => /high/i.test(x.h))?.v) || fb.high21 || NaN;
-      const low21 = pickByHeader([/21d?\s*low/, /low\s*21/, /\blow\b/]) || (nuVals.find((x) => /low/i.test(x.h))?.v) || fb.low21 || NaN;
-      const avg21 = pickByHeader([/21.*(sma|avg|dma)/, /(sma|avg|dma).*21/]) || (nuVals.find((x) => /21|sma|avg/i.test(x.h))?.v) || fb.avg21 || NaN;
-      const avg9 = pickByHeader([/9.*(ema|sma|avg|dma)/, /(ema|sma|avg|dma).*9/]) || (nuVals.find((x) => /\b9\b|ema/i.test(x.h))?.v) || fb.avg9 || NaN;
+      const high21 = pickByHeader([/21d?\s*high/, /high\s*21/]) || fb.high21 || NaN;
+      const low21 = pickByHeader([/21d?\s*low/, /low\s*21/]) || fb.low21 || NaN;
+      const avg21 = pickByHeader([/21.*(sma|avg|dma)/, /(sma|avg|dma).*21/]) || (nuVals.find((x) => x.i !== IDX_O && x.i !== IDX_P && /21|sma|avg/i.test(x.h))?.v) || fb.avg21 || NaN;
+      const avg9 = pickByHeader([/9.*(ema|sma|avg|dma)/, /(ema|sma|avg|dma).*9/]) || (nuVals.find((x) => x.i !== IDX_O && x.i !== IDX_P && /\b9\b|ema/i.test(x.h))?.v) || fb.avg9 || NaN;
 
       let high52 = parseNum(cells[IDX_CP]);
       let high52Date = parseSheetDate(cells[IDX_CQ], refYear);
@@ -544,6 +550,8 @@
         pts,
         dropped: rawPts.length ? Math.max(0, rawPts.length - pts.length) : (fb.dropped || 0),
         ltp: latestPt,
+        dayHigh: Number.isFinite(dayHigh) ? dayHigh : NaN,
+        dayLow: Number.isFinite(dayLow) ? dayLow : NaN,
         high21,
         low21,
         avg21,
@@ -561,7 +569,7 @@
     };
 
     const parsePriceTab = (values) => {
-      const hi = values.findIndex((r) => r.slice(0, 3).some((c) => String(c ?? "").trim().toLowerCase() === "DayHigh"));
+      const hi = values.findIndex((r) => r.slice(0, 3).some((c) => String(c ?? "").trim().toLowerCase() === "21dhigh"));
       if (hi < 0) return {};
       const head = values[hi], now = new Date();
       const fx = (pre) => head.findIndex((h) => String(h ?? "").trim().toLowerCase().startsWith(pre));
@@ -669,6 +677,9 @@
       if (Number.isFinite(a.vs21) && Number.isFinite(p.avg21)) {
         out.push(`Price is ${Math.abs(a.vs21).toFixed(1)}% ${a.vs21 >= 0 ? "above" : "below"} 21d avg (${inr(p.avg21)}). 9d EMA vs 21d avg: ${pctS(a.ma)}.`);
       }
+      if (Number.isFinite(p.dayHigh) || Number.isFinite(p.dayLow)) {
+        out.push(`Session range: dayLow ${inr(p.dayLow)} to dayHigh ${inr(p.dayHigh)}.`);
+      }
       if (Number.isFinite(a.upsideRaw)) out.push(`Target ${inr(target)} implies ${pctS(a.upsideRaw)}.`);
       return out;
     };
@@ -705,9 +716,9 @@
                   <p className="text-xs text-slate-600 mt-0.5">{sig.theory}</p>
                 </div>
               ))}
-              {price && (Number.isFinite(price.low21) || Number.isFinite(price.high52)) && (
+              {price && (Number.isFinite(price.dayLow) || Number.isFinite(price.dayHigh) || Number.isFinite(price.high52)) && (
                 <p className="text-xs font-mono text-slate-600">
-                  Support {inr(price.low21)} · 21d Avg {inr(price.avg21)} · High {inr(price.high21)} · 52W High {inr(price.high52)}{price.high52Date ? ` (${fmtDF(price.high52Date)})` : ""}
+                  dayLow {inr(price.dayLow)} · 21d Avg {inr(price.avg21)} · dayHigh {inr(price.dayHigh)} · 52W High {inr(price.high52)}{price.high52Date ? ` (${fmtDF(price.high52Date)})` : ""}
                 </p>
               )}
             </div>
@@ -772,8 +783,8 @@
 
       const renderChart = () => {
         const lines = [
-          { k: "h21", label: "DayHigh", v: p.high21, c: "#ef4444" },
-          { k: "l21", label: "DayLow", v: p.low21, c: "#f59e0b" },
+          { k: "dh", label: "dayHigh", v: p.dayHigh, c: "#ef4444" },
+          { k: "dl", label: "dayLow", v: p.dayLow, c: "#f59e0b" },
           { k: "a21", label: "21d Avg", v: p.avg21, c: "#8b5cf6", dash: "6 4" },
           { k: "a9", label: "9d Avg", v: p.avg9, c: "#0d9488", dash: "2 3" },
           { k: "h52", label: "52w High", v: p.high52, c: "#16a34a" },
@@ -898,7 +909,7 @@
                 <Stat label="52W High (CP)" value={inr(p.high52)} sub={p.high52Date ? `Date (CQ): ${fmtDF(p.high52Date)}` : pctS(a.fromHigh)} tone={a.fromHigh >= -7 ? "pos" : a.fromHigh <= -20 ? "neg" : ""} />
                 <Stat label="Close vs 21d avg" value={pctS(a.vs21)} sub={`21d: ${inr(p.avg21)}`} tone={a.vs21 >= 0 ? "pos" : "neg"} />
                 <Stat label="9d EMA vs 21d" value={pctS(a.ma)} sub={`9d: ${inr(p.avg9)}`} tone={a.ma >= 0 ? "pos" : "neg"} />
-                <Stat label="21d range pos" value={Number.isFinite(a.range) ? `${a.range.toFixed(0)}%` : "—"} sub={`${fmtNum(p.low21, 0)} – ${fmtNum(p.high21, 0)}`} />
+                <Stat label="dayHigh / dayLow" value={`${fmtNum(p.dayHigh, 0)} / ${fmtNum(p.dayLow, 0)}`} sub="Cols O & P" />
               </div>
 
               {p.nuSummary && p.nuSummary.length > 0 && (
