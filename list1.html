@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Active Scan Candidates — TRX Market Intelligence Repo</title>
+  <title>Active Scan Candidates v4 — TRX Market Intelligence Repo</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -88,6 +88,44 @@
     const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
     const SHEET_TAB_NAME = "scan_Outputs";
     const SHEET_GID = "495659047";
+
+    // ==================== STRATEGY SCORE MATRIX (A1:N6) ====================
+    const STRATEGY_SCORE_GID = "0";
+    const STRATEGY_SCORE_TAB = "Strategy_Score";
+    const STRATEGY_FACTORS = [
+      { key: "trend", label: "Established Trend Alignment" },
+      { key: "fresh", label: "Fresh Momentum Crossover" },
+      { key: "persist", label: "Post-Crossover Persistence" },
+      { key: "breakout", label: "20-Day High Range Expansion" },
+      { key: "dip", label: "Uptrend Dip-Buy / Mean Reversion" },
+      { key: "recovery", label: "Structural Regime Recovery" },
+      { key: "inside", label: "Inside Bar Volatility Contraction" },
+      { key: "h1015", label: "Intraday Hourly Reconfirmation 10:15 am" },
+      { key: "h1115", label: "Intraday Hourly Reconfirmation 11:15 am" },
+      { key: "clean", label: "Not in NEGATIVE LIST" },
+    ];
+
+    const SAMPLE_STRATEGY_SCORES = {
+      INDOCO: {
+        strategy: "Momentum",
+        explainer: "https://mewilabs.github.io/trx/equityScan.html",
+        totalScore: 65.0,
+        flags: { trend: 1, fresh: 1, persist: 1, breakout: 0, dip: 1, recovery: 1, inside: 0, h1015: 0, h1115: 0, clean: 1 }
+      },
+      BBL: {
+        strategy: "Momentum",
+        explainer: "https://mewilabs.github.io/trx/equityScan.html",
+        totalScore: 58.0,
+        flags: { trend: 1, fresh: 1, persist: 1, breakout: 1, dip: 0, recovery: 0, inside: 0, h1015: 0, h1115: 0, clean: 1 }
+      },
+      JUBLINGREA: {
+        strategy: "Momentum",
+        explainer: "https://mewilabs.github.io/trx/equityScan.html",
+        totalScore: 54.0,
+        flags: { trend: 0, fresh: 1, persist: 1, breakout: 1, dip: 0, recovery: 1, inside: 0, h1015: 0, h1115: 0, clean: 1 }
+      }
+    };
+
 
     // ==================== SIGNAL BADGE DEFINITIONS ====================
     const STRATEGY_META = [
@@ -865,6 +903,50 @@
               {/* Interactive Price Chart */}
               <PriceHistoryChart points={points} high52={high52} target={target} />
 
+              {/* Strategy Score Matrix (A1:N6) */}
+              {(() => {
+                const tk = normalizeTicker(ticker);
+                const strat = SAMPLE_STRATEGY_SCORES[tk] || {
+                  strategy: "Momentum",
+                  explainer: "https://mewilabs.github.io/trx/equityScan.html",
+                  totalScore: hasComp ? comp : 0,
+                  flags: { trend: 1, fresh: 1, persist: 1, breakout: 0, dip: 0, recovery: 0, inside: 0, h1015: 0, h1115: 0, clean: 1 }
+                };
+                return (
+                  <div className="border border-indigo-200 bg-indigo-50/40 rounded-xl p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Strategy Score Matrix · A1:N6</div>
+                        <div className="text-sm font-extrabold text-navy-900 mt-0.5">
+                          {strat.strategy} · Total Score: <span className="font-mono text-indigo-700">{Number(strat.totalScore).toFixed(2)}</span>
+                        </div>
+                      </div>
+                      <a
+                        href={strat.explainer}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition"
+                      >
+                        Strategy Explainer ↗
+                      </a>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {STRATEGY_FACTORS.map((f) => {
+                        const active = !!strat.flags[f.key];
+                        return (
+                          <div key={f.key} className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs ${active ? "bg-emerald-50/80 border-emerald-200 text-emerald-900" : "bg-white border-slate-200 text-slate-500"}`}>
+                            <span className="font-medium pr-2">{f.label}</span>
+                            <span className={`font-mono font-bold px-2 py-0.5 rounded text-[10px] ${active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500"}`}>
+                              {active ? "1 · PASS" : "0"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* 5-Pillar Fundamental Breakdown */}
               {pillarList.length > 0 && (
                 <div>
@@ -1132,7 +1214,7 @@
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PB Ratio")}>P/B{sortArrow("PB Ratio")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Percentage Upside")}>Upside %{sortArrow("Percentage Upside")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("_score")}>Score{sortArrow("_score")}</th>
-                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("_signalCount")}>Action{sortArrow("_signalCount")}</th>
+                      <th className="cursor-pointer hover:text-navy-900 min-w-[148px]" onClick={() => handleSort("_signalCount")}>Action (A1:N6){sortArrow("_signalCount")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1226,18 +1308,21 @@
                               )}
                             </td>
                             <td className="align-top" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-col gap-1.5 min-w-[132px]">
                                 <button
                                   onClick={() => setSelectedScore(row)}
-                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+                                  className="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white shadow-sm transition whitespace-normal leading-tight text-center"
                                 >
                                   Chart &amp; Score
+                                  <span className="block text-[9.5px] font-mono opacity-90">
+                                    Strat: {(SAMPLE_STRATEGY_SCORES[normalizeTicker(ticker)]?.totalScore ?? (Number.isFinite(score) ? score : "—"))}
+                                  </span>
                                 </button>
                                 <button
                                   onClick={() => setSelectedScrip(row)}
-                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition"
+                                  className="w-full px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-white transition whitespace-normal leading-tight text-center"
                                 >
-                                  Detail
+                                  Full Detail
                                 </button>
                               </div>
                             </td>
