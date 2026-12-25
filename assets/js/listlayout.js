@@ -1061,7 +1061,11 @@ function ActiveScanApp() {
         </div>
       </div>
 
-      {/* Data Table */}
+
+
+
+
+{/* Data Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="repo-table w-full text-sm">
@@ -1088,17 +1092,17 @@ function ActiveScanApp() {
                 const pd = priceMap[String(ticker).trim()];
                 return (
                   <tr key={`${ticker}-${idx}`} className="cursor-pointer" onClick={() => setSelectedScrip(row)}>
-                    <td className="font-mono font-bold text-navy-900">{ticker}</td>
-                    <td className="max-w-[260px] align-top" onClick={(e) => e.stopPropagation()}>
+                    <td className="font-mono font-bold text-navy-900 tracking-tight">{ticker}</td>
+                    <td className="max-w-[270px] align-middle" onClick={(e) => e.stopPropagation()}>
                       <div
                         onClick={() => setSelectedScrip(row)}
-                        className="font-semibold text-slate-800 truncate cursor-pointer hover:text-emerald-700 transition"
+                        className="font-semibold text-slate-900 truncate cursor-pointer hover:text-emerald-700 transition"
                         title={getVal(row, "Name")}
                       >
                         {getVal(row, "Name")}
                       </div>
                       {researchLinks.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
+                        <div className="chip-row">
                           {researchLinks.map((l) => (
                             <a
                               key={l.short}
@@ -1106,7 +1110,7 @@ function ActiveScanApp() {
                               target="_blank"
                               rel="noopener noreferrer"
                               title={l.label}
-                              className="px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none bg-slate-100 text-slate-600 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition"
+                              className="research-chip"
                             >
                               {l.short}
                             </a>
@@ -1114,38 +1118,44 @@ function ActiveScanApp() {
                         </div>
                       )}
                     </td>
-                    <td className="text-xs text-slate-600" onClick={(e) => e.stopPropagation()}>
-                      <div className="max-w-[200px]" style={{ whiteSpace: "normal" }}>{row._sector || getVal(row, "Sub-Sector") || "—"}</div>
+                    <td className="text-xs text-slate-600 align-middle" onClick={(e) => e.stopPropagation()}>
+                      <div className="max-w-[190px] leading-snug" style={{ whiteSpace: "normal" }}>
+                        {row._sector || getVal(row, "Sub-Sector") || "—"}
+                      </div>
                       <SectorRS value={row._sectorRS} url={row._sectorLink} />
                     </td>
-                    <td>
-                      <div className="font-mono font-semibold text-navy-900 tabular-nums">{fmtCr(mcap)}</div>
-                      <div className="text-[10px] font-semibold text-slate-500">{cap}</div>
+                    <td className="align-middle">
+                      <div className="font-mono font-bold text-slate-900 tabular-nums">{fmtCr(mcap)}</div>
+                      <div className="text-[11px] font-medium text-slate-500 mt-0.5">{cap}</div>
                     </td>
-                    <td className="font-mono font-semibold tabular-nums">₹{fmtNum(getVal(row, "Close Price"))}</td>
+                    <td className="font-mono font-semibold text-slate-900 tabular-nums">₹{fmtNum(getVal(row, "Close Price"))}</td>
                     <td className="font-mono tabular-nums text-slate-700">{fmtNum(getVal(row, "PE Ratio"))}</td>
                     <td className="font-mono tabular-nums text-slate-700">{fmtNum(getVal(row, "PB Ratio"))}</td>
-                    <td>
+                    <td className="align-middle">
                       {!Number.isNaN(upside) ? (
-                        <span className={`font-mono font-semibold px-2 py-0.5 rounded-full text-xs border ${upside >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                        <span className={`font-mono font-semibold px-2.5 py-1 rounded-full text-xs border ${upside >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
                           {upside >= 0 ? '+' : ''}{upside.toFixed(1)}%
                         </span>
                       ) : "—"}
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div className="flex flex-col gap-1.5">
+                    <td className="align-middle" onClick={(e) => e.stopPropagation()}>
+                      <div className="action-stack">
                         {pd && (
                           <button
                             onClick={() => setSelectedPrice({ row, price: pd })}
                             style={{ background: scoreBg(pd.comp) }}
                             title={Number.isFinite(pd.comp) ? `Composite score ${pd.comp.toFixed(1)} / 100 · ${tierOf(pd.comp).n}` : "Price data"}
-                            className="px-3 py-1 rounded-lg text-xs font-semibold text-white hover:brightness-110 transition flex items-center justify-between gap-2"
+                            className="btn-score-alt"
                           >
-                            <span>SCORE</span>
-                            {Number.isFinite(pd.comp) && <span className="font-mono px-1.5 rounded bg-white/25">{pd.comp.toFixed(1)}</span>}
+                            <span className="tracking-wide">SCORE</span>
+                            {Number.isFinite(pd.comp) && (
+                              <span className="font-mono px-1.5 py-0.5 rounded bg-black/20 text-[11px]">
+                                {pd.comp.toFixed(1)}
+                              </span>
+                            )}
                           </button>
                         )}
-                        <button onClick={() => setSelectedScrip(row)} className="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition">
+                        <button onClick={() => setSelectedScrip(row)} className="btn-detail-alt">
                           View Detail
                         </button>
                       </div>
@@ -1161,17 +1171,19 @@ function ActiveScanApp() {
           </table>
         </div>
 
-        {/* Pagination Footer */}
-        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-600">
-            <span>Rows per page:</span>
-            <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} className="rounded border border-slate-300 bg-white px-2 py-1 font-mono">
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-          </div>
 
+
+
+
+
+
+
+
+
+          
+
+
+          
           <div className="flex items-center gap-1.5 font-mono">
             <button disabled={safePage <= 1} onClick={() => setPage(1)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">«</button>
             <button disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">Prev</button>
