@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Active Scan Candidates — TRX Market Intelligence</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/trx.css" />
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .repo-table th, .repo-table td {
+      text-align: left;
+      padding: 0.65rem 0.8rem;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .repo-table thead th {
+      background-color: #f1f5f9;
+      color: #334155;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      user-select: none;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .repo-table tbody tr.data-row td {
+      border-bottom: none;
+      padding-bottom: 0.45rem;
+    }
+    .repo-table tbody tr.tags-row td {
+      border-bottom: 1px solid #e2e8f0;
+      padding-top: 0;
+      padding-bottom: 0.65rem;
+      white-space: normal;
+    }
+    .repo-table tbody tr.data-row:hover,
+    .repo-table tbody tr.data-row:hover + tr.tags-row {
+      background-color: #f8fafc;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+  <div id="site-header" class="sticky top-0 z-50"></div>
+
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- ONLY the Active Scan Candidates table mounts here -->
+    <section id="scan-results-root"></section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script type="text/babel" src="assets/js/listlayout.js"></script>
+</body>
+</html>
