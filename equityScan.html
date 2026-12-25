@@ -1,0 +1,727 @@
+equity-scan.html
+100%
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equity Scan — TRX Market Intelligence</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/trx.css" />
+
+  <style>
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .tab-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.2);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeSlide 0.25s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        scroll-behavior: auto !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- SHARED HEADER -->
+  <div id="site-header" class="sticky top-0 z-50"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- PAGE HERO -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white p-6 sm:p-8 mb-6 shadow-lg border border-slate-700/50">
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold tracking-wide uppercase mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            NSE Cash Screening Architecture
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight">
+            Equity Scan — Strategy &amp; Logic Playbook
+          </h1>
+          <p class="mt-2.5 text-slate-300 text-sm sm:text-base leading-relaxed">
+            A three-stage institutional-style screening funnel pairing <strong class="text-white">daily structural setups</strong>,
+            a strict <strong class="text-white">fundamental knockout filter (<code class="font-mono-code text-indigo-300">n-list</code>)</strong>,
+            and <strong class="text-white">hourly execution confirmation (<code class="font-mono-code text-emerald-300">m1-60m-momentum</code>)</strong>
+            at 10:15 AM and 11:15 AM IST.
+          </p>
+        </div>
+
+        <!-- FUNNEL KPI SUMMARY -->
+        <div class="grid grid-cols-3 gap-3 shrink-0">
+          <div class="rounded-xl bg-white/10 backdrop-blur border border-white/10 p-3.5 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-white">7</div>
+            <div class="text-[11px] text-slate-300 uppercase tracking-wider mt-0.5">Daily Setups</div>
+          </div>
+          <div class="rounded-xl bg-rose-500/15 backdrop-blur border border-rose-400/20 p-3.5 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-rose-200">1</div>
+            <div class="text-[11px] text-rose-200/80 uppercase tracking-wider mt-0.5">Risk Knockout</div>
+          </div>
+          <div class="rounded-xl bg-emerald-500/15 backdrop-blur border border-emerald-400/20 p-3.5 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-emerald-200">2×</div>
+            <div class="text-[11px] text-emerald-200/80 uppercase tracking-wider mt-0.5">Hourly Gate</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-STAGE PIPELINE STRIP -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+      <div class="flex items-start gap-3 p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center shrink-0 text-sm">1</div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Stage 1: Daily Technical Setup</h3>
+          <p class="text-xs text-slate-600 mt-0.5">Identify trend alignment, breakouts, pullbacks, 200-EMA reclaims, or inside-bar coiling across <code class="font-mono-code">s1</code>–<code class="font-mono-code">s6</code>.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3 p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+        <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 font-bold flex items-center justify-center shrink-0 text-sm">2</div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Stage 2: Exclude <code class="font-mono-code">n-list</code></h3>
+          <p class="text-xs text-slate-600 mt-0.5">Remove micro-caps (&lt; ₹500 Cr), loss-making quarters, and sub-5% margin businesses before risking capital.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3 p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 font-bold flex items-center justify-center shrink-0 text-sm">3</div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Stage 3: 60m Confirmation</h3>
+          <p class="text-xs text-slate-600 mt-0.5">Validate live participation with <code class="font-mono-code">m1-60m-momentum</code> at <strong>10:15 AM</strong> &amp; <strong>11:15 AM IST</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB NAVIGATION -->
+    <div class="bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm mb-6 overflow-x-auto no-scrollbar">
+      <nav class="flex items-center gap-1.5 min-w-max" role="tablist" aria-label="Equity Scan sections">
+        <button type="button" data-tab="overview" class="tab-btn active px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          All Screeners (9)
+        </button>
+        <button type="button" data-tab="trend" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Trend &amp; Crossovers (s1, s2, s2b)
+        </button>
+        <button type="button" data-tab="setups" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Breakout, Pullback &amp; Base (s3–s6)
+        </button>
+        <button type="button" data-tab="gates" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Risk &amp; Timing Gates (n-list, m1)
+        </button>
+        <button type="button" data-tab="combos" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Intraday &amp; Swing Combos
+        </button>
+        <button type="button" data-tab="checklist" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Confidence Matrix
+        </button>
+      </nav>
+    </div>
+
+    <!-- FILTER BAR (visible on screener card tabs) -->
+    <div id="filter-bar" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div class="relative flex-grow max-w-md">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="screener-search" type="text" placeholder="Search screener, logic, EMA, RSI, volume..."
+               class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span>Showing <strong id="visible-count" class="text-slate-800">9</strong> screeners</span>
+        <button id="expand-all-btn" type="button" class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium">
+          Toggle Raw Clauses
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB PANELS -->
+    <div id="tab-panels">
+
+      <!-- ALL SCREENERS -->
+      <section id="panel-overview" class="tab-panel active">
+        <div id="cards-overview" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <!-- TREND & CROSSOVERS -->
+      <section id="panel-trend" class="tab-panel">
+        <div id="cards-trend" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <!-- BREAKOUT, PULLBACK & BASE -->
+      <section id="panel-setups" class="tab-panel">
+        <div id="cards-setups" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <!-- RISK & TIMING GATES -->
+      <section id="panel-gates" class="tab-panel">
+        <div id="cards-gates" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <!-- COMBINATIONS -->
+      <section id="panel-combos" class="tab-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="combos-grid"></div>
+
+        <div class="mt-6 rounded-xl bg-amber-50 border border-amber-200 p-5">
+          <h3 class="text-sm font-bold text-amber-900 flex items-center gap-2">
+            <span>Execution Guardrails &amp; Rules of Thumb</span>
+          </h3>
+          <ul class="mt-2.5 space-y-2 text-sm text-amber-900/90 list-disc pl-5">
+            <li><strong>Never skip <code class="font-mono-code">n-list</code> on swing trades:</strong> It blocks micro-caps (&lt; ₹500 Cr), negative quarterly PAT, and sub-5% operating margins—protecting you from sharp multi-day gap-downs.</li>
+            <li><strong>Dual-hour conviction rule:</strong> For pure intraday trades, any stock passing <code class="font-mono-code">m1-60m-momentum</code> at <em>both</em> 10:15 AM and 11:15 AM IST represents sustained institutional follow-through rather than an opening spike.</li>
+            <li><strong>Risk-reward hierarchy:</strong> Use <code class="font-mono-code">s4-retest-pullback</code> and <code class="font-mono-code">s6-compression</code> for tight-stop entries; treat <code class="font-mono-code">s1-ema-stack</code> and <code class="font-mono-code">s2b-cross-3d-sustain</code> as structural watchlist builders.</li>
+            <li><strong>Manual check on <code class="font-mono-code">s5-200ema-reclaim</code>:</strong> Confirm the 200 EMA slope is flattening/rising and there is clear room before major overhead supply.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- CONFIDENCE MATRIX -->
+      <section id="panel-checklist" class="tab-panel">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100">
+            <h2 class="text-lg font-bold text-slate-900">Screener Confidence &amp; Role Matrix</h2>
+            <p class="text-sm text-slate-500 mt-1">Side-by-side comparison of timeframe, liquidity floor, core edge, and structural confidence level.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="px-5 py-3.5 font-semibold">Screener</th>
+                  <th class="px-4 py-3.5 font-semibold">Category</th>
+                  <th class="px-4 py-3.5 font-semibold">Timeframe</th>
+                  <th class="px-4 py-3.5 font-semibold">Vol / Cap Floor</th>
+                  <th class="px-4 py-3.5 font-semibold">Primary Role</th>
+                  <th class="px-5 py-3.5 font-semibold text-right">Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="matrix-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <div id="site-footer"></div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied to clipboard
+  </div>
+
+  <!-- SHARED HEADER / FOOTER INJECTION AND MENU BEHAVIOUR -->
+  <script src="assets/js/layout.js"></script>
+
+  <!-- EQUITY SCAN DATA & INTERACTIVITY -->
+  <script>
+    const SCREENERS = [
+      {
+        id: 's1-ema-stack',
+        tab: 'trend',
+        badge: 'Trend Alignment',
+        badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        title: 's1-ema-stack — Established Trend Alignment',
+        url: 'https://chartink.com/screener/s1-ema-stack',
+        timeframe: 'Daily',
+        floor: '> 5L Vol | > ₹100',
+        role: 'Core Watchlist Builder',
+        confidence: 'High',
+        confidenceScore: 85,
+        confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        barColor: 'bg-emerald-500',
+        rules: [
+          'Close > ₹100',
+          'Volume > 5,00,000',
+          'Close > EMA(9) > EMA(21) > EMA(50)',
+          'RSI(14) between 55 and 75',
+          'Volume > SMA(Vol, 20)'
+        ],
+        strategy: 'Multi-horizon trend-following stack. Filters for stocks in a clean, orderly uptrend with above-average participation while capping RSI at 75 to prevent extreme short-term overextension.',
+        quality: 'Every component in this rule set enforces institutional demand alignment rather than random price noise. Requiring Close > EMA(9) > EMA(21) > EMA(50) guarantees that short-term momentum, swing structure, and intermediate bias all point upward simultaneously—meaning dips are consistently absorbed by buyers. Layering RSI(14) between 55 and 75 isolates stocks inside the "bullish acceleration zone" while actively rejecting exhausted blow-offs above 75. Finally, demanding Volume > 5 lakh and above the 20-day average ensures you are only screening liquid, actively accumulated counters with reliable fills. Because EMA stacks naturally lag price turns, treat this output as your highest-quality core watchlist rather than a standalone chase trigger.',
+        confidenceReason: 'High (85/100) — Exceptionally balanced rule geometry. It pairs multi-horizon trend agreement (9/21/50), anti-overbought RSI gating (55–75), and absolute + relative liquidity filters. The only deduction is inherent moving-average lag, which can surface late-stage leaders if entered blindly without a pullback or hourly confirmation.',
+        raw: `( {cash} (  daily close >  100 and  daily volume >  500000 and  daily close >  daily ema (  daily close , 9 ) and  daily ema (  daily close , 9 ) >  daily ema (  daily close , 21 ) and  daily ema (  daily close , 21 ) >  daily ema (  daily close , 50 ) and  daily rsi ( 14 ) >  55 and  daily rsi ( 14 ) <  75 and  daily volume >  daily sma (  daily volume , 20 ) ) )`
+      },
+      {
+        id: 's2-ema-cross-sustain',
+        tab: 'trend',
+        badge: 'Early Inflection',
+        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+        title: 's2-ema-cross-sustain — Fresh Momentum Crossover',
+        url: 'https://chartink.com/screener/s2-ema-cross-sustain',
+        timeframe: 'Daily',
+        floor: '> 5L Vol | > ₹100',
+        role: 'Early Entry Radar',
+        confidence: 'Medium-High',
+        confidenceScore: 76,
+        confidenceClass: 'bg-sky-50 text-sky-700 border-sky-200',
+        barColor: 'bg-sky-500',
+        rules: [
+          'Close > ₹100',
+          'Volume > 5,00,000',
+          'EMA(9) crosses above EMA(21) today',
+          'Close > EMA(21)',
+          'Volume > 1.5× SMA(Vol, 20)',
+          'RSI(14) > 50'
+        ],
+        strategy: 'Early inflection capture. Pairs a fresh 9/21 EMA bullish crossover with a 1.5× volume expansion to filter out low-conviction drift.',
+        quality: 'Bare EMA crossovers are notorious for generating whipsaws in sideways markets. This screener solves the core weakness of crossover trading by demanding a 1.5× surge above the 20-day average volume on the exact session the 9 EMA crosses above the 21 EMA. Requiring Close > EMA(21) and RSI(14) > 50 confirms that buyers decisively won the session above equilibrium rather than scraping by on a weak tick. As a result, surfaced scrips are typically transitioning from dormant consolidation or pullback directly into active markup—giving you earlier entry asymmetry than s1-ema-stack, albeit with higher sensitivity to broad-market chop.',
+        confidenceReason: 'Medium-High (76/100) — The 1.5× relative volume filter and RSI > 50 floor dramatically elevate signal quality over standard crossover scans. Confidence stays one notch below High because a single-day crossover has not yet proved multi-session persistence during range-bound Nifty regimes.',
+        raw: `( {cash} (  daily close >  100 and  daily volume >  500000 and  daily ema (  daily close , 9 ) >  daily ema (  daily close , 21 ) and  1 day ago ema (  daily close , 9 ) <=  1 day ago ema (  daily close , 21 ) and  daily close >  daily ema (  daily close , 21 ) and  daily volume >  (  daily sma (  daily volume , 20 ) *  1.5 ) and  daily rsi ( 14 ) >  50 ) )`
+      },
+      {
+        id: 's2b-cross-3d-sustain',
+        tab: 'trend',
+        badge: 'Persistence Check',
+        badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        title: 's2b-cross-3d-sustain — Post-Crossover Persistence',
+        url: 'https://chartink.com/screener/s2b-cross-3d-sustain',
+        timeframe: 'Daily',
+        floor: '> 5L Vol | > ₹100',
+        role: 'Confirmed Transition',
+        confidence: 'High',
+        confidenceScore: 84,
+        confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        barColor: 'bg-emerald-500',
+        rules: [
+          'Close > ₹100',
+          'Volume > 5,00,000',
+          'EMA(9) > EMA(21) today (≤ 3 days ago)',
+          'Close > EMA(9)',
+          'Volume > SMA(Vol, 20)',
+          'RSI(14) between 55 and 75'
+        ],
+        strategy: 'Follow-through confirmation. Verifies that a recent 9/21 EMA crossover has held up for roughly 3 sessions and that price is respecting the fast 9 EMA.',
+        quality: 'This scan acts as an institutional "truth serum" for fresh crossovers. By requiring that the 9/21 EMA cross occurred within the past three sessions and that price today is still closing above the fast 9 EMA, it systematically filters out one-day news spikes, operator pumps, and dead-cat bounces that immediately fade. Combining sustained volume above the 20-day average with RSI(14) locked inside the 55–75 sweet spot surfaces names with genuine multi-session accumulation. You deliberately surrender the very first 2–3% of the move in exchange for sharply higher directional reliability.',
+        confidenceReason: 'High (84/100) — One of the smartest structural filters in the suite. It bridges early discovery (s2) and mature trend alignment (s1) by quantifying follow-through rather than guessing on day one, dramatically reducing false-breakout fatigue.',
+        raw: `( {cash} (  daily close >  100 and  daily volume >  500000 and  daily ema (  daily close , 9 ) >  daily ema (  daily close , 21 ) and  3 days ago ema (  daily close , 9 ) <=  3 days ago ema (  daily close , 21 ) and  daily close >  daily ema (  daily close , 9 ) and  daily volume >  daily sma (  daily volume , 20 ) and  daily rsi ( 14 ) >  55 and  daily rsi ( 14 ) <  75 ) )`
+      },
+      {
+        id: 's3-breakout-volume',
+        tab: 'setups',
+        badge: '20D Breakout',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        title: 's3-breakout-volume — 20-Day High Range Expansion',
+        url: 'https://chartink.com/screener/s3-breakout-volume',
+        timeframe: 'Daily',
+        floor: '2× Vol Surge | > ₹100',
+        role: 'Momentum Expansion',
+        confidence: 'High',
+        confidenceScore: 86,
+        confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        barColor: 'bg-emerald-500',
+        rules: [
+          'Close > ₹100',
+          'Close > previous 20-day High',
+          'Volume > 2× SMA(Vol, 20)',
+          'Bullish candle (Close > Open)',
+          'RSI(14) between 60 and 80',
+          'EMA(9) > EMA(21)'
+        ],
+        strategy: 'High-conviction momentum breakout. Demands a clear 20-day high close accompanied by strong institutional participation (2× volume) and a green close.',
+        quality: 'This is the purest momentum ignition signal in your playbook. A closing print strictly above the prior 20-day high (about one full trading month of supply) confirms that overhead resistance has been absorbed, while Close > Open prevents "wick-only" gap-and-crap fades from sneaking in. Demanding 2× the 20-day average volume is a heavy institutional footprint—large money cannot hide double-normal turnover. Pairing that with EMA(9) > EMA(21) and RSI(14) between 60 and 80 isolates decisive range expansions with active tailwinds, though entries near RSI 78–80 require disciplined stop placement below the breakout bar.',
+        confidenceReason: 'High (86/100) — Textbook institutional breakout mechanics combining price clearance (20D high), commitment (2× volume), candle structure (green close), and momentum regime (RSI 60–80). Works exceptionally well when gated by n-list to avoid operator-driven micro-cap spikes.',
+        raw: `( {cash} (  daily close >  100 and  daily close >  1 day ago max ( 20 ,  daily high ) and  daily volume >  (  daily sma (  daily volume , 20 ) *  2 ) and  daily close >  daily open and  daily rsi ( 14 ) >  60 and  daily rsi ( 14 ) <  80 and  daily ema (  daily close , 9 ) >  daily ema (  daily close , 21 ) ) )`
+      },
+      {
+        id: 's4-retest-pullback',
+        tab: 'setups',
+        badge: 'Best R:R',
+        badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
+        title: 's4-retest-pullback — Uptrend Dip-Buy / Mean Reversion',
+        url: 'https://chartink.com/screener/s4-retest-pullback',
+        timeframe: 'Daily',
+        floor: '> 3L Vol | > ₹100',
+        role: 'Low-Risk Continuation',
+        confidence: 'High',
+        confidenceScore: 88,
+        confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        barColor: 'bg-emerald-500',
+        rules: [
+          'Close > ₹100',
+          'Volume > 3,00,000',
+          'EMA(9) > EMA(21) > EMA(50)',
+          'Close > EMA(21)',
+          'Low < EMA(9) × 1.02',
+          'Bullish candle (Close > Open)',
+          'RSI(14) between 50 and 70'
+        ],
+        strategy: 'Low-risk continuation entry. Targets orderly uptrends that pull back close to (within 2% of) or below the 9 EMA, hold the 21 EMA, and print a green reversal candle.',
+        quality: 'Professional swing desks prefer buying strength after controlled digestion rather than chasing vertical green bars. By locking in EMA(9) > EMA(21) > EMA(50), this scan guarantees you are only shopping inside structurally healthy uptrends. Requiring Low < EMA(9) × 1.02 ensures price actually retested dynamic value (within 2% of the 9 EMA or deeper), while Close > EMA(21) and Close > Open confirm that institutional bids stepped in to defend the trend. RSI(14) between 50 and 70 guarantees the stock has cooled off enough to offer fresh upside fuel—delivering the tightest invalidation and highest risk-reward geometry in the suite.',
+        confidenceReason: 'High (88/100) — Highest structural risk-reward efficiency of all 7 daily setups. It solves chasing risk, defines a crystal-clear stop-loss anchor (pullback low / 21 EMA), and allows quality liquid mid-caps through with its 3-lakh volume floor.',
+        raw: `( {cash} (  daily close >  100 and  daily volume >  300000 and  daily ema (  daily close , 9 ) >  daily ema (  daily close , 21 ) and  daily ema (  daily close , 21 ) >  daily ema (  daily close , 50 ) and  daily close >  daily ema (  daily close , 21 ) and  daily low <  (  daily ema (  daily close , 9 ) *  1.02 ) and  daily close >  daily open and  daily rsi ( 14 ) >  50 and  daily rsi ( 14 ) <  70 ) )`
+      },
+      {
+        id: 's5-200ema-reclaim',
+        tab: 'setups',
+        badge: 'Regime Shift',
+        badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+        title: 's5-200ema-reclaim — Structural Regime Recovery',
+        url: 'https://chartink.com/screener/s5-200ema-reclaim',
+        timeframe: 'Daily',
+        floor: '> 5L Vol | > ₹100',
+        role: 'Turnaround Discovery',
+        confidence: 'Medium',
+        confidenceScore: 68,
+        confidenceClass: 'bg-amber-50 text-amber-700 border-amber-200',
+        barColor: 'bg-amber-500',
+        rules: [
+          'Close > ₹100',
+          'Volume > 5,00,000',
+          'Close crosses above EMA(200) today',
+          'Volume > 1.5× SMA(Vol, 20)',
+          'RSI(14) > 55'
+        ],
+        strategy: 'Long-term turnaround / regime shift. Captures stocks reclaiming their 200-day EMA on heavy volume.',
+        quality: 'The 200-day EMA is the universal institutional dividing line between bear-market distribution and bull-market sponsorship. A decisive reclaim backed by 1.5× normal volume and RSI > 55 indicates that long-term buyers are willing to absorb trapped overhead supply and re-rate the stock. This screener excels at catching cyclical sector rotations and beaten-down fundamentals early before retail notices. However, because it ignores the slope of the 200 EMA and nearby multi-month resistance shelves, surfaced stocks are best treated as "research & base-building candidates" rather than blind next-day market buys.',
+        confidenceReason: 'Medium (68/100) — Strong discovery logic for early positional turnarounds, but carries inherent "dead-cat bounce" risk if the stock crosses a downward-sloping 200 EMA or slams immediately into heavy prior breakdown supply. Manual chart review is essential.',
+        raw: `( {cash} (  daily close >  100 and  daily volume >  500000 and  daily close >  daily ema (  daily close , 200 ) and  1 day ago close <=  1 day ago ema (  daily close , 200 ) and  daily volume >  daily sma (  daily volume , 20 ) *  1.5 and  daily rsi ( 14 ) >  55 ) )`
+      },
+      {
+        id: 's6-compression',
+        tab: 'setups',
+        badge: 'Volatility Squeeze',
+        badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+        title: 's6-compression — Inside Bar Volatility Contraction',
+        url: 'https://chartink.com/screener/s6-compression',
+        timeframe: 'Daily',
+        floor: '> 3L Vol | > ₹100',
+        role: 'Coiled Breakout Prep',
+        confidence: 'High',
+        confidenceScore: 82,
+        confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        barColor: 'bg-emerald-500',
+        rules: [
+          'Close > ₹100',
+          'Volume > 3,00,000',
+          'EMA(9) > EMA(21)',
+          'Daily High < yesterday’s High',
+          'Daily Low > yesterday’s Low (Inside Bar)',
+          'Close > EMA(21)',
+          'RSI(14) > 55'
+        ],
+        strategy: 'Volatility contraction (coiling) within an existing uptrend. Identifies tight Inside Bar pauses ahead of a potential directional expansion.',
+        quality: 'Markets alternate cyclically between expansion and contraction. An Inside Bar (High < prior High and Low > prior Low) occurring inside a confirmed bullish structure (EMA 9 > 21, Close > 21 EMA, RSI > 55) signals temporary equilibrium where sellers cannot push price lower and buyers are resting before the next leg. This creates highly asymmetric trade planning: your trigger is objective (break above the inside bar high) and your stop is naturally compact (inside bar low), avoiding the wide risk bars common in late breakout chasing.',
+        confidenceReason: 'High (82/100) — Objective, zero-ambiguity price-action compression filter. Remember that an inside bar is a *pre-trigger* setup—pair it with m1-60m-momentum the next morning to confirm expansion direction rather than entering inside the coil.',
+        raw: `( {cash} (  daily close >  100 and  daily volume >  300000 and  daily ema (  daily close , 9 ) >  daily ema (  daily close , 21 ) and  daily high <  1 day ago high and  daily low >  1 day ago low and  daily close >  daily ema (  daily close , 21 ) and  daily rsi ( 14 ) >  55 ) )`
+      },
+      {
+        id: 'n-list',
+        tab: 'gates',
+        badge: 'Exclusion Filter',
+        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        title: 'n-list — Fundamental Knockout / Exclusion List',
+        url: 'https://chartink.com/screener/n-list',
+        timeframe: 'Fundamental',
+        floor: 'Excludes < ₹500 Cr / Loss / < 5% OPM',
+        role: 'Capital Protection Gate',
+        confidence: 'Very High',
+        confidenceScore: 95,
+        confidenceClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        barColor: 'bg-rose-500',
+        rules: [
+          'Market Cap < ₹500 Cr',
+          'OR Quarterly Net Profit (PAT) ≤ 0',
+          'OR Yearly Operating Profit Margin (OPM) < 5%'
+        ],
+        strategy: 'Negative quality screen. Removes micro-caps, loss-making companies, and razor-thin-margin businesses from your technical candidates.',
+        quality: 'Pure technical scanners cannot tell the difference between institutional accumulation in a profitable mid-cap and an operator-engineered circuit trap in a loss-making micro-cap. By using a ruthless OR-based knockout—eliminating anything under ₹500 Cr market cap, posting zero/negative quarterly PAT, or running below 5% annual operating margins—n-list strips out the highest-tail-risk names before you ever open a chart. It directly protects your portfolio from overnight fundamental gap-downs, earnings disasters, and illiquid exit traps.',
+        confidenceReason: 'Very High (95/100) — Essential institutional-grade hygiene filter. While it can occasionally drop an early high-beta turnaround story returning to profitability, that small opportunity cost is vastly outweighed by the drawdown protection it delivers across hundreds of trades.',
+        raw: `( {cash} ( ( {cash} (  market cap <  500 or  quarterly net profit/reported profit after tax <=  0 or  yearly operating profit margin percentage <  5 ) ) ) )`
+      },
+      {
+        id: 'm1-60m-momentum',
+        tab: 'gates',
+        badge: 'Hourly Gate (×2)',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        title: 'm1-60m-momentum — Intraday Hourly Reconfirmation',
+        url: 'https://chartink.com/screener/m1-60m-momentum',
+        timeframe: '1-Hour + Daily',
+        floor: '1.5× 1H Vol | 10:15 & 11:15 AM IST',
+        role: 'Execution Trigger',
+        confidence: 'High',
+        confidenceScore: 87,
+        confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        barColor: 'bg-emerald-500',
+        rules: [
+          '1H Close > 1H EMA(9) > 1H EMA(21)',
+          '1H Volume > 1.5× 1H SMA(Vol, 20)',
+          'Bullish 1H candle (Close > Open)',
+          '1H RSI(14) between 55 and 80',
+          'Daily Close > Daily EMA(21)'
+        ],
+        strategy: 'Multi-timeframe execution trigger run identically at 10:15 AM IST (first full hour closed, clearing opening-range noise) and 11:15 AM IST (confirming mid-morning follow-through).',
+        quality: 'Daily setups tell you *what* to watch; m1-60m-momentum tells you *when* real money has actually shown up. Executing at 10:15 AM IST waits for the chaotic opening auction to settle, requiring a completed green hourly candle with 1.5× normal volume and aligned 9/21 hourly EMAs inside an intact daily uptrend (Daily Close > 21 EMA). Re-running the exact same scan at 11:15 AM IST cleanly separates morning flashes from sustained institutional drives—giving you a disciplined two-step verification gate before committing intraday or swing capital.',
+        confidenceReason: 'High (87/100) — Outstanding multi-timeframe execution architecture. Note: ensure both bookmarked Chartink links remain identical or differentiate the 11:15 AM check if you later want tighter mid-morning filters (e.g., VWAP hold or narrower RSI cap).',
+        raw: `( {cash} (  [0] 1 hour close >  [0] 1 hour ema (  [0] 1 hour close , 9 ) and  [0] 1 hour ema (  [0] 1 hour close , 9 ) >  [0] 1 hour ema (  [0] 1 hour close , 21 ) and  [0] 1 hour volume >  [0] 1 hour sma (  [0] 1 hour volume , 20 ) *  1.5 and  [0] 1 hour close >  [0] 1 hour open and  [0] 1 hour rsi ( 14 ) >  55 and  [0] 1 hour rsi ( 14 ) <  80 and  daily close >  daily ema (  daily close , 21 ) ) )`
+      }
+    ];
+
+    const COMBOS = [
+      {
+        style: 'Intraday — Momentum Breakout',
+        tag: 'High Velocity',
+        tagClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        formula: '(s3-breakout-volume OR s2-ema-cross-sustain)  −  n-list  →  m1-60m-momentum (10:15 & 11:15 AM)',
+        logic: 'Build a pre-market watchlist of stocks showing fresh daily volume expansion. At 10:15 AM IST, trigger only those passing m1-60m-momentum with a clear morning-high break. Use the 11:15 AM re-scan to confirm follow-through or exit faded momentum early.'
+      },
+      {
+        style: 'Intraday — Inside Bar Expansion',
+        tag: 'Low Slippage',
+        tagClass: 'bg-violet-50 text-violet-700 border-violet-200',
+        formula: 's6-compression  −  n-list  →  m1-60m-momentum (10:15 AM)',
+        logic: 'Ideal for asymmetric intraday entries. Take the prior session’s coiled inside bars, drop weak fundamentals via n-list, and execute strictly the ones that break upward on 1.5× hourly volume right after the 10:15 AM close.'
+      },
+      {
+        style: 'Swing — High-Probability Continuation',
+        tag: 'Best R:R',
+        tagClass: 'bg-teal-50 text-teal-700 border-teal-200',
+        formula: '(s4-retest-pullback OR s1-ema-stack)  −  n-list  →  m1-60m-momentum (11:15 AM)',
+        logic: 'All-weather swing core. Isolate clean uptrends digesting near the 9–21 EMA zone, filter out micro-caps and loss-makers with n-list, and wait for the 11:15 AM hourly confirmation to avoid morning fake-outs before carrying multi-day risk.'
+      },
+      {
+        style: 'Swing — Confirmed Trend Ignition',
+        tag: 'Positional 1–4 Wks',
+        tagClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        formula: '(s2b-cross-3d-sustain OR s3-breakout-volume)  −  n-list  →  m1-60m-momentum (Optional)',
+        logic: 'Focuses on stocks that have already proven multi-session follow-through (3+ days) or cleared 20-day highs on 2× volume. Suits positional swing holding (1–4 weeks) with trailing stop-losses anchored along the 21 EMA.'
+      },
+      {
+        style: 'Swing — Turnaround / Base Discovery',
+        tag: 'Selective',
+        tagClass: 'bg-amber-50 text-amber-700 border-amber-200',
+        formula: 's5-200ema-reclaim  −  n-list  +  Manual Chart Check',
+        logic: 'Keep s5 separate from fast momentum scans. Exclude n-list strictly so you only inspect profitable, liquid turnarounds reclaiming the 200 EMA. Manually confirm that the base is tight and major overhead supply is clear before allocating.'
+      }
+    ];
+
+    function buildCard(s) {
+      const rulesHtml = s.rules.map(r =>
+        `<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200/80">${r}</span>`
+      ).join('');
+
+      return `
+        <article class="screener-card bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden" data-search="${(s.id + ' ' + s.title + ' ' + s.badge + ' ' + s.rules.join(' ') + ' ' + s.strategy + ' ' + s.quality).toLowerCase()}">
+          <div class="p-5 sm:p-6">
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide border ${s.badgeClass}">${s.badge}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">${s.timeframe}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">${s.floor}</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+                  <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5">
+                    ${s.title}
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                  </a>
+                </h2>
+              </div>
+
+              <!-- Confidence Pill -->
+              <div class="shrink-0 sm:text-right">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${s.confidenceClass}">
+                  ${s.confidence} (${s.confidenceScore}%)
+                </span>
+                <div class="w-28 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2 sm:ml-auto">
+                  <div class="h-full ${s.barColor} rounded-full" style="width:${s.confidenceScore}%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rule Chips -->
+            <div class="flex flex-wrap gap-2 mb-5">${rulesHtml}</div>
+
+            <!-- Content Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Strategic Approach</h3>
+                <p class="text-sm text-slate-700 leading-relaxed">${s.strategy}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1.5">Quality of Result (“Why That Scrip”)</h3>
+                <p class="text-sm text-slate-700 leading-relaxed">${s.quality}</p>
+              </div>
+            </div>
+
+            <!-- Confidence Justification -->
+            <div class="mt-4 p-4 rounded-xl bg-emerald-50/50 border border-emerald-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">Confidence Level Logic</h3>
+              <p class="text-sm text-slate-700 leading-relaxed">${s.confidenceReason}</p>
+            </div>
+
+            <!-- Raw Chartink Clause Toggle -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" class="toggle-raw text-xs font-semibold text-slate-600 hover:text-indigo-600 inline-flex items-center gap-1">
+                <span>Show Chartink Query Clause</span>
+                <svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <button type="button" class="copy-raw text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700" data-raw="${s.raw.replace(/"/g, '&quot;')}">
+                Copy Query
+              </button>
+            </div>
+            <div class="raw-box hidden mt-2.5 p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono-code text-xs leading-relaxed overflow-x-auto">
+              ${s.raw}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // Render cards into each tab container
+    document.getElementById('cards-overview').innerHTML = SCREENERS.map(buildCard).join('');
+    document.getElementById('cards-trend').innerHTML = SCREENERS.filter(s => s.tab === 'trend').map(buildCard).join('');
+    document.getElementById('cards-setups').innerHTML = SCREENERS.filter(s => s.tab === 'setups').map(buildCard).join('');
+    document.getElementById('cards-gates').innerHTML = SCREENERS.filter(s => s.tab === 'gates').map(buildCard).join('');
+
+    // Render Combos
+    document.getElementById('combos-grid').innerHTML = COMBOS.map(c => `
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <h3 class="text-base font-bold text-slate-900">${c.style}</h3>
+          <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${c.tagClass}">${c.tag}</span>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-900 text-indigo-200 font-mono-code text-xs leading-relaxed mb-3 overflow-x-auto">
+          ${c.formula}
+        </div>
+        <p class="text-sm text-slate-600 leading-relaxed flex-grow">${c.logic}</p>
+      </div>
+    `).join('');
+
+    // Render Confidence Matrix
+    document.getElementById('matrix-body').innerHTML = SCREENERS.map(s => `
+      <tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="px-5 py-3.5 font-semibold text-slate-900">
+          <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 font-mono-code text-xs sm:text-sm">${s.id}</a>
+        </td>
+        <td class="px-4 py-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${s.badgeClass}">${s.badge}</span></td>
+        <td class="px-4 py-3.5 text-slate-600 text-xs">${s.timeframe}</td>
+        <td class="px-4 py-3.5 text-slate-600 text-xs">${s.floor}</td>
+        <td class="px-4 py-3.5 text-slate-700 text-xs sm:text-sm">${s.role}</td>
+        <td class="px-5 py-3.5 text-right">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${s.confidenceClass}">${s.confidence} (${s.confidenceScore}%)</span>
+        </td>
+      </tr>
+    `).join('');
+
+    // Tab Switching Logic
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    const filterBar = document.getElementById('filter-bar');
+
+    function activateTab(tabId) {
+      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      tabPanels.forEach(p => p.classList.toggle('active', p.id === `panel-${tabId}`));
+      filterBar.style.display = (tabId === 'combos' || tabId === 'checklist') ? 'none' : 'flex';
+      updateVisibleCount();
+    }
+
+    tabBtns.forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
+
+    // Search Filter
+    const searchInput = document.getElementById('screener-search');
+    const visibleCountEl = document.getElementById('visible-count');
+
+    function updateVisibleCount() {
+      const activePanel = document.querySelector('.tab-panel.active');
+      if (!activePanel) return;
+      const cards = activePanel.querySelectorAll('.screener-card');
+      let count = 0;
+      cards.forEach(c => { if (c.style.display !== 'none') count++; });
+      visibleCountEl.textContent = count;
+    }
+
+    searchInput.addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('.screener-card').forEach(card => {
+        const match = !q || card.dataset.search.includes(q);
+        card.style.display = match ? '' : 'none';
+      });
+      updateVisibleCount();
+    });
+
+    // Toggle Raw Query Boxes
+    document.addEventListener('click', e => {
+      const toggleBtn = e.target.closest('.toggle-raw');
+      if (toggleBtn) {
+        const box = toggleBtn.parentElement.nextElementSibling;
+        const hidden = box.classList.toggle('hidden');
+        toggleBtn.querySelector('span').textContent = hidden ? 'Show Chartink Query Clause' : 'Hide Chartink Query Clause';
+        toggleBtn.querySelector('svg').classList.toggle('rotate-180', !hidden);
+      }
+
+      const copyBtn = e.target.closest('.copy-raw');
+      if (copyBtn) {
+        const raw = copyBtn.getAttribute('data-raw');
+        navigator.clipboard.writeText(raw).then(() => {
+          const toast = document.getElementById('toast');
+          toast.classList.remove('opacity-0');
+          setTimeout(() => toast.classList.add('opacity-0'), 1800);
+        });
+      }
+    });
+
+    // Expand / Collapse All Raw Clauses
+    let allExpanded = false;
+    document.getElementById('expand-all-btn').addEventListener('click', () => {
+      allExpanded = !allExpanded;
+      document.querySelectorAll('.tab-panel.active .raw-box').forEach(box => {
+        box.classList.toggle('hidden', !allExpanded);
+      });
+      document.querySelectorAll('.tab-panel.active .toggle-raw').forEach(btn => {
+        btn.querySelector('span').textContent = allExpanded ? 'Hide Chartink Query Clause' : 'Show Chartink Query Clause';
+        btn.querySelector('svg').classList.toggle('rotate-180', allExpanded);
+      });
+    });
+  </script>
+
+</body>
+</html>
+Displaying equity-scan.html.
