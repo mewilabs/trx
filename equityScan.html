@@ -461,6 +461,49 @@
       });
     };
 
+    const getTotalScore = (row) => {
+      const raw = getVal(
+        row,
+        "Total Score",
+        "Total score",
+        "Composite Score",
+        "composite_score",
+        "Score"
+      );
+      const n = parseNum(raw);
+      return Number.isFinite(n) ? n : NaN;
+    };
+
+    const buildPriceFromTotalScore = (row, totalScore) => ({
+      pts: [],
+      dropped: 0,
+      high21: NaN,
+      low21: NaN,
+      avg21: NaN,
+      avg9: NaN,
+      high52: NaN,
+      high52Date: null,
+      sub: row._sector || getVal(row, "Sub-Sector") || "",
+      closeVs21: NaN,
+      emaVs21: NaN,
+      dist52: NaN,
+      rangePos: NaN,
+      ret1m: NaN,
+      rs: NaN,
+      buyRatio: NaN,
+      fcfEv: NaN,
+      upCap: parseNum(getVal(row, "Percentage Upside")),
+      pledge: NaN,
+      sq: NaN,
+      sv: NaN,
+      sg: NaN,
+      si: NaN,
+      sm: NaN,
+      comp: totalScore,
+      rank: parseNum(getVal(row, "Rank")),
+      total: NaN,
+    });
+
     const getResearchLinks = (row) => [
       { short: "Scr", label: "Screener.in", url: getVal(row, "SCREENER") },
       { short: "TV*", label: "TV Chart (Custom)", url: getVal(row, "Trading View chart- custom") },
@@ -582,43 +625,11 @@
     };
 
     const PILLARS = [
-      { k: "sq", name: "Quality", w: 25, peer: "sub-sector peers",
-        why: "Separates durable, cash-generating businesses from profits propped up by accruals or leverage.",
-        subs: [
-          { n: "Earnings Quality Rank", w: 10, v: (s) => fmtNum(getVal(s, "Earnings Quality Rank"), 0), why: "Cash-backed, repeatable earnings are less likely to be revised down." },
-          { n: "Earning Power", w: 7.5, v: (s) => `${fmtNum(getVal(s, "Earning Power"))}%`, why: "Operating return on capital; shows pricing power and cost discipline." },
-          { n: "FCF / Enterprise Value", w: 7.5, v: (s, p) => pctS(p.fcfEv * 100, 2).replace("+", ""), why: "The real cash yield after capex. Negative means the business is consuming cash." },
-        ] },
-      { k: "sv", name: "Valuation", w: 20, peer: "sub-sector peers",
-        why: "Is the price attractive versus peers and versus its own forward earnings?",
-        subs: [
-          { n: "PE ÷ Sector PE", w: 8, v: (s) => `${fmtNum(getVal(s, "PE Ratio / Sector PE"))}×`, why: "Below 1 means cheaper than peers." },
-          { n: "PE ÷ Forward PE", w: 7, v: (s) => `${fmtNum(getVal(s, "PE Ratio/ Forward PE ratio"))}×`, why: "Above 1× implies earnings growth ahead." },
-          { n: "PB ÷ Sector PB", w: 5, v: (s) => `${fmtNum(getVal(s, "PB Ratio/Sector PB"))}×`, why: "Book-value cushion versus peers." },
-        ] },
-      { k: "sg", name: "Growth", w: 20, peer: "sub-sector peers",
-        why: "Top-line momentum. Forward growth is weighted higher because markets discount future cash flows.",
-        subs: [
-          { n: "1Y Forward Revenue Growth", w: 12, v: (s) => `${fmtNum(getVal(s, "1Y Forward Revenue Growth"))}%`, why: "The single biggest lever in the model." },
-          { n: "1Y Historical Revenue Growth", w: 8, v: (s) => `${fmtNum(getVal(s, "1Y Historical Revenue Growth"))}%`, why: "Delivered growth validates the forward estimate." },
-        ] },
-      { k: "si", name: "Institutional & Governance", w: 20, peer: "sub-sector peers",
-        why: "Tracks smart-money accumulation trends and promoter pledging.",
-        subs: [
-          { n: "DII Holding Change · 3M", w: 6, v: (s) => `${fmtNum(getVal(s, "DII Holding Change – 3M"))} pp`, why: "Domestic institutions accumulating gives a sticky liquidity floor." },
-          { n: "FII Holding Change · 3M", w: 6, v: (s) => `${fmtNum(getVal(s, "FII Holding Change – 3M"))} pp`, why: "Foreign flows often drive trend continuation." },
-          { n: "MF Holding Change · 6M", w: 4, v: (s) => `${fmtNum(getVal(s, "MF Holding Change – 6M"))} pp`, why: "Rising mutual-fund sponsorship reflects sustained conviction." },
-          { n: "Pledged Promoter %", w: 4, v: (s, p) => `${fmtNum(getVal(s, "Pledged Promoter Holdings"))}%${Number.isFinite(p.pledge) ? ` · penalty ${p.pledge.toFixed(2)}` : ""}`, why: "Zero pledging is clean." },
-        ] },
-      { k: "sm", name: "Momentum & Consensus", w: 15, peer: "your watchlist",
-        why: "Short-term price strength blended with Street conviction.",
-        subs: [
-          { n: "RS vs NIFTY · 1M", w: 4.5, v: (s, p) => pctS(p.rs * 100), why: "Outperforming the index signals leadership." },
-          { n: "Close vs 21-day average", w: 3, v: (s, p) => pctS(p.closeVs21 * 100), why: "Above the 21-day average confirms short-term support." },
-          { n: "Distance from 52W high", w: 2.25, v: (s, p) => pctS(p.dist52 * 100), why: "Near the high means little overhead supply." },
-          { n: "Adjusted Buy ratio", w: 3, v: (s, p) => `${(p.buyRatio * 100).toFixed(0)}%`, why: "Share of Buy ratings, shrunk toward neutral." },
-          { n: "Upside to target (capped)", w: 2.25, v: (s, p) => pctS(p.upCap), why: "Headroom to consensus target." },
-        ] },
+      { k: "sq", name: "Quality", w: 25, peer: "sub-sector peers" },
+      { k: "sv", name: "Valuation", w: 20, peer: "sub-sector peers" },
+      { k: "sg", name: "Growth", w: 20, peer: "sub-sector peers" },
+      { k: "si", name: "Institutional & Governance", w: 20, peer: "sub-sector peers" },
+      { k: "sm", name: "Momentum & Consensus", w: 15, peer: "your watchlist" },
     ];
 
     const analyse = (p, target) => {
@@ -686,7 +697,8 @@
       const out = [];
       if (Number.isFinite(p.comp)) {
         const sc = PILLARS.map((x) => ({ n: x.name, s: p[x.k] })).filter((x) => Number.isFinite(x.s)).sort((x, y) => y.s - x.s);
-        out.push(`${nm} scores ${p.comp.toFixed(1)} on the five-pillar model (${tierOf(p.comp).n.split(" · ")[1]}), ranking #${p.rank} of ${p.total}.` +
+        const rankText = Number.isFinite(p.rank) && Number.isFinite(p.total) ? `, ranking #${p.rank} of ${p.total}` : "";
+        out.push(`${nm} scores ${p.comp.toFixed(1)} (${tierOf(p.comp).n.split(" · ")[1]})${rankText}.` +
           (sc.length > 1 ? ` Strongest pillar: ${sc[0].n} (${sc[0].s.toFixed(0)}); weakest: ${sc[sc.length - 1].n} (${sc[sc.length - 1].s.toFixed(0)}).` : ""));
       }
       if (!a.has) return out;
@@ -726,7 +738,6 @@
 
       const sheetTheory = getVal(scrip, "Investment theory", "Investment Theory", "Theory", "Thesis");
 
-      // Playbook execution framing based on active signals
       const styleNote = dualHour
         ? "Dual-hour 1H confirmation (10:15 + 11:15 AM) signals sustained institutional participation—ideal for high-conviction intraday or immediate swing initiation."
         : signals.some(s => s.key === "dip_buy")
@@ -959,7 +970,7 @@
       );
     }
 
-    // ==================== PRICE DATA MODAL (FROM NSE_SCRIPS) ====================
+    // ==================== PRICE DATA MODAL (FROM NSE_SCRIPS / TOTAL SCORE) ====================
     function PriceDataModal({ scrip, price: p, onClose }) {
       const [off, setOff] = useState({});
       const [hov, setHov] = useState(null);
@@ -1090,7 +1101,9 @@
                     </div>
                     <div className="flex-1 min-w-[220px]">
                       <div className="text-sm font-extrabold text-slate-900">{tier.n}</div>
-                      <div className="text-xs font-mono text-slate-500 mt-0.5">Rank #{Number.isFinite(p.rank) ? p.rank : "—"} of {p.total}</div>
+                      <div className="text-xs font-mono text-slate-500 mt-0.5">
+                        {Number.isFinite(p.rank) && Number.isFinite(p.total) ? `Rank #${p.rank} of ${p.total}` : "Total Score from Sheet"}
+                      </div>
                       <p className="text-sm text-slate-700 mt-1">{st.text}</p>
                     </div>
                   </div>
@@ -1100,7 +1113,7 @@
                 </div>
               )}
 
-              {hasChart ? renderChart() : <p className="text-sm text-slate-500">No price history available for this scrip.</p>}
+              {hasChart ? renderChart() : <p className="text-sm text-slate-500">No price history available for this scrip in price_data; displaying score &amp; sheet metrics.</p>}
 
               {a.has && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1184,6 +1197,7 @@
               merged._sectorRS = obj._sectorRS || base._sectorRS || getVal(obj, "Sector RS");
               merged._sectorLink = obj._sectorLink || base._sectorLink || "";
               merged._signals = getActiveSignals(obj);
+              merged._totalScore = getTotalScore(merged);
               merged._ticker = t;
               return merged;
             })
@@ -1209,6 +1223,12 @@
             const cmp = a._signals.length - b._signals.length;
             return sortConfig.dir === "asc" ? cmp : -cmp;
           }
+          if (sortConfig.key === "score") {
+            const an = Number.isFinite(priceMap[a._ticker]?.comp) ? priceMap[a._ticker].comp : a._totalScore;
+            const bn = Number.isFinite(priceMap[b._ticker]?.comp) ? priceMap[b._ticker].comp : b._totalScore;
+            const cmp = (Number.isFinite(an) ? an : -Infinity) - (Number.isFinite(bn) ? bn : -Infinity);
+            return sortConfig.dir === "asc" ? cmp : -cmp;
+          }
           const av = a[sortConfig.key];
           const bv = b[sortConfig.key];
           const an = parseNum(av);
@@ -1218,7 +1238,7 @@
           else cmp = String(av ?? "").localeCompare(String(bv ?? ""));
           return sortConfig.dir === "asc" ? cmp : -cmp;
         });
-      }, [rows, sortConfig]);
+      }, [rows, priceMap, sortConfig]);
 
       const handleSort = (key) => {
         setSortConfig((prev) => prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
@@ -1269,6 +1289,7 @@
                     <th className="cursor-pointer hover:text-slate-900" onClick={() => handleSort("PE Ratio")}>P/E{sortArrow("PE Ratio")}</th>
                     <th className="cursor-pointer hover:text-slate-900" onClick={() => handleSort("PB Ratio")}>P/B{sortArrow("PB Ratio")}</th>
                     <th className="cursor-pointer hover:text-slate-900" onClick={() => handleSort("Percentage Upside")}>Upside %{sortArrow("Percentage Upside")}</th>
+                    <th className="cursor-pointer hover:text-slate-900" onClick={() => handleSort("score")}>Score{sortArrow("score")}</th>
                     <th className="cursor-pointer hover:text-slate-900" onClick={() => handleSort("signals")}>Action{sortArrow("signals")}</th>
                   </tr>
                 </thead>
@@ -1280,6 +1301,8 @@
                     const upside = parseNum(getVal(row, "Percentage Upside"));
                     const researchLinks = getResearchLinks(row);
                     const pd = priceMap[ticker];
+                    const scoreVal = pd && Number.isFinite(pd.comp) ? pd.comp : row._totalScore;
+                    const pricePayload = pd || (Number.isFinite(scoreVal) ? buildPriceFromTotalScore(row, scoreVal) : null);
                     const sigs = row._signals;
 
                     return (
@@ -1333,36 +1356,39 @@
                             ) : "—"}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            <div className="flex flex-col gap-1">
-                              {pd && (
-                                <button
-                                  onClick={() => setSelectedPrice({ row, price: pd })}
-                                  style={{ background: scoreBg(pd.comp) }}
-                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white hover:brightness-110 transition flex items-center justify-between gap-2"
-                                >
-                                  <span>SCORE</span>
-                                  {Number.isFinite(pd.comp) && <span className="font-mono px-1 rounded bg-white/25">{pd.comp.toFixed(1)}</span>}
-                                </button>
-                              )}
-                              <div className="flex gap-1">
-                                <button
-                                  onClick={() => setSelectedTheory({ row, signals: sigs, price: pd })}
-                                  className="flex-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
-                                >
-                                  Theory
-                                </button>
-                                <button
-                                  onClick={() => setSelectedScrip(row)}
-                                  className="flex-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-white transition"
-                                >
-                                  Detail
-                                </button>
-                              </div>
+                            {pricePayload ? (
+                              <button
+                                onClick={() => setSelectedPrice({ row, price: pricePayload })}
+                                style={{ background: scoreBg(scoreVal) }}
+                                title={Number.isFinite(scoreVal) ? `Total / Composite score ${scoreVal.toFixed(1)} / 100` : "Price data"}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white hover:brightness-110 transition flex items-center justify-between gap-2"
+                              >
+                                <span>SCORE</span>
+                                {Number.isFinite(scoreVal) && <span className="font-mono px-1 rounded bg-white/25">{scoreVal.toFixed(1)}</span>}
+                              </button>
+                            ) : (
+                              <span className="text-xs font-mono text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <div className="flex gap-1">
+                              <button
+                                onClick={() => setSelectedTheory({ row, signals: sigs, price: pricePayload })}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+                              >
+                                Theory
+                              </button>
+                              <button
+                                onClick={() => setSelectedScrip(row)}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-white transition"
+                              >
+                                Detail
+                              </button>
                             </div>
                           </td>
                         </tr>
                         <tr className="tags-row">
-                          <td colSpan="9">
+                          <td colSpan="10">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Signals:</span>
                               {sigs.length > 0 ? sigs.map((sig) => (
@@ -1384,7 +1410,7 @@
                     );
                   }) : (
                     <tr>
-                      <td colSpan="9" className="text-center text-slate-500 py-8 text-sm">
+                      <td colSpan="10" className="text-center text-slate-500 py-8 text-sm">
                         {syncStatus === "INIT" ? "Fetching scan candidates from Google Sheets…" : "No active scan rows found in this tab."}
                       </td>
                     </tr>
