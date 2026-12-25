@@ -35,9 +35,12 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
+    .repo-table {
+      border-collapse: collapse;
+    }
     .repo-table th, .repo-table td {
       text-align: left;
-      padding: 0.7rem 0.9rem;
+      padding: 0.9rem 1rem;
       border-bottom: 1px solid #e2e8f0;
       vertical-align: middle;
       white-space: nowrap;
@@ -48,10 +51,78 @@
       font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       user-select: none;
     }
-    .repo-table tbody tr:hover { background-color: #f8fafc; }
+    .repo-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-top: 0.4rem;
+      max-width: 245px;
+    }
+    .research-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.14rem 0.42rem;
+      border-radius: 0.375rem;
+      font-size: 0.65rem;
+      font-weight: 600;
+      line-height: 1.1;
+      background-color: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .research-chip:hover {
+      background-color: #ecfdf5;
+      color: #047857;
+      border-color: #6ee7b7;
+    }
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-width: 112px;
+    }
+    .btn-score-alt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      padding: 0.38rem 0.7rem;
+      border-radius: 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-score-alt:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-detail-alt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.38rem 0.7rem;
+      border-radius: 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn-detail-alt:hover {
+      background-color: #1e293b;
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 
@@ -59,7 +130,6 @@
   <div id="site-header" class="sticky top-0 z-50"></div>
 
   <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-    <!-- Active Scan Candidates Screener mounts here -->
     <section id="scan-results-root"></section>
   </main>
 
