@@ -561,7 +561,7 @@
     };
 
     const parsePriceTab = (values) => {
-      const hi = values.findIndex((r) => r.slice(0, 3).some((c) => String(c ?? "").trim().toLowerCase() === "21dhigh"));
+      const hi = values.findIndex((r) => r.slice(0, 3).some((c) => String(c ?? "").trim().toLowerCase() === "DayHigh"));
       if (hi < 0) return {};
       const head = values[hi], now = new Date();
       const fx = (pre) => head.findIndex((h) => String(h ?? "").trim().toLowerCase().startsWith(pre));
@@ -772,8 +772,8 @@
 
       const renderChart = () => {
         const lines = [
-          { k: "h21", label: "21d High", v: p.high21, c: "#ef4444" },
-          { k: "l21", label: "21d Low", v: p.low21, c: "#f59e0b" },
+          { k: "h21", label: "DayHigh", v: p.high21, c: "#ef4444" },
+          { k: "l21", label: "DayLow", v: p.low21, c: "#f59e0b" },
           { k: "a21", label: "21d Avg", v: p.avg21, c: "#8b5cf6", dash: "6 4" },
           { k: "a9", label: "9d Avg", v: p.avg9, c: "#0d9488", dash: "2 3" },
           { k: "h52", label: "52w High", v: p.high52, c: "#16a34a" },
