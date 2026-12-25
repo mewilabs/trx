@@ -303,7 +303,6 @@
     const SCRIPS_TAB_NAME = "NSE_Scrips";
     const PRICE_TAB_NAME = "price_data";
 
-    // Column index helper (A=0 ... N=13 ... U=20 ... CP=93 ... CQ=94 ... CR=95 ... DM=116)
     const colToIdx = (col) => col.split("").reduce((acc, ch) => acc * 26 + (ch.charCodeAt(0) - 64), 0) - 1;
     const IDX_N = colToIdx("N");
     const IDX_U = colToIdx("U");
@@ -485,8 +484,11 @@
       const nuVals = [];
       for (let i = IDX_N; i <= IDX_U; i++) {
         const h = (headers[i] || "").trim();
-        const v = parseNum(cells[i]);
-        if (Number.isFinite(v)) nuVals.push({ i, h, v });
+        const rawCell = cells[i];
+        const v = parseNum(rawCell);
+        if (rawCell !== undefined && rawCell !== "") {
+          nuVals.push({ i, h, raw: rawCell, v });
+        }
       }
 
       const ltp = pickByHeader([/\bltp\b/, /\blast\b/, /close\s*price/]) || fb.ltp || NaN;
@@ -664,13 +666,32 @@
         out.push(`${nm} scores ${p.comp.toFixed(1)} (${tierOf(p.comp).n.split(" · ")[1]}).` + (sc.length > 1 ? ` Strongest: ${sc[0].n} (${sc[0].s.toFixed(0)}); weakest: ${sc[sc.length - 1].n} (${sc[sc.length - 1].s.toFixed(0)}).` : ""));
       }
       if (Number.isFinite(a.last)) {
-        out.push(`Last close ${inr(a.last)} (${a.has ? fmtDF(a.L.d) : "sheet snapshot"})${Number.isFinite(p.high52) ? `, ${Math.abs(a.fromHigh || 0).toFixed(1)}% from 52w high (${inr(p.high52)})` : ""}.`);
+        const h52DateStr = p.high52Date ? ` on ${fmtDF(p.high52Date)}` : "";
+        out.push(`Last close ${inr(a.last)} (${a.has ? fmtDF(a.L.d) : "sheet snapshot"})${Number.isFinite(p.high52) ? `, ${Math.abs(a.fromHigh || 0).toFixed(1)}% from 52w high (${inr(p.high52)}${h52DateStr})` : ""}.`);
       }
       if (Number.isFinite(a.vs21) && Number.isFinite(p.avg21)) {
         out.push(`Price is ${Math.abs(a.vs21).toFixed(1)}% ${a.vs21 >= 0 ? "above" : "below"} 21d avg (${inr(p.avg21)}). 9d EMA vs 21d avg: ${pctS(a.ma)}.`);
       }
-      if (Number.isFinite(a.upsideRaw)) out.push(`Target ${inr(target)} implies ${pctS(a.upsideRaw)}.`);
+      if (Number.isFinite(a.upsideRaw)) out.push(`Analysts' Target ${inr(target)} implies ${pctS(a.upsideRaw)}.`);
       return out;
+    };
+
+    const getScanOutputEntries = (scrip) => {
+      const headers = scrip?._rawHeaders || [];
+      const cells = scrip?._rawCells || [];
+      const entries = [];
+      headers.forEach((h, i) => {
+        const key = cleanKey(h);
+        const val = cells[i];
+        if (!key || val === "" || val == null) return;
+        entries.push({ idx: i, key, val: String(val) });
+      });
+      if (!entries.length && scrip?._scanObj) {
+        Object.entries(scrip._scanObj).forEach(([k, v], i) => {
+          if (v !== "" && v != null) entries.push({ idx: i, key: k, val: String(v) });
+        });
+      }
+      return entries;
     };
 
     // ==================== MODALS ====================
@@ -699,12 +720,14 @@
               <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white">✕</button>
             </div>
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-              {signals.map((sig) => (
+              {signals.length > 0 ? signals.map((sig) => (
                 <div key={sig.key} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="text-xs font-bold text-slate-800">{sig.full}</div>
                   <p className="text-xs text-slate-600 mt-0.5">{sig.theory}</p>
                 </div>
-              ))}
+              )) : (
+                <p className="text-sm text-slate-500">No active signal flags on this row.</p>
+              )}
               {price && (Number.isFinite(price.low21) || Number.isFinite(price.high52)) && (
                 <p className="text-xs font-mono text-slate-600">
                   Support {inr(price.low21)} · 21d Avg {inr(price.avg21)} · High {inr(price.high21)} · 52W High {inr(price.high52)}{price.high52Date ? ` (${fmtDF(price.high52Date)})` : ""}
@@ -717,36 +740,116 @@
     }
 
     function ScripDetailModal({ scrip, onClose }) {
+      const [fieldFilter, setFieldFilter] = useState("");
       useEffect(() => {
         const onKey = (e) => { if (e.key === "Escape") onClose(); };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
       }, [onClose]);
       if (!scrip) return null;
-      const ticker = getVal(scrip, "Ticker", "Symbol");
+
+      const ticker = getVal(scrip, "Ticker", "Symbol", "NSE Symbol");
       const name = getVal(scrip, "Name", "Company Name") || ticker;
+      const sector = scrip._sector || getVal(scrip, "Sector", "Sub-Sector");
       const extLinks = getResearchLinks(scrip);
+      const signals = scrip._signals || [];
+      const p = scrip._pricePayload || {};
+
+      const allEntries = useMemo(() => {
+        const hidden = new Set(["_sector", "_sectorRS", "_sectorLink", "_signals", "_ticker", "_totalScore", "_pricePayload", "_rawHeaders", "_rawCells", "_scanObj"]);
+        return Object.entries(scrip)
+          .filter(([k, v]) => !hidden.has(k) && v !== "" && v != null)
+          .map(([k, v]) => ({ key: k, val: String(v) }))
+          .filter((item) => !fieldFilter.trim() || item.key.toLowerCase().includes(fieldFilter.toLowerCase()) || item.val.toLowerCase().includes(fieldFilter.toLowerCase()));
+      }, [scrip, fieldFilter]);
+
+      const kpis = [
+        { label: "Market Cap", value: fmtCr(getVal(scrip, "Market Cap")), sub: getCapCategory(getVal(scrip, "Market Cap")) },
+        { label: "Close Price", value: `₹${fmtNum(getVal(scrip, "Close Price"))}`, sub: "Latest scan close" },
+        { label: "P/E Ratio", value: fmtNum(getVal(scrip, "PE Ratio")), sub: "Price / Earnings" },
+        { label: "P/B Ratio", value: fmtNum(getVal(scrip, "PB Ratio")), sub: "Price / Book" },
+        { label: "Analysts' Target", value: `₹${fmtNum(getVal(scrip, "Target price", "Target Price"))}`, sub: `Upside: ${pctS(parseNum(getVal(scrip, "Percentage Upside")))}` },
+        { label: "ROE / ROCE", value: `${fmtNum(getVal(scrip, "ROE"), 1)}% / ${fmtNum(getVal(scrip, "ROCE"), 1)}%`, sub: "Return ratios" },
+        { label: "52W High", value: inr(p.high52), sub: p.high52Date ? fmtDF(p.high52Date) : "Sheet CP" },
+        { label: "Composite Score", value: Number.isFinite(scrip._totalScore) ? scrip._totalScore.toFixed(1) : "—", sub: scrip._sectorRS ? `Sector RS ${fmtNum(scrip._sectorRS, 1)}` : "Score" },
+      ];
+
       return (
         <div className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
-          <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
+          <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-slate-900 text-white px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">{ticker}</span>
-                <h2 className="text-xl font-extrabold mt-2">{name}</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">{ticker}</span>
+                  {sector && <span className="text-xs px-2.5 py-0.5 rounded bg-white/10 text-slate-200">{sector}</span>}
+                  <span className="text-xs font-mono text-slate-400">{signals.length} active signal{signals.length === 1 ? "" : "s"}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold mt-2">{name}</h2>
               </div>
-              <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white">✕</button>
+              <button onClick={onClose} className="self-start sm:self-center p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">✕</button>
             </div>
-            <div className="p-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-              <div className="bg-slate-50 border rounded-xl p-3"><div className="text-[10px] font-bold text-slate-500">Market Cap</div><div className="font-mono font-bold">{fmtCr(getVal(scrip, "Market Cap"))}</div></div>
-              <div className="bg-slate-50 border rounded-xl p-3"><div className="text-[10px] font-bold text-slate-500">Close Price</div><div className="font-mono font-bold">₹{fmtNum(getVal(scrip, "Close Price"))}</div></div>
-              <div className="bg-slate-50 border rounded-xl p-3"><div className="text-[10px] font-bold text-slate-500">P/E</div><div className="font-mono font-bold">{fmtNum(getVal(scrip, "PE Ratio"))}</div></div>
-              <div className="bg-slate-50 border rounded-xl p-3"><div className="text-[10px] font-bold text-slate-500">P/B</div><div className="font-mono font-bold">{fmtNum(getVal(scrip, "PB Ratio"))}</div></div>
-            </div>
-            {extLinks.length > 0 && (
-              <div className="px-6 pb-6 flex flex-wrap gap-2">
-                {extLinks.map((l) => <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 hover:bg-emerald-50">{l.label} ↗</a>)}
+
+            <div className="p-5 sm:p-6 space-y-6 max-h-[78vh] overflow-y-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {kpis.map((k) => (
+                  <div key={k.label} className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{k.label}</div>
+                    <div className="font-mono font-extrabold text-slate-900 mt-0.5 tabular-nums">{k.value}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">{k.sub}</div>
+                  </div>
+                ))}
               </div>
-            )}
+
+              {signals.length > 0 && (
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Active Signals</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {signals.map((sig) => (
+                      <span key={sig.key} title={sig.theory} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${sig.cls}`}>
+                        <span className="font-mono opacity-75">{sig.code}</span>
+                        <span>{sig.full}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {extLinks.length > 0 && (
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Research &amp; Charts</div>
+                  <div className="flex flex-wrap gap-2">
+                    {extLinks.map((l) => (
+                      <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 hover:bg-emerald-50 hover:text-emerald-800 transition">
+                        {l.label} ↗
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    All Scrip &amp; Scan Fields ({allEntries.length})
+                  </div>
+                  <input
+                    type="text"
+                    value={fieldFilter}
+                    onChange={(e) => setFieldFilter(e.target.value)}
+                    placeholder="Filter fields..."
+                    className="px-3 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  />
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                  {allEntries.map((item) => (
+                    <div key={item.key} className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 px-4 py-2 text-xs">
+                      <div className="font-semibold text-slate-600 break-words">{item.key}</div>
+                      <div className="sm:col-span-2 font-mono text-slate-900 break-all">{item.val}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       );
@@ -755,6 +858,7 @@
     function PriceDataModal({ scrip, price: p, onClose }) {
       const [off, setOff] = useState({});
       const [hov, setHov] = useState(null);
+      const [showAllFields, setShowAllFields] = useState(true);
       useEffect(() => {
         const k = (e) => { if (e.key === "Escape") onClose(); };
         window.addEventListener("keydown", k);
@@ -762,9 +866,10 @@
       }, [onClose]);
 
       const name = getVal(scrip, "Name", "Company Name"), ticker = getVal(scrip, "Ticker", "Symbol");
-      const target = parseNum(getVal(scrip, "Target price"));
+      const target = parseNum(getVal(scrip, "Target price", "Target Price"));
       const a = useMemo(() => analyse(p, target), [p, target]);
       const notes = useMemo(() => story(a, p, name, target), [a, p, name, target]);
+      const scanFields = useMemo(() => getScanOutputEntries(scrip), [scrip]);
       const comp = p.comp, hasComp = Number.isFinite(comp), tier = hasComp ? tierOf(comp) : null;
       const st = useMemo(() => stance(comp, a.score, a.verdict), [comp, a]);
       const hasChart = Array.isArray(p.pts) && p.pts.length >= 2;
@@ -777,7 +882,7 @@
           { k: "a21", label: "21d Avg", v: p.avg21, c: "#8b5cf6", dash: "6 4" },
           { k: "a9", label: "9d Avg", v: p.avg9, c: "#0d9488", dash: "2 3" },
           { k: "h52", label: "52w High", v: p.high52, c: "#16a34a" },
-          { k: "tgt", label: "Target", v: target, c: "#f97316" },
+          { k: "tgt", label: "Analysts' Target", v: target, c: "#f97316" },
         ].filter((l) => Number.isFinite(l.v));
         const W = 920, H = 340, ml = 62, mr = 18, mt = 14, mb = 30, iw = W - ml - mr, ih = H - mt - mb;
         const pts = p.pts, n = pts.length;
@@ -802,7 +907,7 @@
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 px-2 py-1 rounded-full border border-slate-200 bg-white">
-                <span className="w-3 h-0.5 rounded bg-blue-500 inline-block"></span>Close (CR:DM)
+                <span className="w-3 h-1 rounded inline-block" style={{ background: "#00ffff" }}></span>Close (CR:DM)
               </span>
               {lines.map((l) => (
                 <button key={l.k} onClick={() => setOff((o) => ({ ...o, [l.k]: !o[l.k] }))}
@@ -811,31 +916,31 @@
                 </button>
               ))}
             </div>
-            <div className="border border-slate-200 rounded-xl p-2 bg-white">
-              <div className="flex items-baseline justify-between px-2 pb-1 font-mono text-xs">
-                <span className="text-slate-500">{fmtDF(pts[hp].d)}</span>
-                <span className="font-bold text-slate-900">
+            <div className="border border-slate-200 rounded-xl p-2 bg-slate-950">
+              <div className="flex items-baseline justify-between px-2 pb-1 font-mono text-xs text-slate-200">
+                <span className="text-slate-400">{fmtDF(pts[hp].d)}</span>
+                <span className="font-bold text-cyan-300">
                   {inr(pts[hp].v)}
-                  {hPrev !== null && <span className={`ml-2 ${pts[hp].v >= hPrev ? "text-emerald-600" : "text-rose-600"}`}>{pctS((pts[hp].v / hPrev - 1) * 100, 2)}</span>}
+                  {hPrev !== null && <span className={`ml-2 ${pts[hp].v >= hPrev ? "text-emerald-400" : "text-rose-400"}`}>{pctS((pts[hp].v / hPrev - 1) * 100, 2)}</span>}
                 </span>
               </div>
               <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto select-none" onMouseMove={onMove} onMouseLeave={() => setHov(null)}>
                 {ticks.map((t, i) => (
                   <g key={i}>
-                    <line x1={ml} x2={W - mr} y1={Y(t)} y2={Y(t)} stroke="#e2e8f0" />
-                    <text x={ml - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#64748b" fontFamily="JetBrains Mono, monospace">{fmtNum(t, 0)}</text>
+                    <line x1={ml} x2={W - mr} y1={Y(t)} y2={Y(t)} stroke="#1e293b" />
+                    <text x={ml - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#94a3b8" fontFamily="JetBrains Mono, monospace">{fmtNum(t, 0)}</text>
                   </g>
                 ))}
-                {xi.map((i) => <text key={i} x={X(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#64748b">{fmtD(pts[i].d)}</text>)}
+                {xi.map((i) => <text key={i} x={X(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#94a3b8">{fmtD(pts[i].d)}</text>)}
                 {vis.map((l) => (
                   <g key={l.k}>
                     <line x1={ml} x2={W - mr} y1={Y(l.v)} y2={Y(l.v)} stroke={l.c} strokeWidth="2" strokeDasharray={l.dash || ""} />
                     <text x={W - mr - 4} y={Y(l.v) - 5} textAnchor="end" fontSize="10.5" fontWeight="600" fill={l.c}>{l.label} {fmtNum(l.v, 0)}</text>
                   </g>
                 ))}
-                <path d={path} fill="none" stroke="#3b82f6" strokeWidth="2.2" strokeLinejoin="round" />
-                {pts.map((x, i) => <circle key={i} cx={X(i)} cy={Y(x.v)} r={i === hp ? 5 : 2.8} fill="#3b82f6" stroke={i === hp ? "#fff" : "none"} strokeWidth="2" />)}
-                <line x1={X(hp)} x2={X(hp)} y1={mt} y2={H - mb} stroke="#94a3b8" strokeDasharray="3 3" />
+                <path d={path} fill="none" stroke="#00ffff" strokeWidth="3" strokeLinejoin="round" />
+                {pts.map((x, i) => <circle key={i} cx={X(i)} cy={Y(x.v)} r={i === hp ? 5.5 : 2.8} fill="#00ffff" stroke={i === hp ? "#0f172a" : "none"} strokeWidth="2" />)}
+                <line x1={X(hp)} x2={X(hp)} y1={mt} y2={H - mb} stroke="#64748b" strokeDasharray="3 3" />
               </svg>
             </div>
           </div>
@@ -908,15 +1013,38 @@
                     {p.nuSummary.map((item) => (
                       <span key={item.i} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-700">
                         <span className="text-slate-400 mr-1">{item.h || `Col ${item.i + 1}`}:</span>
-                        <strong>{fmtNum(item.v)}</strong>
+                        <strong>{Number.isFinite(item.v) ? fmtNum(item.v) : item.raw}</strong>
                       </span>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="space-y-2 text-sm text-slate-700 leading-relaxed">
+              <div className="space-y-2 text-sm text-slate-700 leading-relaxed bg-slate-50 border border-slate-200 rounded-xl p-4">
                 {notes.map((t, i) => <p key={i}>{t}</p>)}
+              </div>
+
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowAllFields((v) => !v)}
+                  className="w-full bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between text-left"
+                >
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    All chartink_scan_Output Fields ({scanFields.length})
+                  </span>
+                  <span className="text-xs font-semibold text-indigo-600">{showAllFields ? "Hide" : "Show"}</span>
+                </button>
+                {showAllFields && (
+                  <div className="max-h-72 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0">
+                    {scanFields.map((f) => (
+                      <div key={`${f.idx}-${f.key}`} className="px-3.5 py-2 border-b border-slate-100 sm:border-r text-xs">
+                        <div className="text-[10px] font-semibold text-slate-500 truncate" title={f.key}>{f.key}</div>
+                        <div className="font-mono text-slate-900 break-all mt-0.5">{f.val}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -984,6 +1112,9 @@
               const t = String(getVal(obj, "Ticker", "Symbol", "NSE Symbol")).trim().toUpperCase();
               const base = scripLookup[t] || {};
               const merged = { ...base, ...obj };
+              merged._scanObj = obj;
+              merged._rawHeaders = headers;
+              merged._rawCells = r;
               merged._sector = obj._sector || base._sector || getVal(obj, "Sector", "Sub-Sector");
               merged._sectorRS = obj._sectorRS || base._sectorRS || getVal(obj, "Sector RS");
               merged._sectorLink = obj._sectorLink || base._sectorLink || "";
