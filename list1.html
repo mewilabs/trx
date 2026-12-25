@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Active Scan Candidates — TRX Market Intelligence</title>
+  <title>Active Scan Candidates — TRX Market Intelligence Repo</title>
 
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="assets/js/tailwind-config.js"></script>
 
+  <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -27,17 +29,13 @@
       color: #0f172a;
       -webkit-font-smoothing: antialiased;
     }
-    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-
     ::-webkit-scrollbar { height: 6px; width: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    .repo-table {
-      border-collapse: collapse;
-    }
+    .repo-table { border-collapse: collapse; }
     .repo-table th, .repo-table td {
       text-align: left;
       padding: 0.72rem 0.85rem;
@@ -57,7 +55,7 @@
     .repo-table tbody tr.data-row td {
       border-bottom: none;
       padding-top: 0.9rem;
-      padding-bottom: 0.45rem;
+      padding-bottom: 0.4rem;
     }
     .repo-table tbody tr.tags-row td {
       border-bottom: 1px solid #e2e8f0;
@@ -69,44 +67,976 @@
     .repo-table tbody tr.data-row:hover + tr.tags-row {
       background-color: #f8fafc;
     }
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.28rem;
-      margin-top: 0.35rem;
-      max-width: 260px;
-    }
-    .research-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.12rem 0.42rem;
-      border-radius: 0.375rem;
-      font-size: 0.64rem;
-      font-weight: 600;
-      line-height: 1.15;
-      background-color: #f1f5f9;
-      color: #475569;
-      border: 1px solid #e2e8f0;
-    }
-    .research-chip:hover {
-      background-color: #ecfdf5;
-      color: #047857;
-      border-color: #6ee7b7;
-    }
   </style>
 </head>
-
 <body class="min-h-screen flex flex-col">
+
+  <!-- SHARED HEADER -->
   <div id="site-header" class="sticky top-0 z-50"></div>
 
-  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-    <section id="scan-results-root"></section>
-  </main>
+  <!-- MAIN APP -->
+  <div id="root" class="flex-grow flex flex-col"></div>
 
+  <!-- SHARED FOOTER -->
   <div id="site-footer"></div>
 
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ==================== CONFIGURATION ====================
+    const GOOGLE_SHEETS_API_KEY = "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k";
+    const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
+    const SHEET_TAB_NAME = "scan_Outputs";
+    const SHEET_GID = "495659047";
+
+    // ==================== SIGNAL BADGE DEFINITIONS ====================
+    const STRATEGY_META = [
+      { key: "s1", label: "s1 Trend Stack", cls: "bg-indigo-50 text-indigo-700 border-indigo-200", patterns: ["s1", "trend stack", "trend_stack"] },
+      { key: "s2", label: "s2 Fresh X-Over", cls: "bg-sky-50 text-sky-700 border-sky-200", patterns: ["s2 fresh", "fresh x-over", "fresh_xover", "s2"] },
+      { key: "s2b", label: "s2b 3D Sustain", cls: "bg-violet-50 text-violet-700 border-violet-200", patterns: ["s2b", "3d sustain", "3d_sustain"] },
+      { key: "s3", label: "s3 20D Breakout", cls: "bg-emerald-50 text-emerald-700 border-emerald-200", patterns: ["s3", "20d breakout", "20d_breakout"] },
+      { key: "s4", label: "s4 Dip-Buy", cls: "bg-teal-50 text-teal-700 border-teal-200", patterns: ["s4", "dip-buy", "dip buy", "dip_buy"] },
+      { key: "s5", label: "s5 200EMA Reclaim", cls: "bg-amber-50 text-amber-700 border-amber-200", patterns: ["s5", "200ema reclaim", "200ema", "200 ema"] },
+    ];
+
+    const FALLBACK_SIGNAL_CLS = "bg-slate-100 text-slate-700 border-slate-300";
+
+    // ==================== SAMPLE FALLBACK DATA ====================
+    const SAMPLE_DATA = [
+      {
+        "Date Screened": "25-Dec-2026",
+        "Name": "Indoco Remedies Ltd",
+        "Ticker": "INDOCO",
+        "Sector": "Pharmaceuticals",
+        "Sub-Sector": "Pharmaceuticals",
+        "Market Cap": "2,120",
+        "Close Price": "231.60",
+        "PE Ratio": "-22.97",
+        "PB Ratio": "2.27",
+        "Percentage Upside": "6.6",
+        "composite_score": "65.0",
+        "signals": "s1 Trend Stack, s2 Fresh X-Over, s2b 3D Sustain, s4 Dip-Buy, s5 200EMA Reclaim",
+        "SCREENER": "https://www.screener.in/company/INDOCO#quarters",
+        "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:INDOCO",
+        "Trading View chart": "https://in.tradingview.com/chart/?symbol=NSE:INDOCO",
+        "Trading View technicals": "https://in.tradingview.com/symbols/NSE:INDOCO/technicals/",
+        "Forecast(TV)": "https://in.tradingview.com/symbols/NSE:INDOCO/forecast/",
+        "Ideas": "https://in.tradingview.com/symbols/NSE:INDOCO/ideas/",
+        "Finology": "https://ticker.finology.in/company/INDOCO",
+        "GoogleFin-page": "https://www.google.com/finance/quote/INDOCO:NSE",
+        "News": "https://news.google.com/search?q=Indoco+Remedies+share+price",
+        "youtube": "https://www.youtube.com/results?search_query=Indoco+Remedies+share+price"
+      },
+      {
+        "Date Screened": "25-Dec-2026",
+        "Name": "Bharat Bijlee Ltd",
+        "Ticker": "BBL",
+        "Sector": "Heavy Electrical Equipments",
+        "Sub-Sector": "Heavy Electrical Equipments",
+        "Market Cap": "2,765",
+        "Close Price": "2,435.10",
+        "PE Ratio": "23.03",
+        "PB Ratio": "1.36",
+        "Percentage Upside": "",
+        "composite_score": "58.0",
+        "signals": "s1 Trend Stack, s2 Fresh X-Over, s2b 3D Sustain, s3 20D Breakout",
+        "SCREENER": "https://www.screener.in/company/BBL#quarters",
+        "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:BBL",
+        "Trading View chart": "https://in.tradingview.com/chart/?symbol=NSE:BBL",
+        "Trading View technicals": "https://in.tradingview.com/symbols/NSE:BBL/technicals/",
+        "Forecast(TV)": "https://in.tradingview.com/symbols/NSE:BBL/forecast/",
+        "Ideas": "https://in.tradingview.com/symbols/NSE:BBL/ideas/",
+        "Finology": "https://ticker.finology.in/company/BBL",
+        "GoogleFin-page": "https://www.google.com/finance/quote/BBL:NSE",
+        "News": "https://news.google.com/search?q=Bharat+Bijlee+share+price",
+        "youtube": "https://www.youtube.com/results?search_query=Bharat+Bijlee+share+price"
+      },
+      {
+        "Date Screened": "25-Dec-2026",
+        "Name": "Jubilant Ingrevia Limited",
+        "Ticker": "JUBLINGREA",
+        "Sector": "Specialty Chemicals",
+        "Sub-Sector": "Specialty Chemicals",
+        "Market Cap": "9,040",
+        "Close Price": "576.70",
+        "PE Ratio": "31.42",
+        "PB Ratio": "2.89",
+        "Percentage Upside": "54.4",
+        "composite_score": "54.0",
+        "signals": "s2 Fresh X-Over, s2b 3D Sustain, s3 20D Breakout, s5 200EMA Reclaim",
+        "SCREENER": "https://www.screener.in/company/JUBLINGREA#quarters",
+        "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:JUBLINGREA",
+        "Trading View chart": "https://in.tradingview.com/chart/?symbol=NSE:JUBLINGREA",
+        "Trading View technicals": "https://in.tradingview.com/symbols/NSE:JUBLINGREA/technicals/",
+        "Forecast(TV)": "https://in.tradingview.com/symbols/NSE:JUBLINGREA/forecast/",
+        "Ideas": "https://in.tradingview.com/symbols/NSE:JUBLINGREA/ideas/",
+        "Finology": "https://ticker.finology.in/company/JUBLINGREA",
+        "GoogleFin-page": "https://www.google.com/finance/quote/JUBLINGREA:NSE",
+        "News": "https://news.google.com/search?q=Jubilant+Ingrevia+share+price",
+        "youtube": "https://www.youtube.com/results?search_query=Jubilant+Ingrevia+share+price"
+      }
+    ];
+
+    // ==================== HELPERS ====================
+    const parseNum = (v) => {
+      if (v === "" || v == null) return NaN;
+      if (typeof v === "number") return v;
+      const cleaned = String(v).replace(/[₹,%]/g, "").replace(/,/g, "").trim();
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n : NaN;
+    };
+
+    const fmtNum = (v, decimals = 2) => {
+      const n = parseNum(v);
+      if (Number.isNaN(n)) return "—";
+      return n.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    };
+
+    const fmtCr = (v) => {
+      const n = parseNum(v);
+      if (Number.isNaN(n)) return "—";
+      if (Math.abs(n) >= 100000) return `₹${(n / 100000).toFixed(2)}L Cr`;
+      return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })} Cr`;
+    };
+
+    const getCapCategory = (mcapVal) => {
+      const n = parseNum(mcapVal);
+      if (Number.isNaN(n)) return "Unknown";
+      if (n >= 50000) return "Large Cap";
+      if (n >= 15000) return "Mid Cap";
+      if (n >= 5000) return "Small Cap";
+      return "Micro Cap";
+    };
+
+    const cleanKey = (k) => String(k ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+
+    const getVal = (row, ...candidates) => {
+      for (const c of candidates) {
+        if (row[c] !== undefined && row[c] !== "") return row[c];
+        const lc = c.toLowerCase();
+        for (const k of Object.keys(row)) {
+          if (k.toLowerCase() === lc && row[k] !== undefined && row[k] !== "") return row[k];
+        }
+      }
+      return "";
+    };
+
+    const getScoreVal = (row) => {
+      const exact = getVal(
+        row,
+        "composite_score",
+        "Composite Score",
+        "Composite",
+        "Score",
+        "score",
+        "Comp Score",
+        "Overall Score",
+        "Total Score",
+        "SCORE"
+      );
+      if (exact !== "") return exact;
+      // Fallback: first column whose name includes "composite" or ends with "score"
+      for (const k of Object.keys(row)) {
+        if (k.startsWith("_")) continue;
+        const kl = k.toLowerCase();
+        if (kl.includes("composite") || kl.endsWith("score")) {
+          if (row[k] !== "" && row[k] != null) return row[k];
+        }
+      }
+      return "";
+    };
+
+    const getPillarVal = (row, ...candidates) => {
+      const exact = getVal(row, ...candidates);
+      if (exact !== "") return parseNum(exact);
+      for (const c of candidates) {
+        const cl = c.toLowerCase().replace(/[^a-z0-9]/g, "");
+        for (const k of Object.keys(row)) {
+          if (k.startsWith("_")) continue;
+          const kl = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (kl === cl || kl.startsWith(cl)) {
+            const n = parseNum(row[k]);
+            if (Number.isFinite(n)) return n;
+          }
+        }
+      }
+      return NaN;
+    };
+
+    const normalizeTicker = (t) => String(t ?? "").replace(/^NSE:/i, "").trim().toUpperCase();
+
+    const getResearchLinks = (row) => [
+      { short: "Scr", label: "Screener.in", url: getVal(row, "SCREENER") },
+      { short: "TV*", label: "TV Chart (Custom)", url: getVal(row, "Trading View chart- custom") },
+      { short: "TV", label: "TV Chart", url: getVal(row, "Trading View chart") },
+      { short: "Tech", label: "TV Technicals", url: getVal(row, "Trading View technicals") },
+      { short: "Fcst", label: "TV Forecast", url: getVal(row, "Forecast(TV)") },
+      { short: "Ideas", label: "TV Ideas", url: getVal(row, "Ideas") },
+      { short: "Fin", label: "Finology", url: getVal(row, "Finology") },
+      { short: "GFin", label: "Google Finance", url: getVal(row, "GoogleFin-page") },
+      { short: "News", label: "News", url: getVal(row, "News") },
+      { short: "YT", label: "YouTube", url: getVal(row, "youtube") },
+    ].filter((l) => l.url && String(l.url).startsWith("http"));
+
+    const scoreHue = (s) => {
+      const k = [[0, 0], [45, 30], [60, 70], [75, 110], [100, 130]];
+      const x = Math.max(0, Math.min(100, s));
+      for (let i = 1; i < k.length; i++)
+        if (x <= k[i][0]) return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (x - k[i - 1][0])) / (k[i][0] - k[i - 1][0]);
+      return 130;
+    };
+    const scoreBg = (s) => Number.isFinite(s) ? `hsl(${scoreHue(s).toFixed(0)}, 66%, 34%)` : "#64748b";
+
+    const TIERS = [
+      { min: 75, t: 1, n: "Tier 1 · High Conviction" },
+      { min: 60, t: 2, n: "Tier 2 · Constructive / Watchlist" },
+      { min: 45, t: 3, n: "Tier 3 · Neutral / Mixed" },
+      { min: -Infinity, t: 4, n: "Tier 4 · Weak / Avoid" },
+    ];
+    const tierOf = (s) => TIERS.find((x) => s >= x.min);
+
+    const isTruthyFlag = (v) => {
+      const s = String(v ?? "").trim().toLowerCase();
+      return s === "1" || s === "true" || s === "yes" || s === "y" || s === "✓" || s === "pass" || s === "active";
+    };
+
+    const matchStrategyMeta = (token) => {
+      const low = String(token ?? "").trim().toLowerCase();
+      for (const m of STRATEGY_META) {
+        if (m.patterns.some((p) => low === p || low.startsWith(p + " ") || low.includes(p))) {
+          return m;
+        }
+      }
+      return { key: low, label: String(token).trim(), cls: FALLBACK_SIGNAL_CLS };
+    };
+
+    const extractSignals = (row) => {
+      const found = [];
+      const seen = new Set();
+      const addSig = (rawLabel) => {
+        const clean = String(rawLabel ?? "").trim();
+        if (!clean) return;
+        const meta = matchStrategyMeta(clean);
+        const dedupeKey = meta.label.toLowerCase();
+        if (!seen.has(dedupeKey)) {
+          seen.add(dedupeKey);
+          found.push(meta);
+        }
+      };
+
+      // 1. Combined signals / strategy column(s)
+      const combined = getVal(row, "signals", "Signals", "Active Signals", "Strategy", "Strategies", "strategy_codes", "Signal Codes");
+      if (combined) {
+        String(combined).split(/[,;|]+/).map((x) => x.trim()).filter(Boolean).forEach(addSig);
+      }
+
+      // 2. Individual flag columns (e.g. s1, s2, s2b, s3, s4, s5, or columns starting with s1..s9)
+      Object.keys(row).forEach((k) => {
+        const kl = k.trim().toLowerCase();
+        if (/^s\d+[a-z]?(\b|_|-|\s)/.test(kl) && isTruthyFlag(row[k])) {
+          addSig(k);
+        }
+      });
+
+      return found;
+    };
+
+    const extractStrategyExtras = (row) => {
+      const extras = [];
+      const kw = /^(s\d+[a-z]?\b|signal|strategy|scan|trigger|setup|entry|stop|sl\b|target|risk|rr\b|atr|ema|sma|rsi|adx|macd|breakout|sustain|reclaim|x-?over)/i;
+      const skip = new Set(["target price", "percentage upside", "trading view technicals"]);
+      Object.keys(row).forEach((k) => {
+        if (k.startsWith("_")) return;
+        const kl = k.trim().toLowerCase();
+        if (skip.has(kl)) return;
+        if (kw.test(kl) && row[k] !== "" && row[k] != null) {
+          extras.push({ label: k, value: String(row[k]).trim() });
+        }
+      });
+      return extras;
+    };
+
+    // ==================== SECTOR RS BADGE ====================
+    function SectorRS({ value, url }) {
+      const n = parseNum(value);
+      if (Number.isNaN(n) || n === 0) return null;
+      const tone = n >= 70 ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+        : n >= 40 ? "bg-amber-100 text-amber-800 border-amber-300"
+        : "bg-rose-100 text-rose-800 border-rose-300";
+      const cls = `inline-block mt-1 px-2 py-0.5 rounded-full border font-mono font-semibold text-[10px] ${tone}`;
+      return url && String(url).startsWith("http")
+        ? <a href={url} target="_blank" rel="noopener noreferrer" title="Open sector on Finology" className={`${cls} hover:underline`}>Sector RS {n.toFixed(1)} ↗</a>
+        : <span className={cls}>Sector RS {n.toFixed(1)}</span>;
+    }
+
+    // ==================== DETAIL MODAL COMPONENT ====================
+    function ScripDetailModal({ scrip, onClose }) {
+      useEffect(() => {
+        const onKey = (e) => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [onClose]);
+
+      if (!scrip) return null;
+
+      const ticker = getVal(scrip, "Ticker");
+      const name = getVal(scrip, "Name");
+      const subSector = getVal(scrip, "Sub-Sector", "Sector");
+      const mcap = parseNum(getVal(scrip, "Market Cap"));
+      const capCat = getCapCategory(mcap);
+      const upside = parseNum(getVal(scrip, "Percentage Upside"));
+      const buyAnalysts = parseNum(getVal(scrip, "No. of analysts with buy reco"));
+      const totalAnalysts = parseNum(getVal(scrip, "Total no. of analysts"));
+      const buyPct = !Number.isNaN(buyAnalysts) && !Number.isNaN(totalAnalysts) && totalAnalysts > 0
+        ? Math.round((buyAnalysts / totalAnalysts) * 100) : null;
+      const signals = extractSignals(scrip);
+      const strategyExtras = extractStrategyExtras(scrip);
+
+      const MetricCard = ({ label, value, sub, tone }) => (
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</div>
+          <div className={`text-sm sm:text-base font-extrabold font-mono mt-0.5 tabular-nums ${tone === 'pos' ? 'text-emerald-700' : tone === 'neg' ? 'text-rose-700' : 'text-navy-900'}`}>{value}</div>
+          {sub && <div className="text-[11px] text-slate-500 mt-0.5">{sub}</div>}
+        </div>
+      );
+
+      const extLinks = getResearchLinks(scrip);
+
+      return (
+        <div className="fixed inset-0 z-[100] bg-navy-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
+          <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-navy-900 text-white px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">{ticker}</span>
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-white/10 text-slate-200">{capCat}</span>
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{signals.length} signal{signals.length === 1 ? "" : "s"}</span>
+                  <span className="text-[11px] text-slate-400 font-mono">Screened: {getVal(scrip, "Date Screened") || "—"}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">{name}</h2>
+                <p className="text-xs sm:text-sm text-slate-300 mt-0.5">{subSector}</p>
+              </div>
+              <div className="flex items-center gap-4 self-start sm:self-center">
+                <div className="text-left sm:text-right">
+                  <div className="text-xs text-slate-400">Close Price</div>
+                  <div className="text-2xl font-extrabold font-mono tabular-nums">₹{fmtNum(getVal(scrip, "Close Price"))}</div>
+                  <div className={`text-xs font-mono font-semibold ${upside >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    Target: {getVal(scrip, "Target price") || "—"} ({!Number.isNaN(upside) ? `${upside >= 0 ? '+' : ''}${upside.toFixed(1)}%` : "—"})
+                  </div>
+                </div>
+                <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-7 space-y-6 max-h-[75vh] overflow-y-auto">
+              {/* Strategy & Active Signals Section */}
+              {(signals.length > 0 || strategyExtras.length > 0) && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">0. Strategy Signals &amp; Scan Attributes</h3>
+                  {signals.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {signals.map((sig) => (
+                        <span key={sig.label} className={`px-3 py-1 rounded-full border text-xs font-semibold ${sig.cls}`}>
+                          {sig.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {strategyExtras.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                      {strategyExtras.slice(0, 15).map((item) => (
+                        <MetricCard key={item.label} label={item.label} value={item.value} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Valuation &amp; Sector-Relative Ratios</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                  <MetricCard label="Market Cap" value={fmtCr(mcap)} />
+                  <MetricCard label="Enterprise Value" value={fmtCr(getVal(scrip, "Enterprise Value"))} />
+                  <MetricCard label="P/E Ratio" value={fmtNum(getVal(scrip, "PE Ratio"))} sub={`Sector: ${fmtNum(getVal(scrip, "Sector PE"))}`} />
+                  <MetricCard label="TTM / Fwd P/E" value={`${fmtNum(getVal(scrip, "TTM PE Ratio"))} / ${fmtNum(getVal(scrip, "Forward PE Ratio"))}`} />
+                  <MetricCard label="P/B Ratio" value={fmtNum(getVal(scrip, "PB Ratio"))} sub={`Sector: ${fmtNum(getVal(scrip, "Sector PB"))}`} />
+                  <MetricCard label="Dividend Yield" value={`${fmtNum(getVal(scrip, "Dividend Yield"))}%`} sub={`Sector: ${fmtNum(getVal(scrip, "Sector Dividend Yield"))}%`} />
+                  <MetricCard label="PE / TTM PE" value={fmtNum(getVal(scrip, "PE Ratio/ TTM PE Ratio"))} />
+                  <MetricCard label="PE / Sector PE" value={fmtNum(getVal(scrip, "PE Ratio / Sector PE"))} tone={parseNum(getVal(scrip, "PE Ratio / Sector PE")) <= 1 ? 'pos' : ''} />
+                  <MetricCard label="PE / Fwd PE" value={fmtNum(getVal(scrip, "PE Ratio/ Forward PE ratio"))} />
+                  <MetricCard label="PB / Sector PB" value={fmtNum(getVal(scrip, "PB Ratio/Sector PB"))} />
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">2. Financials, Growth &amp; Cash Flow (₹ Cr)</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                  <MetricCard label="Total Revenue (FY)" value={fmtNum(getVal(scrip, "Total Revenue"), 0)} sub={`Qtr: ${fmtNum(getVal(scrip, "Total revenue (Q)"), 0)}`} />
+                  <MetricCard label="Net Income (FY)" value={fmtNum(getVal(scrip, "Net Income"), 0)} sub={`Qtr: ${fmtNum(getVal(scrip, "Net Income (Q)"), 0)}`} />
+                  <MetricCard label="EPS (₹)" value={`₹${fmtNum(getVal(scrip, "Earnings Per Share"))}`} sub={`Earning Power: ${fmtNum(getVal(scrip, "Earning Power"))}%`} />
+                  <MetricCard label="1Y Hist Rev Gr." value={`${fmtNum(getVal(scrip, "1Y Historical Revenue Growth"))}%`} tone={parseNum(getVal(scrip, "1Y Historical Revenue Growth")) >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="1Y Fwd Rev Gr." value={`${fmtNum(getVal(scrip, "1Y Forward Revenue Growth"))}%`} tone={parseNum(getVal(scrip, "1Y Forward Revenue Growth")) >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="Free Cash Flow" value={fmtNum(getVal(scrip, "Free Cash Flow"), 0)} tone={parseNum(getVal(scrip, "Free Cash Flow")) >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="Total Debt" value={fmtNum(getVal(scrip, "Total Debt"), 0)} sub={`D/E: ${fmtNum(getVal(scrip, "Debt to Equity"))}`} />
+                  <MetricCard label="Total Equity" value={fmtNum(getVal(scrip, "Total Equity"), 0)} sub={`Reserves: ${fmtNum(getVal(scrip, "Reserves & Surplus"), 0)}`} />
+                  <MetricCard label="CapEx" value={fmtNum(getVal(scrip, "Capital Expenditure"), 0)} />
+                  <MetricCard label="Cash Div Paid" value={fmtNum(getVal(scrip, "Total Cash Dividend Paid"), 0)} />
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">3. Shareholding &amp; Smart Money</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                  <MetricCard label="Promoter Holding" value={`${fmtNum(getVal(scrip, "Promoter Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "Promoter Holding Change – 3M"))}%`} />
+                  <MetricCard label="Pledged Promoter" value={`${fmtNum(getVal(scrip, "Pledged Promoter Holdings"))}%`} tone={parseNum(getVal(scrip, "Pledged Promoter Holdings")) > 0 ? 'neg' : 'pos'} />
+                  <MetricCard label="DII Holding" value={`${fmtNum(getVal(scrip, "Domestic Institutional Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "DII Holding Change – 3M"))}%`} />
+                  <MetricCard label="FII Holding" value={`${fmtNum(getVal(scrip, "Foreign Institutional Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "FII Holding Change – 3M"))}%`} />
+                  <MetricCard label="Mutual Fund" value={`${fmtNum(getVal(scrip, "Mutual Fund Holding"))}%`} sub={`6M Chg: ${fmtNum(getVal(scrip, "MF Holding Change – 6M"))}%`} />
+                  <MetricCard label="Total Inst. (37)" value={`${fmtNum(getVal(scrip, "37_Total Institutional holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "38_Change in Institutional holding 3 M"))}%`} />
+                  <MetricCard label="Retail Holding" value={`${fmtNum(getVal(scrip, "Retail Investor Holding"))}%`} />
+                  <MetricCard label="Delivery Volume" value={fmtNum(getVal(scrip, "Delivery Volume"), 0)} />
+                  <MetricCard label="Insider Trades 1M" value={getVal(scrip, "Insider Trades - 1M Cumulative") || "—"} />
+                  <MetricCard label="Bulk Deals 1M" value={getVal(scrip, "Bulk Deals - 1M Cumulative") || "—"} />
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">4. Analyst Consensus &amp; Quality</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <MetricCard label="Analyst Coverage" value={`${getVal(scrip, "No. of analysts with buy reco") || "—"} / ${getVal(scrip, "Total no. of analysts") || "—"}`} sub={buyPct !== null ? `${buyPct}% Buy Consensus` : "Buy / Total"} tone={buyPct >= 70 ? 'pos' : ''} />
+                  <MetricCard label="Target Price" value={getVal(scrip, "Target price") || "—"} />
+                  <MetricCard label="Upside %" value={!Number.isNaN(upside) ? `${upside >= 0 ? '+' : ''}${upside.toFixed(2)}%` : "—"} tone={upside >= 0 ? 'pos' : 'neg'} />
+                  <MetricCard label="Earnings Quality Rank" value={fmtNum(getVal(scrip, "Earnings Quality Rank"))} />
+                </div>
+              </div>
+
+              {extLinks.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">5. External Research Links</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {extLinks.map((l) => (
+                      <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-navy-900 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 transition inline-flex items-center gap-1">
+                        {l.label} <span>↗</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== THEORY / STRATEGY SCORE MODAL ====================
+    function TheoryModal({ scrip, onClose }) {
+      useEffect(() => {
+        const k = (e) => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", k);
+        return () => window.removeEventListener("keydown", k);
+      }, [onClose]);
+
+      if (!scrip) return null;
+
+      const ticker = getVal(scrip, "Ticker");
+      const name = getVal(scrip, "Name");
+      const subSector = getVal(scrip, "Sub-Sector", "Sector");
+      const comp = parseNum(getScoreVal(scrip));
+      const hasComp = Number.isFinite(comp);
+      const tier = hasComp ? tierOf(comp) : null;
+      const signals = extractSignals(scrip);
+      const strategyExtras = extractStrategyExtras(scrip);
+      const upside = parseNum(getVal(scrip, "Percentage Upside"));
+      const grad = `linear-gradient(90deg, ${[0, 45, 60, 75, 100].map((s) => `${scoreBg(s)} ${s}%`).join(", ")})`;
+
+      const sq = getPillarVal(scrip, "score_q", "Score_Q", "Quality Score", "score quality");
+      const sv = getPillarVal(scrip, "score_v", "Score_V", "Valuation Score", "score valuation");
+      const sg = getPillarVal(scrip, "score_g", "Score_G", "Growth Score", "score growth");
+      const si = getPillarVal(scrip, "score_i", "Score_I", "Institutional Score", "score institutional");
+      const sm = getPillarVal(scrip, "score_m", "Score_M", "Momentum Score", "score momentum");
+      const pillarList = [
+        { name: "Quality", w: 25, val: sq },
+        { name: "Valuation", w: 20, val: sv },
+        { name: "Growth", w: 20, val: sg },
+        { name: "Institutional & Governance", w: 20, val: si },
+        { name: "Momentum & Consensus", w: 15, val: sm },
+      ].filter((p) => Number.isFinite(p.val));
+
+      const extLinks = getResearchLinks(scrip);
+
+      return (
+        <div className="fixed inset-0 z-[110] bg-navy-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
+          <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-navy-900 text-white px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">{ticker}</span>
+                  {subSector && <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-white/10 text-slate-200">{subSector}</span>}
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{signals.length} active signal{signals.length === 1 ? "" : "s"}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">{name}</h2>
+                {extLinks.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {extLinks.map((l) => (
+                      <a key={l.short} href={l.url} target="_blank" rel="noopener noreferrer" title={l.label}
+                        className="px-2 py-0.5 rounded text-[11px] font-semibold bg-white/10 hover:bg-emerald-500/30 text-slate-100 border border-white/15 transition">
+                        {l.short}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-left sm:text-right">
+                  <div className="text-xs text-slate-400">Close Price</div>
+                  <div className="text-2xl font-extrabold font-mono tabular-nums">₹{fmtNum(getVal(scrip, "Close Price"))}</div>
+                  <div className={`text-xs font-mono font-semibold ${upside >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                    Upside: {!Number.isNaN(upside) ? `${upside >= 0 ? "+" : ""}${upside.toFixed(1)}%` : "—"}
+                  </div>
+                </div>
+                <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-7 space-y-6 max-h-[78vh] overflow-y-auto">
+              {hasComp && (
+                <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="w-24 h-24 rounded-2xl flex flex-col items-center justify-center text-white shadow-sm" style={{ background: scoreBg(comp) }}>
+                      <div className="text-3xl font-extrabold font-mono leading-none">{comp.toFixed(1)}</div>
+                      <div className="text-[9px] uppercase tracking-wider opacity-80 mt-1.5">Score / 100</div>
+                    </div>
+                    <div className="flex-1 min-w-[220px]">
+                      <div className="text-sm font-extrabold text-navy-900">{tier.n}</div>
+                      <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                        Loaded directly from the <span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">{SHEET_TAB_NAME}</span> tab.
+                        Combine this score with the active strategy signals below to validate entry confirmation and risk-reward.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-5">
+                    <div className="relative h-3 rounded-full" style={{ background: grad }}>
+                      <div className="absolute -top-1 w-5 h-5 rounded-full bg-white border-4 shadow" style={{ left: `calc(${Math.max(0, Math.min(100, comp))}% - 10px)`, borderColor: scoreBg(comp) }}></div>
+                    </div>
+                    <div className="flex text-[10px] text-slate-400 mt-1.5">
+                      <span style={{ width: "45%" }}>Below 45 · Weak</span>
+                      <span style={{ width: "15%" }}>45–59 · Mixed</span>
+                      <span style={{ width: "15%" }}>60–74 · Constructive</span>
+                      <span style={{ width: "25%" }} className="text-right">75+ · High conviction</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Triggered Strategy Signals</h3>
+                {signals.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {signals.map((sig) => (
+                      <span key={sig.label} className={`px-3 py-1.5 rounded-full border text-xs font-semibold ${sig.cls}`}>
+                        {sig.label}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-500">No individual strategy flags detected for this row.</p>
+                )}
+              </div>
+
+              {pillarList.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Pillar Score Breakdown</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {pillarList.map((pl) => (
+                      <div key={pl.name} className="border border-slate-200 rounded-xl p-3.5">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xs font-bold text-navy-900">{pl.name} <span className="font-normal text-slate-400">· {pl.w}%</span></span>
+                          <span className="font-mono text-sm font-bold" style={{ color: scoreBg(pl.val) }}>{pl.val.toFixed(1)}</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-slate-100 mt-2 overflow-hidden">
+                          <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, pl.val))}%`, background: scoreBg(pl.val) }}></div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {strategyExtras.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Strategy &amp; Technical Fields in scan_Outputs</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {strategyExtras.slice(0, 12).map((item) => (
+                      <div key={item.label} className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate" title={item.label}>{item.label}</div>
+                        <div className="text-sm font-bold font-mono text-navy-900 mt-0.5 truncate" title={item.value}>{item.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <p className="text-[10px] text-slate-400 border-t border-slate-100 pt-3">
+                All fields rendered directly from the <span className="font-mono">{SHEET_TAB_NAME}</span> tab (without <span className="font-mono">price_data</span>). Educational only; not SEBI-registered investment advice.
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== MAIN APP ====================
+    function App() {
+      const [rows, setRows] = useState(SAMPLE_DATA);
+      const [syncStatus, setSyncStatus] = useState("INIT");
+      const [syncMessage, setSyncMessage] = useState(`Connecting to '${SHEET_TAB_NAME}'…`);
+      const [lastChecked, setLastChecked] = useState("");
+
+      const [search, setSearch] = useState("");
+      const [capFilter, setCapFilter] = useState("All");
+      const [sectorFilter, setSectorFilter] = useState("All");
+      const [signalFilter, setSignalFilter] = useState("All");
+      const [sortConfig, setSortConfig] = useState({ key: "_signalCount", dir: "desc" });
+
+      const [selectedScrip, setSelectedScrip] = useState(null);
+      const [selectedTheory, setSelectedTheory] = useState(null);
+
+      const loadFromSheets = async () => {
+        setSyncStatus("INIT");
+        setSyncMessage(`Loading '${SHEET_TAB_NAME}' from Google Sheets…`);
+        try {
+          const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${SHEET_TAB_NAME}'!A:CZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=FORMATTED_VALUE`;
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          const values = json.values || [];
+          if (values.length < 2) throw new Error("Sheet tab is empty or missing rows.");
+
+          const headers = values[0].map(cleanKey);
+          const parsed = values.slice(1)
+            .map((r) => {
+              const obj = {};
+              headers.forEach((h, i) => { if (h) obj[h] = r[i] ?? ""; });
+              // Fallbacks if Sheet uses positional sector columns BO/BP/BQ
+              if (!obj._sector && headers.length > 66) obj._sector = String(r[66] ?? "").trim();
+              if (obj._sectorRS === undefined && headers.length > 67) obj._sectorRS = r[67] ?? "";
+              if (!obj._sectorLink && headers.length > 68) obj._sectorLink = String(r[68] ?? "").trim();
+              obj._signals = extractSignals(obj);
+              obj._signalCount = obj._signals.length;
+              obj._score = parseNum(getScoreVal(obj));
+              return obj;
+            })
+            // Ignore blank, whitespace, or footer rows without a valid Ticker
+            .filter((obj) => normalizeTicker(getVal(obj, "Ticker")) !== "");
+
+          setRows(parsed);
+          setSyncStatus("LIVE");
+          setSyncMessage(`${parsed.length.toLocaleString("en-IN")} active scan candidate${parsed.length === 1 ? "" : "s"} from '${SHEET_TAB_NAME}'`);
+        } catch (err) {
+          console.warn("Using sample data fallback:", err.message);
+          const enriched = SAMPLE_DATA.map((obj) => ({
+            ...obj,
+            _signals: extractSignals(obj),
+            _signalCount: extractSignals(obj).length,
+            _score: parseNum(getScoreVal(obj)),
+          }));
+          setRows(enriched);
+          setSyncStatus("FALLBACK");
+          setSyncMessage(`Showing sample preview (unable to read '${SHEET_TAB_NAME}': ${err.message})`);
+        }
+        setLastChecked(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }).toLowerCase() + " IST");
+      };
+
+      useEffect(() => { loadFromSheets(); }, []);
+
+      const sectors = useMemo(() => {
+        const set = new Set();
+        rows.forEach((r) => {
+          const s = getVal(r, "Sector", "Sub-Sector") || r._sector;
+          if (s) set.add(String(s).trim());
+        });
+        return ["All", ...Array.from(set).sort()];
+      }, [rows]);
+
+      const allSignals = useMemo(() => {
+        const set = new Set();
+        rows.forEach((r) => (r._signals || []).forEach((s) => set.add(s.label)));
+        return ["All", ...Array.from(set).sort()];
+      }, [rows]);
+
+      const filteredRows = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        const filtered = rows.filter((r) => {
+          if (q) {
+            const name = String(getVal(r, "Name")).toLowerCase();
+            const ticker = String(getVal(r, "Ticker")).toLowerCase();
+            const sec = String(getVal(r, "Sector", "Sub-Sector") || r._sector || "").toLowerCase();
+            const sigText = (r._signals || []).map((s) => s.label.toLowerCase()).join(" ");
+            if (!name.includes(q) && !ticker.includes(q) && !sec.includes(q) && !sigText.includes(q)) return false;
+          }
+          if (capFilter !== "All" && getCapCategory(getVal(r, "Market Cap")) !== capFilter) return false;
+          const secVal = String(getVal(r, "Sector", "Sub-Sector") || r._sector || "").trim();
+          if (sectorFilter !== "All" && secVal !== sectorFilter) return false;
+          if (signalFilter !== "All" && !(r._signals || []).some((s) => s.label === signalFilter)) return false;
+          return true;
+        });
+
+        return [...filtered].sort((a, b) => {
+          let av, bv;
+          if (sortConfig.key === "_signalCount") { av = a._signalCount ?? 0; bv = b._signalCount ?? 0; }
+          else if (sortConfig.key === "_score") { av = Number.isFinite(a._score) ? a._score : -999; bv = Number.isFinite(b._score) ? b._score : -999; }
+          else { av = getVal(a, sortConfig.key); bv = getVal(b, sortConfig.key); }
+
+          const an = parseNum(av);
+          const bn = parseNum(bv);
+          let cmp = 0;
+          if (!Number.isNaN(an) && !Number.isNaN(bn)) cmp = an - bn;
+          else cmp = String(av ?? "").localeCompare(String(bv ?? ""));
+          return sortConfig.dir === "asc" ? cmp : -cmp;
+        });
+      }, [rows, search, capFilter, sectorFilter, signalFilter, sortConfig]);
+
+      const handleSort = (key) => {
+        setSortConfig((prev) => prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
+      };
+      const sortArrow = (key) => sortConfig.key === key ? (sortConfig.dir === "asc" ? " ↑" : " ↓") : "";
+
+      const badgeCls = syncStatus === "LIVE"
+        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+        : syncStatus === "INIT"
+        ? "bg-slate-100 text-slate-600 border-slate-300"
+        : "bg-amber-50 text-amber-800 border-amber-300";
+
+      return (
+        <div className="flex-grow flex flex-col">
+          <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+
+            {/* Sheet Sync Bar */}
+            <div className="bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-lg sm:text-xl font-extrabold text-navy-900 tracking-tight">Active Scan Candidates</h1>
+                <span className={`px-2 py-0.5 rounded border text-[11px] font-bold tracking-wider uppercase ${badgeCls}`}>{syncStatus}</span>
+                <span className="text-xs font-mono text-slate-500">
+                  {syncMessage}{lastChecked ? ` · ${lastChecked}` : ""}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={loadFromSheets}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition"
+                >
+                  Refresh
+                </button>
+                <a
+                  href={`https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit?gid=${SHEET_GID}#gid=${SHEET_GID}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold transition"
+                >
+                  Open Tab ↗
+                </a>
+              </div>
+            </div>
+
+            {/* Filter Toolbar */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search Ticker / Company / Signal</label>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="e.g., INDOCO, BBL, 20D Breakout..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Market Cap Tier</label>
+                <select value={capFilter} onChange={(e) => setCapFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  <option value="All">All Caps</option>
+                  <option value="Large Cap">Large Cap (≥ ₹50k Cr)</option>
+                  <option value="Mid Cap">Mid Cap (₹15k–50k Cr)</option>
+                  <option value="Small Cap">Small Cap (₹5k–15k Cr)</option>
+                  <option value="Micro Cap">Micro Cap (&lt; ₹5k Cr)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sector</label>
+                <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  {sectors.map((s) => <option key={s} value={s}>{s === "All" ? "All Sectors" : s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Strategy Signal</label>
+                <select value={signalFilter} onChange={(e) => setSignalFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                  {allSignals.map((s) => <option key={s} value={s}>{s === "All" ? "All Signals" : s}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {/* Active Scan Candidates Table */}
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="repo-table w-full text-sm">
+                  <thead>
+                    <tr>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Ticker")}>Ticker{sortArrow("Ticker")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Name")}>Company{sortArrow("Name")}</th>
+                      <th>Sector</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Market Cap")}>Market Cap{sortArrow("Market Cap")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Close Price")}>Price (₹){sortArrow("Close Price")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PE Ratio")}>P/E{sortArrow("PE Ratio")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PB Ratio")}>P/B{sortArrow("PB Ratio")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Percentage Upside")}>Upside %{sortArrow("Percentage Upside")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("_score")}>Score{sortArrow("_score")}</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("_signalCount")}>Action{sortArrow("_signalCount")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRows.length > 0 ? filteredRows.map((row, idx) => {
+                      const ticker = getVal(row, "Ticker");
+                      const mcap = getVal(row, "Market Cap");
+                      const cap = getCapCategory(mcap);
+                      const upside = parseNum(getVal(row, "Percentage Upside"));
+                      const researchLinks = getResearchLinks(row);
+                      const signals = row._signals || [];
+                      const score = row._score;
+                      const sectorName = getVal(row, "Sector", "Sub-Sector") || row._sector || "—";
+                      const sectorRS = getVal(row, "Sector RS") || row._sectorRS;
+                      const sectorLink = row._sectorLink;
+
+                      return (
+                        <React.Fragment key={`${ticker}-${idx}`}>
+                          <tr className="data-row cursor-pointer" onClick={() => setSelectedScrip(row)}>
+                            <td className="align-top">
+                              <div className="font-mono font-bold text-navy-900">{ticker}</div>
+                              <div className="text-[11px] font-semibold text-indigo-600 mt-0.5">
+                                {signals.length} signal{signals.length === 1 ? "" : "s"}
+                              </div>
+                            </td>
+                            <td className="max-w-[260px] align-top" onClick={(e) => e.stopPropagation()}>
+                              <div
+                                onClick={() => setSelectedScrip(row)}
+                                className="font-semibold text-slate-800 truncate cursor-pointer hover:text-emerald-700 transition"
+                                title={getVal(row, "Name")}
+                              >
+                                {getVal(row, "Name")}
+                              </div>
+                              {researchLinks.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1.5">
+                                  {researchLinks.map((l) => (
+                                    <a
+                                      key={l.short}
+                                      href={l.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      title={l.label}
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none bg-slate-100 text-slate-600 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition"
+                                    >
+                                      {l.short}
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td className="text-xs text-slate-600 align-top" onClick={(e) => e.stopPropagation()}>
+                              <div className="max-w-[180px]" style={{ whiteSpace: "normal" }}>{sectorName}</div>
+                              <SectorRS value={sectorRS} url={sectorLink} />
+                            </td>
+                            <td className="align-top">
+                              <div className="font-mono font-semibold text-navy-900 tabular-nums">{fmtCr(mcap)}</div>
+                              <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{cap}</div>
+                            </td>
+                            <td className="font-mono font-semibold tabular-nums align-top">₹{fmtNum(getVal(row, "Close Price"))}</td>
+                            <td className="font-mono tabular-nums text-slate-700 align-top">{fmtNum(getVal(row, "PE Ratio"))}</td>
+                            <td className="font-mono tabular-nums text-slate-700 align-top">{fmtNum(getVal(row, "PB Ratio"))}</td>
+                            <td className="align-top">
+                              {!Number.isNaN(upside) ? (
+                                <span className={`font-mono font-semibold px-2 py-0.5 rounded-full text-xs border ${upside >= 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}`}>
+                                  {upside >= 0 ? "+" : ""}{upside.toFixed(1)}%
+                                </span>
+                              ) : "—"}
+                            </td>
+                            <td className="align-top" onClick={(e) => e.stopPropagation()}>
+                              {Number.isFinite(score) ? (
+                                <button
+                                  onClick={() => setSelectedTheory(row)}
+                                  style={{ background: scoreBg(score) }}
+                                  title={`Composite score ${score.toFixed(1)} / 100 · ${tierOf(score).n}`}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:brightness-110 transition inline-flex items-center gap-1.5"
+                                >
+                                  <span>SCORE</span>
+                                  <span className="font-mono px-1.5 py-0.2 rounded bg-white/25">{score.toFixed(1)}</span>
+                                </button>
+                              ) : (
+                                <span className="text-slate-400 font-mono text-xs">—</span>
+                              )}
+                            </td>
+                            <td className="align-top" onClick={(e) => e.stopPropagation()}>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  onClick={() => setSelectedTheory(row)}
+                                  className="px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+                                >
+                                  Theory
+                                </button>
+                                <button
+                                  onClick={() => setSelectedScrip(row)}
+                                  className="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition"
+                                >
+                                  Detail
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr className="tags-row">
+                            <td colSpan="10">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">SIGNALS:</span>
+                                {signals.length > 0 ? signals.map((sig) => (
+                                  <span
+                                    key={sig.label}
+                                    className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${sig.cls}`}
+                                  >
+                                    {sig.label}
+                                  </span>
+                                )) : (
+                                  <span className="text-[11px] text-slate-400">No active strategy signals</span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        </React.Fragment>
+                      );
+                    }) : (
+                      <tr>
+                        <td colSpan="10" className="text-center text-slate-500 py-10">No matching scan candidates found. Try clearing filters.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </main>
+
+          {selectedTheory && (
+            <TheoryModal scrip={selectedTheory} onClose={() => setSelectedTheory(null)} />
+          )}
+          <ScripDetailModal scrip={selectedScrip} onClose={() => setSelectedScrip(null)} />
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+
+  <!-- SHARED HEADER / FOOTER INJECTION AND MENU BEHAVIOUR -->
   <script src="assets/js/layout.js"></script>
-  <script type="text/babel" src="assets/js/listlayout.js"></script>
+
 </body>
 </html>
