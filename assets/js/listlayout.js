@@ -39,7 +39,7 @@ const normKey = (k) => cleanKey(k).toLowerCase().replace(/[^a-z0-9]/g, "");
 const parseNum = (v) => {
   if (v === "" || v == null) return NaN;
   if (typeof v === "number") return v;
-  const n = parseFloat(String(v).replace(/[₹,%]/g, "").replace(/,/g, "").trim());
+  const n = parseFloat(String(v).replace(/[₹,%×x]/gi, "").replace(/,/g, "").trim());
   return Number.isFinite(n) ? n : NaN;
 };
 const fmtNum = (v, d = 2) => {
@@ -125,36 +125,56 @@ const getResearchLinks = (f) => [
 
 // ==================== FIVE-PILLAR MODEL ====================
 const PILLARS = [
-  { k: "sq", name: "Quality", w: 25, peer: "sub-sector peers", why: "Separates durable, cash-generating businesses from profits propped up by accruals or leverage.", subs: [
-    { n: "Earnings Quality Rank", w: 10, v: (s) => fmtNum(getVal(s, "Earnings Quality Rank"), 0), why: "Cash-backed, repeatable earnings are less likely to be revised down." },
-    { n: "Earning Power", w: 7.5, v: (s) => `${fmtNum(getVal(s, "Earning Power"))}%`, why: "Operating return on capital; shows pricing power and cost discipline." },
-    { n: "FCF / Enterprise Value", w: 7.5, v: (s, p) => Number.isFinite(p.fcfEv) ? pctS(p.fcfEv * 100, 2).replace("+", "") : "—", why: "The real cash yield after capex. Negative means the business is consuming cash." },
-  ]},
-  { k: "sv", name: "Valuation", w: 20, peer: "sub-sector peers", why: "Is the price attractive versus peers and versus its own forward earnings?", subs: [
-    { n: "PE ÷ Sector PE", w: 8, v: (s) => `${fmtNum(getVal(s, "PE Ratio / Sector PE"))}×`, why: "Below 1 means cheaper than peers." },
-    { n: "PE ÷ Forward PE", w: 7, v: (s) => `${fmtNum(getVal(s, "PE Ratio/ Forward PE ratio"))}×`, why: "Above 1× implies forward PE is below current PE." },
-    { n: "PB ÷ Sector PB", w: 5, v: (s) => `${fmtNum(getVal(s, "PB Ratio/Sector PB"))}×`, why: "Book-value cushion versus peers." },
-  ]},
-  { k: "sg", name: "Growth", w: 20, peer: "sub-sector peers", why: "Top-line momentum. Forward growth is weighted higher.", subs: [
-    { n: "1Y Forward Revenue Growth", w: 12, v: (s) => `${fmtNum(getVal(s, "1Y Forward Revenue Growth"))}%`, why: "Primary forward growth lever." },
-    { n: "1Y Historical Revenue Growth", w: 8, v: (s) => `${fmtNum(getVal(s, "1Y Historical Revenue Growth"))}%`, why: "Delivered revenue growth validation." },
-  ]},
-  { k: "si", name: "Institutional & Governance", w: 20, peer: "sub-sector peers", why: "Smart-money accumulation trends and promoter pledging.", subs: [
-    { n: "DII Holding Change · 3M", w: 6, v: (s) => `${fmtNum(getVal(s, "DII Holding Change – 3M"))} pp`, why: "Domestic institutional flow." },
-    { n: "FII Holding Change · 3M", w: 6, v: (s) => `${fmtNum(getVal(s, "FII Holding Change – 3M"))} pp`, why: "Foreign institutional flow." },
-    { n: "MF Holding Change · 6M", w: 4, v: (s) => `${fmtNum(getVal(s, "MF Holding Change – 6M"))} pp`, why: "Mutual fund sponsorship change." },
-    { n: "Pledged Promoter %", w: 4, v: (s, p) => `${fmtNum(getVal(s, "Pledged Promoter Holdings"))}%${Number.isFinite(p.pledge) ? ` · penalty ${p.pledge.toFixed(2)}` : ""}`, why: "Zero is clean." },
-  ]},
-  { k: "sm", name: "Momentum & Consensus", w: 15, peer: "your watchlist", why: "Short-term price strength blended with Street conviction.", subs: [
-    { n: "RS vs NIFTY · 1M", w: 4.5, v: (s, p) => pctS(p.rs * 100), why: "Outperformance vs NIFTY." },
-    { n: "Close vs 21-day average", w: 3, v: (s, p) => pctS(p.closeVs21 * 100), why: "Short-term buying support." },
-    { n: "Distance from 52W high", w: 2.25, v: (s, p) => pctS(p.dist52 * 100), why: "Overhead supply proximity." },
-    { n: "Adjusted Buy ratio", w: 3, v: (s, p) => Number.isFinite(p.buyRatio) ? `${(p.buyRatio * 100).toFixed(0)}%` : "—", why: "Shrunk analyst buy consensus." },
-    { n: "Upside to target (capped)", w: 2.25, v: (s, p) => pctS(p.upCap), why: "Headroom capped at −30% / +60%." },
-  ]},
+  {
+    k: "sq", name: "Quality", w: 25, peer: "sub-sector peers",
+    why: "Separates durable, cash-generating businesses from profits propped up by accruals or leverage.",
+    subs: [
+      { n: "Earnings Quality Rank", w: 10, v: (s) => fmtNum(getVal(s, "Earnings Quality Rank"), 0), why: "Cash-backed, repeatable earnings are less likely to be revised down." },
+      { n: "Earning Power", w: 7.5, v: (s) => { const n = parseNum(getVal(s, "Earning Power", "Earnings Power")); return Number.isFinite(n) ? `${n.toFixed(2)}%` : "—"; }, why: "Operating return on capital; shows pricing power and cost discipline." },
+      { n: "FCF / Enterprise Value", w: 7.5, v: (s, p) => { const n = Number.isFinite(p.fcfEv) ? p.fcfEv * 100 : parseNum(getVal(s, "FCF / Enterprise Value", "fcf_to_ev")); return Number.isFinite(n) ? `${n.toFixed(2)}%` : "—"; }, why: "The real cash yield after capex. Negative means the business is consuming cash." },
+    ],
+  },
+  {
+    k: "sv", name: "Valuation", w: 20, peer: "sub-sector peers",
+    why: "Is the price attractive versus peers and versus its own forward earnings? Cheaper multiples score higher, and so does a forward PE below the current PE (expected earnings growth).",
+    subs: [
+      { n: "PE ÷ Sector PE", w: 8, v: (s) => { const n = parseNum(getVal(s, "PE Ratio / Sector PE", "PE / Sector PE")); return Number.isFinite(n) ? `${n.toFixed(2)}×` : "—"; }, why: "Below 1 means cheaper than peers; a steep premium leaves little margin of safety." },
+      { n: "PE ÷ Forward PE", w: 7, v: (s) => { const n = parseNum(getVal(s, "PE Ratio/ Forward PE ratio", "PE / Forward PE")); return Number.isFinite(n) ? `${n.toFixed(2)}×` : "—"; }, why: "Above 1× the forward PE is lower than today's PE, meaning earnings are expected to grow. Higher is better." },
+      { n: "PB ÷ Sector PB", w: 5, v: (s) => { const n = parseNum(getVal(s, "PB Ratio/Sector PB", "PB / Sector PB")); return Number.isFinite(n) ? `${n.toFixed(2)}×` : "—"; }, why: "Book-value cushion versus peers; most important for banks, NBFCs and cyclicals." },
+    ],
+  },
+  {
+    k: "sg", name: "Growth", w: 20, peer: "sub-sector peers",
+    why: "Top-line momentum. Forward growth is weighted higher because markets discount future cash flows.",
+    subs: [
+      { n: "1Y Forward Revenue Growth", w: 12, v: (s) => { const n = parseNum(getVal(s, "1Y Forward Revenue Growth")); return Number.isFinite(n) ? `${n.toFixed(2)}%` : "—"; }, why: "The single biggest lever in the model. Bank estimates can be quirky, so sanity-check extreme values." },
+      { n: "1Y Historical Revenue Growth", w: 8, v: (s) => { const n = parseNum(getVal(s, "1Y Historical Revenue Growth")); return Number.isFinite(n) ? `${n.toFixed(2)}%` : "—"; }, why: "Delivered growth validates (or challenges) the forward estimate." },
+    ],
+  },
+  {
+    k: "si", name: "Institutional & Governance", w: 20, peer: "sub-sector peers",
+    why: "Tracks smart-money accumulation trends and promoter pledging, a key governance risk in India.",
+    subs: [
+      { n: "DII Holding Change · 3M", w: 6, v: (s) => { const n = parseNum(getVal(s, "DII Holding Change – 3M", "DII Holding Change - 3M")); return Number.isFinite(n) ? `${n.toFixed(2)} pp` : "—"; }, why: "Domestic institutions accumulating gives a sticky liquidity floor." },
+      { n: "FII Holding Change · 3M", w: 6, v: (s) => { const n = parseNum(getVal(s, "FII Holding Change – 3M", "FII Holding Change - 3M")); return Number.isFinite(n) ? `${n.toFixed(2)} pp` : "—"; }, why: "Foreign flows often drive trend continuation and multiple expansion in large/mid caps." },
+      { n: "MF Holding Change · 6M", w: 4, v: (s) => { const n = parseNum(getVal(s, "MF Holding Change – 6M", "MF Holding Change - 6M")); return Number.isFinite(n) ? `${n.toFixed(2)} pp` : "—"; }, why: "Rising mutual-fund sponsorship reflects sustained research conviction." },
+      { n: "Pledged Promoter %", w: 4, v: (s, p) => { const n = parseNum(getVal(s, "Pledged Promoter Holdings", "Pledged Promoter %")); const pen = Number.isFinite(p.pledge) ? p.pledge.toFixed(2) : "0.00"; return Number.isFinite(n) ? `${n.toFixed(2)}% · penalty ${pen}` : "—"; }, why: "High pledging risks forced selling in a sharp fall. Zero is clean." },
+    ],
+  },
+  {
+    k: "sm", name: "Momentum & Consensus", w: 15, peer: "your watchlist",
+    why: "Short-term price strength blended with Street conviction. Ranked across your watchlist, not the whole market.",
+    subs: [
+      { n: "RS vs NIFTY · 1M", w: 4.5, v: (s, p) => pctS(Number.isFinite(p.rs) ? p.rs * 100 : NaN), why: "Outperforming the index signals leadership; underperformance means money is rotating away." },
+      { n: "Close vs 21-day average", w: 3, v: (s, p) => pctS(Number.isFinite(p.closeVs21) ? p.closeVs21 * 100 : NaN), why: "Above the 21-day average confirms active short-term buying support." },
+      { n: "Distance from 52W high", w: 2.25, v: (s, p) => pctS(Number.isFinite(p.dist52) ? p.dist52 * 100 : NaN), why: "Near the high means little overhead supply from trapped buyers." },
+      { n: "Adjusted Buy ratio", w: 3, v: (s, p) => Number.isFinite(p.buyRatio) ? `${(p.buyRatio * 100).toFixed(0)}%` : "—", why: "Share of Buy ratings, shrunk toward neutral so thin coverage can't beat broad conviction." },
+      { n: "Upside to target (capped)", w: 2.25, v: (s, p) => pctS(p.upCap), why: "Headroom to the consensus target, capped at −30% / +60% to ignore stale targets." },
+    ],
+  },
 ];
 
-// ==================== PARSE price_data TAB (OPTIONAL ENRICHMENT) ====================
+// ==================== PARSE price_data TAB ====================
 const parsePriceTab = (values) => {
   const hi = values.findIndex((r) => r.slice(0, 3).some((c) => String(c ?? "").trim().toLowerCase() === "21dhigh"));
   if (hi < 0) return {};
@@ -196,11 +216,16 @@ const parsePriceTab = (values) => {
   return map;
 };
 
-// ==================== PARSE scan_Outputs ROW ====================
+// ==================== PARSE scan_Outputs ROW (A:EG) ====================
 const parseScanRow = (r, headers) => {
   const strategy = cleanKey(r[0] || "Momentum");
   const strategyUrl = String(r[1] || "").trim();
   const shortlist = cleanKey(r[2] || "");
+
+  const allByHeader = {};
+  headers.forEach((h, i) => {
+    if (h && r[i] !== "" && r[i] != null) allByHeader[h] = r[i];
+  });
 
   const scoreEntries = [];
   for (let i = IDX_A; i <= IDX_Y && i < headers.length; i++) if (headers[i]) scoreEntries.push({ idx: i, key: headers[i], val: r[i] ?? "" });
@@ -242,6 +267,17 @@ const parseScanRow = (r, headers) => {
     if (val !== "") fundEntries.push({ key: k, val: String(val) });
   }
 
+  // Pull any updated composite/pillar scores directly from scan_Outputs (A:EG)
+  const gScan = (...keys) => parseNum(getVal(allByHeader, ...keys));
+  const scanMetrics = {
+    closeVs21: gScan("close_vs_21dma"), emaVs21: gScan("ema9_vs_21dma"), dist52: gScan("dist_52w"),
+    rangePos: gScan("range_pos"), ret1m: gScan("ret_1m"), rs: gScan("rs_vs_nifty"),
+    buyRatio: gScan("adj_buy_ratio"), fcfEv: gScan("fcf_to_ev"), upCap: gScan("upside_capped"),
+    pledge: gScan("pledge_penalty"), sq: gScan("score_q"), sv: gScan("score_v"), sg: gScan("score_g"),
+    si: gScan("score_i"), sm: gScan("score_m"), comp: gScan("composite_score"), rank: gScan("rank"),
+    sub: String(getVal(allByHeader, "sub_sector", "Sub-Sector", "Sector") || ""),
+  };
+
   const ticker = String(getVal(fundObj, "Ticker") || cqTicker || shortlist).trim().toUpperCase();
   const totalScore = parseNum(getVal(scoreObj, "Total Score"));
   const priority = String(getVal(scoreObj, "Priority") || "").trim();
@@ -252,11 +288,11 @@ const parseScanRow = (r, headers) => {
     name: getVal(fundObj, "Name", "Company Name") || ticker,
     sector: getVal(fundObj, "Sector", "Sub-Sector"),
     totalScore, priority, scoreObj, activeSignals,
-    techObj, high52, high52Date, pts, fundObj, fundEntries, ltp,
+    techObj, high52, high52Date, pts, fundObj, fundEntries, ltp, scanMetrics,
   };
 };
 
-// ==================== ANALYSIS & SCORE POPUP (NSE_scrips PARITY) ====================
+// ==================== ANALYSIS & SCORE POPUP ====================
 const analyse = (p, target) => {
   const pts = p.pts || [], has = pts.length >= 2;
   const L = has ? pts[pts.length - 1] : null, F = has ? pts[0] : null, last = has ? L.v : NaN;
@@ -310,16 +346,37 @@ function ScoreModal({ row, priceMap, onClose }) {
   if (!row) return null;
 
   const pd = priceMap[row.ticker] || {};
+  const sm = row.scanMetrics || {};
   const t = row.techObj;
+  const pick = (a, b) => (Number.isFinite(a) ? a : b);
+
   const p = {
     ...pd,
-    high21: Number.isFinite(pd.high21) ? pd.high21 : parseNum(getVal(t, "21d High")),
-    low21: Number.isFinite(pd.low21) ? pd.low21 : parseNum(getVal(t, "21 d Low", "21d Low")),
-    avg21: Number.isFinite(pd.avg21) ? pd.avg21 : parseNum(getVal(t, "SMA21")),
-    avg9: Number.isFinite(pd.avg9) ? pd.avg9 : parseNum(getVal(t, "SM9")),
-    high52: Number.isFinite(pd.high52) ? pd.high52 : row.high52,
+    high21: pick(pd.high21, parseNum(getVal(t, "21d High"))),
+    low21: pick(pd.low21, parseNum(getVal(t, "21 d Low", "21d Low"))),
+    avg21: pick(pd.avg21, parseNum(getVal(t, "SMA21"))),
+    avg9: pick(pd.avg9, parseNum(getVal(t, "SM9"))),
+    high52: pick(pd.high52, row.high52),
     high52Date: pd.high52Date || row.high52Date,
     pts: (pd.pts && pd.pts.length >= 2) ? pd.pts : row.pts,
+    sub: sm.sub || pd.sub || row.sector || "",
+    closeVs21: pick(sm.closeVs21, pd.closeVs21),
+    emaVs21: pick(sm.emaVs21, pd.emaVs21),
+    dist52: pick(sm.dist52, pd.dist52),
+    rangePos: pick(sm.rangePos, pd.rangePos),
+    ret1m: pick(sm.ret1m, pd.ret1m),
+    rs: pick(sm.rs, pd.rs),
+    buyRatio: pick(sm.buyRatio, pd.buyRatio),
+    fcfEv: pick(sm.fcfEv, pd.fcfEv),
+    upCap: pick(sm.upCap, pd.upCap),
+    pledge: pick(sm.pledge, pd.pledge),
+    sq: pick(sm.sq, pd.sq),
+    sv: pick(sm.sv, pd.sv),
+    sg: pick(sm.sg, pd.sg),
+    si: pick(sm.si, pd.si),
+    sm: pick(sm.sm, pd.sm),
+    comp: pick(sm.comp, pd.comp),
+    rank: pick(sm.rank, pd.rank),
   };
 
   const target = parseNum(getVal(row.fundObj, "Target price"));
@@ -328,6 +385,10 @@ function ScoreModal({ row, priceMap, onClose }) {
   const st = stance(comp, a.score, a.verdict);
   const grad = `linear-gradient(90deg, ${[0, 45, 60, 75, 100].map((s) => `${scoreBg(s)} ${s}%`).join(", ")})`;
   const links = getResearchLinks(row.fundObj);
+
+  const rankedPillars = PILLARS.map((pl) => ({ name: pl.name, v: p[pl.k] })).filter((x) => Number.isFinite(x.v)).sort((x, y) => y.v - x.v);
+  const bestP = rankedPillars[0];
+  const worstP = rankedPillars[rankedPillars.length - 1];
 
   const Stat = ({ label, value, sub, why, tone }) => (
     <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
@@ -442,32 +503,34 @@ function ScoreModal({ row, priceMap, onClose }) {
         </div>
 
         <div className="p-5 sm:p-7 space-y-7 max-h-[78vh] overflow-y-auto">
-          {hasComp && (
-            <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="w-24 h-24 rounded-2xl flex flex-col items-center justify-center text-white shadow-sm" style={{ background: scoreBg(comp) }}>
-                  <div className="text-3xl font-extrabold font-mono leading-none">{comp.toFixed(1)}</div>
-                  <div className="text-[9px] uppercase tracking-wider opacity-80 mt-1.5">Composite / 100</div>
-                </div>
-                <div className="flex-1 min-w-[240px]">
-                  <div className="text-sm font-extrabold text-slate-900">{tier.n}</div>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">Rank #{Number.isFinite(p.rank) ? p.rank : "—"} of {p.total || "—"} on your watchlist</div>
-                  <p className="text-sm text-slate-700 mt-2 leading-relaxed">{st.text}</p>
-                </div>
+          {/* Composite / 100 */}
+          <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="w-24 h-24 rounded-2xl flex flex-col items-center justify-center text-white shadow-sm" style={{ background: scoreBg(comp) }}>
+                <div className="text-3xl font-extrabold font-mono leading-none">{hasComp ? comp.toFixed(1) : "—"}</div>
+                <div className="text-[9px] uppercase tracking-wider opacity-80 mt-1.5">Composite / 100</div>
               </div>
-              <div className="mt-5">
-                <div className="relative h-3 rounded-full" style={{ background: grad }}>
-                  <div className="absolute -top-1 w-5 h-5 rounded-full bg-white border-4 shadow" style={{ left: `calc(${Math.max(0, Math.min(100, comp))}% - 10px)`, borderColor: scoreBg(comp) }} />
-                </div>
-                <div className="flex text-[10px] text-slate-400 mt-1.5">
-                  <span style={{ width: "45%" }}>Below 45 · Weak / Avoid</span>
-                  <span style={{ width: "15%" }}>45–59 · Mixed</span>
-                  <span style={{ width: "15%" }}>60–74 · Constructive</span>
-                  <span style={{ width: "25%" }} className="text-right">75+ · High conviction</span>
-                </div>
+              <div className="flex-1 min-w-[240px]">
+                <div className="text-sm font-extrabold text-slate-900">{tier ? tier.n : "Composite score unavailable"}</div>
+                <div className="text-xs font-mono text-slate-500 mt-0.5">Rank #{Number.isFinite(p.rank) ? p.rank : "—"} of {p.total || "—"} on your watchlist</div>
+                <p className="text-sm text-slate-700 mt-2 leading-relaxed">{st.text}</p>
               </div>
             </div>
-          )}
+            <div className="mt-5">
+              <div className="relative h-3 rounded-full" style={{ background: grad }}>
+                {hasComp && <div className="absolute -top-1 w-5 h-5 rounded-full bg-white border-4 shadow" style={{ left: `calc(${Math.max(0, Math.min(100, comp))}% - 10px)`, borderColor: scoreBg(comp) }} />}
+              </div>
+              <div className="flex text-[10px] text-slate-400 mt-1.5">
+                <span style={{ width: "45%" }}>Below 45 · Weak / Avoid</span>
+                <span style={{ width: "15%" }}>45–59 · Mixed</span>
+                <span style={{ width: "15%" }}>60–74 · Constructive</span>
+                <span style={{ width: "25%" }} className="text-right">75+ · High conviction</span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
+                <strong>Why it matters:</strong> one number that blends business quality, valuation, growth, smart-money flows and momentum, so a stock has to be decent on several fronts to score well. Composite = 25% Quality + 20% Valuation + 20% Growth + 20% Institutional &amp; Governance + 15% Momentum &amp; Consensus. Each pillar is a 0–100 percentile rank. The stance combines this score with the short-term technical read below.
+              </p>
+            </div>
+          </div>
 
           {renderChart()}
 
@@ -475,68 +538,98 @@ function ScoreModal({ row, priceMap, onClose }) {
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Price action readings</h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <Stat label="Vs 52W high" value={pctS(a.fromHigh)} sub={p.high52Date ? `Peak ${fmtDF(p.high52Date)}` : inr(p.high52)} tone={a.fromHigh >= -7 ? "pos" : a.fromHigh <= -20 ? "neg" : ""} why="Shows how much overhead supply remains." />
-                <Stat label="Close vs 21d avg" value={pctS(a.vs21)} sub={inr(p.avg21)} tone={a.vs21 >= 0 ? "pos" : "neg"} why="Above 21-day average means buyers are in control." />
-                <Stat label="9d EMA vs 21d" value={pctS(a.ma)} sub={`9d avg ${inr(p.avg9)}`} tone={a.ma >= 0 ? "pos" : "neg"} why="Momentum direction from moving averages." />
-                <Stat label="21d range position" value={`${a.range.toFixed(0)}%`} sub={`${fmtNum(p.low21, 0)} – ${fmtNum(p.high21, 0)}`} tone={a.range >= 66 ? "pos" : a.range <= 33 ? "neg" : ""} why="Position inside recent 21-session band." />
-                <Stat label="1M return" value={pctS(a.ret1m)} sub={a.F ? `Since ${fmtD(a.F.d)}` : ""} tone={a.ret1m >= 0 ? "pos" : "neg"} why="Raw one-month performance." />
-                <Stat label="RS vs NIFTY (1M)" value={Number.isFinite(a.rs) ? `${a.rs >= 0 ? "+" : ""}${a.rs.toFixed(1)} pp` : "—"} sub="Stock minus NIFTY" tone={a.rs >= 0 ? "pos" : "neg"} why="Relative strength vs index." />
-                <Stat label="Target upside" value={pctS(a.upside)} sub={Number.isFinite(target) ? `Target ${inr(target)}` : "Capped −30% to +60%"} tone={a.upside >= 0 ? "pos" : "neg"} why="Headroom to consensus target." />
-                <Stat label="Daily volatility" value={Number.isFinite(a.vol) ? `±${a.vol.toFixed(1)}%` : "—"} sub={`${pctS(a.move)} over ${a.n} days`} why="Typical daily swing." />
+                <Stat label="Vs 52W high" value={pctS(a.fromHigh)} sub={p.high52Date ? `Peak ${fmtDF(p.high52Date)}` : inr(p.high52)} tone={a.fromHigh >= -7 ? "pos" : a.fromHigh <= -20 ? "neg" : ""} why="Shows how much overhead supply remains. Stocks near their highs tend to keep their leadership." />
+                <Stat label="Close vs 21d avg" value={pctS(a.vs21)} sub={inr(p.avg21)} tone={a.vs21 >= 0 ? "pos" : "neg"} why="Above the 21-day average means buyers are in control in the short term." />
+                <Stat label="9d EMA vs 21d" value={pctS(a.ma)} sub={`9d avg ${inr(p.avg9)}`} tone={a.ma >= 0 ? "pos" : "neg"} why="When the faster average is above the slower one, momentum is building." />
+                <Stat label="21d range position" value={`${a.range.toFixed(0)}%`} sub={`${fmtNum(p.low21, 0)} – ${fmtNum(p.high21, 0)}`} tone={a.range >= 66 ? "pos" : a.range <= 33 ? "neg" : ""} why="Near the top is strength with less room; near the bottom is weakness but closer to support." />
+                <Stat label="1M return" value={pctS(a.ret1m)} sub={a.F ? `Since ${fmtD(a.F.d)}` : ""} tone={a.ret1m >= 0 ? "pos" : "neg"} why="Raw one-month performance, the base for relative strength." />
+                <Stat label="RS vs NIFTY (1M)" value={Number.isFinite(a.rs) ? `${a.rs >= 0 ? "+" : ""}${a.rs.toFixed(1)} pp` : "—"} sub="Stock minus NIFTY" tone={a.rs >= 0 ? "pos" : "neg"} why="Positive means the stock is leading the market, which is where institutional money tends to rotate." />
+                <Stat label="Target upside" value={pctS(a.upside)} sub={Number.isFinite(target) ? `Target ${inr(target)}` : "Capped −30% to +60%"} tone={a.upside >= 0 ? "pos" : "neg"} why="Headroom to the Street's price target. Extreme values are capped because they are often stale." />
+                <Stat label="Daily volatility" value={Number.isFinite(a.vol) ? `±${a.vol.toFixed(1)}%` : "—"} sub={`${pctS(a.move)} over ${a.n} days`} why="The typical daily swing. Higher volatility means smaller position sizes and wider stops." />
               </div>
             </div>
           )}
 
-          {hasComp && (
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Five-pillar breakdown</h3>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {PILLARS.map((pl, idx) => {
-                  const s = p[pl.k], pts = Number.isFinite(s) ? (s * pl.w) / 100 : NaN;
-                  return (
-                    <div key={pl.k} className={`border border-slate-200 rounded-xl p-4 ${idx === 4 ? "lg:col-span-2" : ""}`}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <div className="text-sm font-extrabold text-slate-900">{pl.name} <span className="text-[11px] font-semibold text-slate-400">· {pl.w}% weight</span></div>
-                        <div className="font-mono text-sm font-bold" style={{ color: scoreBg(s) }}>{Number.isFinite(s) ? s.toFixed(1) : "—"}</div>
-                      </div>
-                      <div className="h-2 rounded-full bg-slate-100 mt-2 overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${Number.isFinite(s) ? Math.max(2, Math.min(100, s)) : 0}%`, background: scoreBg(s) }} />
-                      </div>
-                      <div className="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
-                        <span>Ranked vs {pl.peer}</span>
-                        <span>{Number.isFinite(pts) ? pts.toFixed(2) : "—"} / {pl.w} pts</span>
-                      </div>
-                      <div className="mt-3 divide-y divide-slate-100">
-                        {pl.subs.map((sm) => (
-                          <div key={sm.n} className="py-2">
-                            <div className="flex items-baseline justify-between gap-3 text-xs">
-                              <span className="font-semibold text-slate-700">{sm.n} <span className="text-[10px] font-normal text-slate-400">({sm.w}% of total)</span></span>
-                              <span className="font-mono font-bold text-slate-900 whitespace-nowrap">{sm.v(row.fundObj, p)}</span>
-                            </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">{sm.why}</div>
-                          </div>
-                        ))}
-                      </div>
+          {/* Five-pillar breakdown (always rendered) */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Five-pillar breakdown</h3>
+            <p className="text-xs text-slate-500 mt-1 mb-3">Each bar is the stock's percentile rank (0–100) versus its peers. Points show how much the pillar adds to the composite, out of its maximum.</p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {PILLARS.map((pl, idx) => {
+                const s = p[pl.k], pts = Number.isFinite(s) ? (s * pl.w) / 100 : NaN;
+                return (
+                  <div key={pl.k} className={`border border-slate-200 rounded-xl p-4 ${idx === 4 ? "lg:col-span-2" : ""}`}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="text-sm font-extrabold text-slate-900">{pl.name} <span className="text-[11px] font-semibold text-slate-400">· {pl.w}% weight</span></div>
+                      <div className="font-mono text-sm font-bold" style={{ color: scoreBg(s) }}>{Number.isFinite(s) ? s.toFixed(1) : "—"}</div>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="h-2 rounded-full bg-slate-100 mt-2 overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${Number.isFinite(s) ? Math.max(2, Math.min(100, s)) : 0}%`, background: scoreBg(s) }} />
+                    </div>
+                    <div className="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+                      <span>Ranked vs {pl.peer}</span>
+                      <span>{Number.isFinite(pts) ? pts.toFixed(2) : "—"} / {pl.w} pts</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-2 leading-snug">{pl.why}</p>
+                    <div className="mt-3 divide-y divide-slate-100">
+                      {pl.subs.map((sm) => (
+                        <div key={sm.n} className="py-2">
+                          <div className="flex items-baseline justify-between gap-3 text-xs">
+                            <span className="font-semibold text-slate-700">{sm.n} <span className="text-[10px] font-normal text-slate-400">({sm.w}% of total)</span></span>
+                            <span className="font-mono font-bold text-slate-900 whitespace-nowrap">{sm.v(row.fundObj, p)}</span>
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">{sm.why}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* What the data is saying */}
+          {a.has && (
+            <div className="border border-slate-200 rounded-xl p-4 sm:p-5 bg-slate-50 space-y-2.5 text-sm text-slate-700 leading-relaxed">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">What the data is saying</h3>
+              {hasComp && bestP && worstP && (
+                <p><strong>{row.name}</strong> scores <strong>{comp.toFixed(1)}</strong> on the five-pillar model ({tier.n.split("·")[1]?.trim()}), ranking #{Number.isFinite(p.rank) ? p.rank : "—"} of {p.total || "—"} on your watchlist. Its strongest pillar is <strong>{bestP.name}</strong> ({bestP.v.toFixed(0)}) and its weakest is <strong>{worstP.name}</strong> ({worstP.v.toFixed(0)}).</p>
+              )}
+              <p>Last close <strong>{inr(a.last)}</strong> on {fmtDF(a.L.d)}. {Number.isFinite(a.fromHigh) && Number.isFinite(p.high52) ? `That is ${Math.abs(a.fromHigh).toFixed(1)}% below its 52-week high of ${inr(p.high52)}${p.high52Date ? ` (set on ${fmtDF(p.high52Date)}${a.daysSince !== null ? `, ${a.daysSince} days ago` : ""})` : ""}. It needs a ${(((p.high52 / a.last) - 1) * 100).toFixed(1)}% rise to revisit that peak.` : ""}</p>
+              <p>Price is {Math.abs(a.vs21).toFixed(1)}% {a.vs21 >= 0 ? "above" : "below"} the 21-day average ({inr(p.avg21)}). The 9-day EMA sits {Math.abs(a.ma).toFixed(1)}% {a.ma >= 0 ? "above" : "below"} the 21-day average. Over the month it moved {pctS(a.ret1m)}{Number.isFinite(a.rs) ? `, which is ${Math.abs(a.rs).toFixed(1)} points ${a.rs >= 0 ? "ahead of" : "behind"} the NIFTY` : ""}.</p>
+              {Number.isFinite(p.low21) && Number.isFinite(p.high21) && (
+                <p>Over the last 21 sessions the stock has traded between <strong>{inr(p.low21)}</strong> (support) and <strong>{inr(p.high21)}</strong> (resistance). At {a.range.toFixed(0)}% of that band it is {a.range >= 66 ? "near resistance" : a.range <= 33 ? "close to support" : "mid-range"}.</p>
+              )}
+              {Number.isFinite(target) && (
+                <p>The consensus target of <strong>{inr(target)}</strong> implies {pctS(a.upsideRaw)} upside from the last close{Number.isFinite(p.buyRatio) ? `, with a ${(p.buyRatio * 100).toFixed(0)}% adjusted Buy ratio among analysts.` : "."}</p>
+              )}
+              {Number.isFinite(a.vol) && <p>Daily volatility has been about ±{a.vol.toFixed(1)}%. Across the {a.n} sessions shown, the price moved {pctS(a.move)}.</p>}
             </div>
           )}
 
-          <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
-            {a.checks.map((c) => (
-              <div key={c.t} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">{c.t}</div>
-                  <div className="text-[11px] text-slate-500 font-mono">{c.d}</div>
+          {/* Technical scorecard */}
+          <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Technical scorecard</h3>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {a.checks.map((c) => (
+                <div key={c.t} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">{c.t}</div>
+                    <div className="text-[11px] text-slate-500 font-mono">{c.d}</div>
+                  </div>
+                  <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full border ${c.s > 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : c.s < 0 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}>{c.s > 0 ? "+1" : c.s < 0 ? "−1" : "0"}</span>
                 </div>
-                <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full border ${c.s > 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : c.s < 0 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}>{c.s > 0 ? "+1" : c.s < 0 ? "−1" : "0"}</span>
+              ))}
+              <div className="flex items-center justify-between px-4 py-3 bg-slate-50">
+                <span className="text-xs font-bold text-slate-900">Technical read</span>
+                <span className={`px-3 py-1 rounded-lg text-xs font-extrabold text-white ${a.verdict.cls}`}>{a.verdict.label}</span>
               </div>
-            ))}
-            <div className="flex items-center justify-between px-4 py-3 bg-slate-50 rounded-b-xl">
-              <span className="text-xs font-bold text-slate-900">Technical read</span>
-              <span className={`px-3 py-1 rounded-lg text-xs font-extrabold text-white ${a.verdict.cls}`}>{a.verdict.label}</span>
+            </div>
+            <div className="px-4 py-3 text-[11px] text-slate-500 bg-white border-t border-slate-100 space-y-1">
+              <p><strong>Why it matters:</strong> the composite says what the business is worth owning; this scorecard says whether the market is agreeing right now. Bands: ≥ +4 Strong Buy, +2 to +3 Buy, −1 to +1 Hold, −3 to −2 Reduce, ≤ −4 Sell.</p>
+              <p className="font-mono text-slate-700"><strong>Levels to watch:</strong> support {inr(p.low21)}, pivot {inr(p.avg21)}, resistance {inr(p.high21)}.</p>
             </div>
           </div>
         </div>
@@ -621,7 +714,7 @@ function ScanResultsApp() {
     setSyncStatus("INIT");
     try {
       const [scanRes, priceRes] = await Promise.all([
-        fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${SCAN_TAB_NAME}'!A:ZZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=FORMATTED_VALUE`, { cache: "no-store" }),
+        fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${SCAN_TAB_NAME}'!A:EG`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=FORMATTED_VALUE`, { cache: "no-store" }),
         fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${PRICE_TAB_NAME}'!A:AZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=UNFORMATTED_VALUE`, { cache: "no-store" }).catch(() => null),
       ]);
       if (!scanRes.ok) throw new Error(`HTTP ${scanRes.status}`);
@@ -687,7 +780,7 @@ function ScanResultsApp() {
               {filtered.map((row, idx) => {
                 const mcap = getVal(row.fundObj, "Market Cap");
                 const upside = parseNum(getVal(row.fundObj, "Percentage Upside"));
-                const comp = priceMap[row.ticker]?.comp;
+                const comp = Number.isFinite(row.scanMetrics?.comp) ? row.scanMetrics.comp : priceMap[row.ticker]?.comp;
                 return (
                   <React.Fragment key={`${row.ticker}-${idx}`}>
                     <tr className="data-row">
