@@ -3,7 +3,7 @@ const { useState, useEffect, useMemo } = React;
 // ==================== CONFIGURATION ====================
 const GOOGLE_SHEETS_API_KEY = "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k";
 const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
-const TARGET_GID = 495659047; // gid from the requested URL
+const TARGET_GID = 495659047;
 const FALLBACK_SHEET_TAB = "NSE_Scrips";
 const PRICE_TAB_NAME = "price_data";
 
@@ -65,6 +65,7 @@ const SAMPLE_DATA = [
     "PB Ratio/Sector PB": "1.19",
     "Divident Yield / Sector Dividend Yield": "0.27",
     "Target price": "₹1,621.00",
+    "Signals": "s1 Trend Stack, s2 Fresh X-Over, s3 20D Breakout",
     "Forecast(TV)": "https://in.tradingview.com/symbols/NSE:RELIANCE/forecast/",
     "SCREENER": "https://www.screener.in/company/RELIANCE#quarters",
     "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:RELIANCE",
@@ -124,24 +125,19 @@ const getResearchLinks = (row) => [
   { short: "Tech", label: "TV Technicals", url: getVal(row, "Trading View technicals") },
   { short: "Fcst", label: "TV Forecast", url: getVal(row, "Forecast(TV)") },
   { short: "Ideas", label: "TV Ideas", url: getVal(row, "Ideas") },
-  { short: "Fin", label: "Finology", url: getVal(row, "Finology") },
   { short: "GFin", label: "Google Finance", url: getVal(row, "GoogleFin-page") },
   { short: "News", label: "News", url: getVal(row, "News") },
   { short: "YT", label: "YouTube", url: getVal(row, "youtube") },
 ].filter((l) => l.url && String(l.url).startsWith("http"));
 
-// ==================== SECTOR RS BADGE ====================
-function SectorRS({ value, url }) {
-  const n = parseNum(value);
-  if (Number.isNaN(n)) return null;
-  const tone = n >= 70 ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-    : n >= 40 ? "bg-amber-100 text-amber-800 border-amber-300"
-    : "bg-rose-100 text-rose-800 border-rose-300";
-  const cls = `inline-block mt-1 px-2 py-0.5 rounded-full border font-mono font-semibold text-[10px] ${tone}`;
-  return url && url.startsWith("http")
-    ? <a href={url} target="_blank" rel="noopener noreferrer" title="Open sector on Finology" className={`${cls} hover:underline`}>Sector RS {n.toFixed(1)} ↗</a>
-    : <span className={cls}>Sector RS {n.toFixed(1)}</span>;
-}
+const extractSignals = (row) => {
+  const raw = getVal(row, "Signals", "Scan Signals", "Active Signals", "Tags", "Setups");
+  if (!raw) return [];
+  return String(raw)
+    .split(/[|;,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+};
 
 // ==================== DETAIL MODAL COMPONENT ====================
 function ScripDetailModal({ scrip, onClose }) {
@@ -357,7 +353,6 @@ const parsePriceTab = (values) => {
     if (pts.length >= 5 || Number.isFinite(e.comp)) map[t] = e;
   });
 
-  // Recalculate price readings from the price history
   const nifty = map["NIFTY_50"] || map["NIFTY50"] || map["NIFTY"];
   Object.values(map).forEach((e) => {
     if (!e.pts.length) return;
@@ -802,20 +797,10 @@ function ActiveScanApp() {
   const [syncMessage, setSyncMessage] = useState("Connecting to Google Sheets…");
   const [lastChecked, setLastChecked] = useState("");
 
-  // Filters & Search
-  const [search, setSearch] = useState("");
-  const [capFilter, setCapFilter] = useState("All");
-  const [sectorFilter, setSectorFilter] = useState("All");
-  const [peFilter, setPeFilter] = useState("All");
-  const [upsideFilter, setUpsideFilter] = useState("All");
-  const [rsFilter, setRsFilter] = useState("All");
-  const [sortConfig, setSortConfig] = useState({ key: "Market Cap", dir: "desc" });
-
-  // Pagination
+  const [sortConfig, setSortConfig] = useState({ key: "Action", dir: "desc" });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  // Modals
   const [selectedScrip, setSelectedScrip] = useState(null);
   const [priceMap, setPriceMap] = useState({});
   const [selectedPrice, setSelectedPrice] = useState(null);
@@ -855,24 +840,24 @@ function ActiveScanApp() {
 
       const headers = values[0].map(cleanKey);
       const parsed = values.slice(1)
-        .filter(r => r.some(cell => cell !== "" && cell != null))
-        .map(r => {
+        .filter((r) => r.some((cell) => cell !== "" && cell != null))
+        .map((r) => {
           const obj = {};
           headers.forEach((h, i) => { if (h && i < 66) obj[h] = r[i] ?? ""; });
-          obj._sector = String(r[66] ?? "").trim();      // BO: Sector
-          obj._sectorRS = r[67] ?? "";                   // BP: Sector RS
-          obj._sectorLink = String(r[68] ?? "").trim();  // BQ: sector Finology link
+          obj._sector = String(r[66] ?? "").trim();
+          obj._sectorRS = r[67] ?? "";
+          obj._sectorLink = String(r[68] ?? "").trim();
           return obj;
         });
 
       setRows(parsed);
       setSyncStatus("LIVE");
-      setSyncMessage(`${parsed.length.toLocaleString("en-IN")} scan candidates loaded from '${tabName}'`);
+      setSyncMessage(`${parsed.length.toLocaleString("en-IN")} active scan candidates from '${tabName}'`);
     } catch (err) {
       console.warn("Using sample data fallback:", err.message);
       setRows(SAMPLE_DATA);
       setSyncStatus("FALLBACK");
-      setSyncMessage(`Showing sample preview (unable to read gid ${TARGET_GID}: ${err.message})`);
+      setSyncMessage(`Showing sample preview (gid ${TARGET_GID}: ${err.message})`);
     }
     setLastChecked(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) + " IST");
   };
@@ -882,53 +867,17 @@ function ActiveScanApp() {
     loadPrices();
   }, []);
 
-  const sectors = useMemo(() => {
-    const set = new Set();
-    rows.forEach(r => {
-      const s = getVal(r, "Sub-Sector");
-      if (s) set.add(String(s).trim());
-    });
-    return ["All", ...Array.from(set).sort()];
-  }, [rows]);
-
-  useEffect(() => { setPage(1); }, [search, capFilter, sectorFilter, peFilter, upsideFilter, rsFilter, pageSize]);
-
-  const filteredRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const filtered = rows.filter(r => {
-      if (q) {
-        const name = String(getVal(r, "Name")).toLowerCase();
-        const ticker = String(getVal(r, "Ticker")).toLowerCase();
-        const sub = String(getVal(r, "Sub-Sector")).toLowerCase();
-        const sector = String(r._sector || "").toLowerCase();
-        if (!name.includes(q) && !ticker.includes(q) && !sub.includes(q) && !sector.includes(q)) return false;
+  const sortedRows = useMemo(() => {
+    return [...rows].sort((a, b) => {
+      if (sortConfig.key === "Score") {
+        const sa = parseNum(priceMap[String(getVal(a, "Ticker")).trim()]?.comp);
+        const sb = parseNum(priceMap[String(getVal(b, "Ticker")).trim()]?.comp);
+        if (!Number.isNaN(sa) && !Number.isNaN(sb)) {
+          return sortConfig.dir === "asc" ? sa - sb : sb - sa;
+        }
       }
-      if (capFilter !== "All" && getCapCategory(getVal(r, "Market Cap")) !== capFilter) return false;
-      if (sectorFilter !== "All" && String(getVal(r, "Sub-Sector")).trim() !== sectorFilter) return false;
-
-      const pe = parseNum(getVal(r, "PE Ratio"));
-      if (peFilter === "Under 15" && !(pe > 0 && pe < 15)) return false;
-      if (peFilter === "15 - 30" && !(pe >= 15 && pe <= 30)) return false;
-      if (peFilter === "Above 30" && !(pe > 30)) return false;
-
-      if (rsFilter !== "All") {
-        const [min, max] = rsFilter.split("-").map(Number);
-        const rs = parseNum(r._sectorRS);
-        if (!(rs >= min && rs < max)) return false;
-      }
-
-      const up = parseNum(getVal(r, "Percentage Upside"));
-      if (upsideFilter === "20%+" && !(up >= 20)) return false;
-      if (upsideFilter === "10%+" && !(up >= 10)) return false;
-      if (upsideFilter === "Positive" && !(up > 0)) return false;
-      if (upsideFilter === "Negative" && !(up < 0)) return false;
-
-      return true;
-    });
-
-    return [...filtered].sort((a, b) => {
-      const av = a[sortConfig.key];
-      const bv = b[sortConfig.key];
+      const av = sortConfig.key === "Action" ? getVal(a, "Market Cap") : a[sortConfig.key];
+      const bv = sortConfig.key === "Action" ? getVal(b, "Market Cap") : b[sortConfig.key];
       const an = parseNum(av);
       const bn = parseNum(bv);
       let cmp = 0;
@@ -939,36 +888,41 @@ function ActiveScanApp() {
       }
       return sortConfig.dir === "asc" ? cmp : -cmp;
     });
-  }, [rows, search, capFilter, sectorFilter, peFilter, upsideFilter, rsFilter, sortConfig]);
+  }, [rows, priceMap, sortConfig]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pagedRows = sortedRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const handleSort = (key) => {
-    setSortConfig(prev => prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
+    setSortConfig((prev) => prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
   };
   const sortArrow = (key) => sortConfig.key === key ? (sortConfig.dir === "asc" ? " ↑" : " ↓") : "";
 
   const badgeCls = syncStatus === "LIVE"
-    ? "bg-emerald-500/20 text-emerald-700 border-emerald-300"
+    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
     : syncStatus === "INIT"
-    ? "bg-slate-200 text-slate-700 border-slate-300"
-    : "bg-amber-500/20 text-amber-800 border-amber-300";
+    ? "bg-slate-100 text-slate-700 border-slate-300"
+    : "bg-amber-50 text-amber-800 border-amber-200";
 
   return (
     <div className="space-y-5">
-      {/* Sheet Sync Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-        <div className="flex flex-wrap items-center gap-2 font-mono">
-          <span className={`px-2 py-0.5 rounded border font-semibold ${badgeCls}`}>{syncStatus}</span>
-          <span>{syncMessage}</span>
-          {lastChecked && <span className="text-slate-400">· {lastChecked}</span>}
+      {/* Compact Header Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl px-5 py-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <h1 className="text-lg sm:text-xl font-extrabold text-navy-900 tracking-tight">Active Scan Candidates</h1>
+          <span className={`px-2 py-0.5 rounded border font-mono font-bold text-[11px] uppercase ${badgeCls}`}>
+            {syncStatus}
+          </span>
+          <span className="font-mono text-slate-500">
+            {syncMessage}
+            {lastChecked ? ` · ${lastChecked}` : ""}
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => { loadFromSheets(); loadPrices(); }}
-            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold transition"
+            className="px-3.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold transition"
           >
             Refresh
           </button>
@@ -976,96 +930,14 @@ function ActiveScanApp() {
             href={`https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit#gid=${TARGET_GID}`}
             target="_blank"
             rel="noopener"
-            className="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-semibold transition"
+            className="px-3.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold transition"
           >
-            Open Sheet ↗
+            Open Tab ↗
           </a>
         </div>
       </div>
 
-      {/* Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-            ● Active Scan Candidates
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-2 tracking-tight">Active Scan Candidates</h1>
-          <p className="text-sm text-slate-600 mt-1">Search, filter by Market Cap tier, Sub-Sector, Sector RS, P/E, or upside. Click <strong>SCORE</strong> for the five-pillar breakdown, price readings, and technical scorecard.</p>
-        </div>
-        <div className="text-xs font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2 self-start sm:self-auto">
-          Showing <strong className="text-navy-900">{filteredRows.length.toLocaleString("en-IN")}</strong> of {rows.length.toLocaleString("en-IN")} scrips
-        </div>
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
-        <div className="lg:col-span-2">
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search Ticker / Name / Sector</label>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="e.g., RELIANCE, HDFC, Banks..."
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Market Cap Tier</label>
-          <select value={capFilter} onChange={(e) => setCapFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
-            <option value="All">All Caps</option>
-            <option value="Large Cap">Large Cap (≥ ₹50k Cr)</option>
-            <option value="Mid Cap">Mid Cap (₹15k–50k Cr)</option>
-            <option value="Small Cap">Small Cap (₹5k–15k Cr)</option>
-            <option value="Micro Cap">Micro Cap (&lt; ₹5k Cr)</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sub-Sector</label>
-          <select value={sectorFilter} onChange={(e) => setSectorFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
-            {sectors.map(s => <option key={s} value={s}>{s === "All" ? "All Sub-Sectors" : s}</option>)}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sector RS</label>
-          <select value={rsFilter} onChange={(e) => setRsFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
-            <option value="All">Any Sector RS</option>
-            <option value="80-101">80 &amp; above</option>
-            <option value="70-101">70 &amp; above (Strong)</option>
-            <option value="40-70">40 to below 70 (Neutral)</option>
-            <option value="0-40">Below 40 (Weak)</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">P/E Ratio</label>
-          <select value={peFilter} onChange={(e) => setPeFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
-            <option value="All">Any P/E</option>
-            <option value="Under 15">Under 15</option>
-            <option value="15 - 30">15 – 30</option>
-            <option value="Above 30">Above 30</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Analyst Upside</label>
-          <select value={upsideFilter} onChange={(e) => setUpsideFilter(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
-            <option value="All">Any Upside</option>
-            <option value="20%+">20% &amp; above</option>
-            <option value="10%+">10% &amp; above</option>
-            <option value="Positive">Positive (&gt; 0%)</option>
-            <option value="Negative">Negative (&lt; 0%)</option>
-          </select>
-        </div>
-      </div>
-
-
-
-
-
-{/* Data Table */}
+      {/* Listing Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="repo-table w-full text-sm">
@@ -1079,7 +951,8 @@ function ActiveScanApp() {
                 <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PE Ratio")}>P/E{sortArrow("PE Ratio")}</th>
                 <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PB Ratio")}>P/B{sortArrow("PB Ratio")}</th>
                 <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Percentage Upside")}>Upside %{sortArrow("Percentage Upside")}</th>
-                <th>Action</th>
+                <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Score")}>Score{sortArrow("Score")}</th>
+                <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Action")}>Action{sortArrow("Action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -1090,100 +963,143 @@ function ActiveScanApp() {
                 const upside = parseNum(getVal(row, "Percentage Upside"));
                 const researchLinks = getResearchLinks(row);
                 const pd = priceMap[String(ticker).trim()];
+                const signals = extractSignals(row);
+
                 return (
-                  <tr key={`${ticker}-${idx}`} className="cursor-pointer" onClick={() => setSelectedScrip(row)}>
-                    <td className="font-mono font-bold text-navy-900 tracking-tight">{ticker}</td>
-                    <td className="max-w-[270px] align-middle" onClick={(e) => e.stopPropagation()}>
-                      <div
-                        onClick={() => setSelectedScrip(row)}
-                        className="font-semibold text-slate-900 truncate cursor-pointer hover:text-emerald-700 transition"
-                        title={getVal(row, "Name")}
-                      >
-                        {getVal(row, "Name")}
-                      </div>
-                      {researchLinks.length > 0 && (
-                        <div className="chip-row">
-                          {researchLinks.map((l) => (
-                            <a
-                              key={l.short}
-                              href={l.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={l.label}
-                              className="research-chip"
-                            >
-                              {l.short}
-                            </a>
-                          ))}
+                  <React.Fragment key={`${ticker}-${idx}`}>
+                    <tr className="data-row cursor-pointer" onClick={() => setSelectedScrip(row)}>
+                      <td className="align-top">
+                        <div className="font-mono font-bold text-navy-900 tracking-tight">{ticker}</div>
+                        {signals.length > 0 && (
+                          <div className="text-[11px] font-medium text-indigo-600 mt-0.5">
+                            {signals.length} {signals.length === 1 ? "signal" : "signals"}
+                          </div>
+                        )}
+                      </td>
+                      <td className="max-w-[270px] align-top" onClick={(e) => e.stopPropagation()}>
+                        <div
+                          onClick={() => setSelectedScrip(row)}
+                          className="font-semibold text-slate-900 truncate cursor-pointer hover:text-emerald-700 transition"
+                          title={getVal(row, "Name")}
+                        >
+                          {getVal(row, "Name")}
                         </div>
-                      )}
-                    </td>
-                    <td className="text-xs text-slate-600 align-middle" onClick={(e) => e.stopPropagation()}>
-                      <div className="max-w-[190px] leading-snug" style={{ whiteSpace: "normal" }}>
-                        {row._sector || getVal(row, "Sub-Sector") || "—"}
-                      </div>
-                      <SectorRS value={row._sectorRS} url={row._sectorLink} />
-                    </td>
-                    <td className="align-middle">
-                      <div className="font-mono font-bold text-slate-900 tabular-nums">{fmtCr(mcap)}</div>
-                      <div className="text-[11px] font-medium text-slate-500 mt-0.5">{cap}</div>
-                    </td>
-                    <td className="font-mono font-semibold text-slate-900 tabular-nums">₹{fmtNum(getVal(row, "Close Price"))}</td>
-                    <td className="font-mono tabular-nums text-slate-700">{fmtNum(getVal(row, "PE Ratio"))}</td>
-                    <td className="font-mono tabular-nums text-slate-700">{fmtNum(getVal(row, "PB Ratio"))}</td>
-                    <td className="align-middle">
-                      {!Number.isNaN(upside) ? (
-                        <span className={`font-mono font-semibold px-2.5 py-1 rounded-full text-xs border ${upside >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
-                          {upside >= 0 ? '+' : ''}{upside.toFixed(1)}%
-                        </span>
-                      ) : "—"}
-                    </td>
-                    <td className="align-middle" onClick={(e) => e.stopPropagation()}>
-                      <div className="action-stack">
-                        {pd && (
+                        {researchLinks.length > 0 && (
+                          <div className="chip-row">
+                            {researchLinks.map((l) => (
+                              <a
+                                key={l.short}
+                                href={l.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={l.label}
+                                className="research-chip"
+                              >
+                                {l.short}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-xs text-slate-600 align-middle" onClick={(e) => e.stopPropagation()}>
+                        <div className="max-w-[175px] leading-snug" style={{ whiteSpace: "normal" }}>
+                          {row._sector || getVal(row, "Sub-Sector") || "—"}
+                        </div>
+                      </td>
+                      <td className="align-middle">
+                        <div className="font-mono font-semibold text-slate-900 tabular-nums">{fmtCr(mcap)}</div>
+                        <div className="text-[11px] text-slate-500">{cap}</div>
+                      </td>
+                      <td className="font-mono font-semibold text-slate-900 tabular-nums">₹{fmtNum(getVal(row, "Close Price"))}</td>
+                      <td className="font-mono tabular-nums text-slate-600">{fmtNum(getVal(row, "PE Ratio"))}</td>
+                      <td className="font-mono tabular-nums text-slate-600">{fmtNum(getVal(row, "PB Ratio"))}</td>
+                      <td className="align-middle">
+                        {!Number.isNaN(upside) ? (
+                          <span className={`font-mono font-semibold px-2.5 py-0.5 rounded-full text-xs border ${upside >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                            {upside >= 0 ? '+' : ''}{upside.toFixed(1)}%
+                          </span>
+                        ) : "—"}
+                      </td>
+                      <td className="align-middle" onClick={(e) => e.stopPropagation()}>
+                        {pd && Number.isFinite(pd.comp) ? (
                           <button
                             onClick={() => setSelectedPrice({ row, price: pd })}
                             style={{ background: scoreBg(pd.comp) }}
-                            title={Number.isFinite(pd.comp) ? `Composite score ${pd.comp.toFixed(1)} / 100 · ${tierOf(pd.comp).n}` : "Price data"}
-                            className="btn-score-alt"
+                            title={`Composite score ${pd.comp.toFixed(1)} / 100 · ${tierOf(pd.comp).n}`}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold text-white hover:brightness-110 transition inline-flex items-center gap-2"
                           >
                             <span className="tracking-wide">SCORE</span>
-                            {Number.isFinite(pd.comp) && (
-                              <span className="font-mono px-1.5 py-0.5 rounded bg-black/20 text-[11px]">
-                                {pd.comp.toFixed(1)}
-                              </span>
-                            )}
+                            <span className="font-mono px-1.5 py-0.5 rounded bg-black/20">{pd.comp.toFixed(1)}</span>
                           </button>
+                        ) : (
+                          <span className="text-slate-400 font-mono">—</span>
                         )}
-                        <button onClick={() => setSelectedScrip(row)} className="btn-detail-alt">
-                          View Detail
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                      </td>
+                      <td className="align-middle" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => pd && setSelectedPrice({ row, price: pd })}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+                          >
+                            Theory
+                          </button>
+                          <button
+                            onClick={() => setSelectedScrip(row)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition"
+                          >
+                            Detail
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr className="tags-row">
+                      <td colSpan="10">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">SIGNALS:</span>
+                          {signals.length > 0 ? signals.map((sig, i) => {
+                            const tone =
+                              i === 0 ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
+                              i === 1 ? "bg-sky-50 text-sky-700 border-sky-200" :
+                              i === 2 ? "bg-violet-50 text-violet-700 border-violet-200" :
+                              i === 3 ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                              "bg-amber-50 text-amber-700 border-amber-200";
+                            return (
+                              <span key={`${sig}-${i}`} className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${tone}`}>
+                                {sig}
+                              </span>
+                            );
+                          }) : (
+                            <span className="text-[11px] text-slate-400">—</span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  </React.Fragment>
                 );
               }) : (
                 <tr>
-                  <td colSpan="9" className="text-center text-slate-500 py-10">No matching scan candidates found. Try clearing filters.</td>
+                  <td colSpan="10" className="text-center text-slate-500 py-10">No matching scan candidates found.</td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
 
+        {/* Pagination Footer */}
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-slate-600">
+            <span>Rows per page:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              className="rounded border border-slate-300 bg-white px-2 py-1 font-mono"
+            >
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </div>
 
-
-
-
-
-
-
-
-
-          
-
-
-          
           <div className="flex items-center gap-1.5 font-mono">
             <button disabled={safePage <= 1} onClick={() => setPage(1)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">«</button>
             <button disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40">Prev</button>
