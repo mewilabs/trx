@@ -101,20 +101,58 @@
 
     const FALLBACK_SIGNAL_CLS = "bg-slate-100 text-slate-700 border-slate-300";
 
-    // ==================== SAMPLE FALLBACK DATA ====================
+    // ==================== SAMPLE FALLBACK DATA (FROM scan_Outputs CQ1:EG6) ====================
     const SAMPLE_DATA = [
       {
         "Date Screened": "25-Dec-2026",
         "Name": "Indoco Remedies Ltd",
         "Ticker": "INDOCO",
         "Sector": "Pharmaceuticals",
-        "Sub-Sector": "Pharmaceuticals",
+        "Sub_Sector": "Pharmaceuticals",
         "Market Cap": "2,120",
         "Close Price": "231.60",
         "PE Ratio": "-22.97",
         "PB Ratio": "2.27",
-        "Percentage Upside": "6.6",
-        "composite_score": "65.0",
+        "Percentage Upside": "6.65",
+        "Close_vs_21DMA": "14.10",
+        "SMA9_vs_21DMA": "-0.23",
+        "Dist_52W_High": "38.80",
+        "Range_Pos_21D": "0.54",
+        "Ret_1M_18Nov": "7.81%",
+        "RS_vs_NIFTY_1M": "9.89%",
+        "Adj_Buy_Ratio": "0.44",
+        "FCF_to_EV": "0.01",
+        "Upside_Capped": "6.65",
+        "Pledge_Penalty": "0.00",
+        "Score_Q — Quality, 25%": "35.27",
+        "Score_V — Valuation, 20%": "59.70",
+        "Score_G — Growth, 20%": "33.18",
+        "Score_I — Institutional & Governance, 20%": "50.00",
+        "Score_M — Momentum + Consensus, 15%": "53.21",
+        "Composite_Score": "45.38",
+        "Rank": "2",
+        "high52": "287.8",
+        "date_high52": "2-Sep-2026",
+        "24-Dec-2026": "250.39",
+        "23-Dec-2026": "222",
+        "18-Dec-2026": "231.6",
+        "17-Dec-2026": "229.95",
+        "16-Dec-2026": "231.09",
+        "15-Dec-2026": "235.26",
+        "14-Dec-2026": "234.43",
+        "11-Dec-2026": "237.45",
+        "10-Dec-2026": "238.3",
+        "9-Dec-2026": "241.95",
+        "8-Dec-2026": "240.36",
+        "7-Dec-2026": "240.33",
+        "4-Dec-2026": "244.97",
+        "3-Dec-2026": "229.72",
+        "2-Dec-2026": "231.9",
+        "1-Dec-2026": "228.06",
+        "30-Nov-2026": "226.52",
+        "27-Nov-2026": "233.15",
+        "26-Nov-2026": "235.62",
+        "25-Nov-2026": "232.26",
         "signals": "s1 Trend Stack, s2 Fresh X-Over, s2b 3D Sustain, s4 Dip-Buy, s5 200EMA Reclaim",
         "SCREENER": "https://www.screener.in/company/INDOCO#quarters",
         "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:INDOCO",
@@ -132,13 +170,51 @@
         "Name": "Bharat Bijlee Ltd",
         "Ticker": "BBL",
         "Sector": "Heavy Electrical Equipments",
-        "Sub-Sector": "Heavy Electrical Equipments",
+        "Sub_Sector": "Heavy Electrical Equipments",
         "Market Cap": "2,765",
         "Close Price": "2,435.10",
         "PE Ratio": "23.03",
         "PB Ratio": "1.36",
         "Percentage Upside": "",
-        "composite_score": "58.0",
+        "Close_vs_21DMA": "315.59",
+        "SMA9_vs_21DMA": "108.56",
+        "Dist_52W_High": "452.00",
+        "Range_Pos_21D": "0.81",
+        "Ret_1M_18Nov": "16.64%",
+        "RS_vs_NIFTY_1M": "18.73%",
+        "Adj_Buy_Ratio": "0.50",
+        "FCF_to_EV": "-0.07",
+        "Upside_Capped": "60.00",
+        "Pledge_Penalty": "0.00",
+        "Score_Q — Quality, 25%": "39.08",
+        "Score_V — Valuation, 20%": "77.74",
+        "Score_G — Growth, 20%": "46.36",
+        "Score_I — Institutional & Governance, 20%": "50.00",
+        "Score_M — Momentum + Consensus, 15%": "56.12",
+        "Composite_Score": "53.01",
+        "Rank": "1",
+        "high52": "3270",
+        "date_high52": "27-Apr-2026",
+        "24-Dec-2026": "2815",
+        "23-Dec-2026": "2582.8",
+        "18-Dec-2026": "2435.1",
+        "17-Dec-2026": "2446.6",
+        "16-Dec-2026": "2399.7",
+        "15-Dec-2026": "2418.2",
+        "14-Dec-2026": "2422",
+        "11-Dec-2026": "2470.6",
+        "10-Dec-2026": "2434.6",
+        "9-Dec-2026": "2442.2",
+        "8-Dec-2026": "2467.6",
+        "7-Dec-2026": "2483.1",
+        "4-Dec-2026": "2538.4",
+        "3-Dec-2026": "2590.4",
+        "2-Dec-2026": "2604.1",
+        "1-Dec-2026": "2576.9",
+        "30-Nov-2026": "2496.8",
+        "27-Nov-2026": "2461.7",
+        "26-Nov-2026": "2460",
+        "25-Nov-2026": "2413.4",
         "signals": "s1 Trend Stack, s2 Fresh X-Over, s2b 3D Sustain, s3 20D Breakout",
         "SCREENER": "https://www.screener.in/company/BBL#quarters",
         "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:BBL",
@@ -156,13 +232,51 @@
         "Name": "Jubilant Ingrevia Limited",
         "Ticker": "JUBLINGREA",
         "Sector": "Specialty Chemicals",
-        "Sub-Sector": "Specialty Chemicals",
+        "Sub_Sector": "Specialty Chemicals",
         "Market Cap": "9,040",
         "Close Price": "576.70",
         "PE Ratio": "31.42",
         "PB Ratio": "2.89",
-        "Percentage Upside": "54.4",
-        "composite_score": "54.0",
+        "Percentage Upside": "54.41",
+        "Close_vs_21DMA": "72.31",
+        "SMA9_vs_21DMA": "17.91",
+        "Dist_52W_High": "134.90",
+        "Range_Pos_21D": "0.58",
+        "Ret_1M_18Nov": "19.93%",
+        "RS_vs_NIFTY_1M": "22.02%",
+        "Adj_Buy_Ratio": "0.68",
+        "FCF_to_EV": "0.02",
+        "Upside_Capped": "54.41",
+        "Pledge_Penalty": "-4.25",
+        "Score_Q — Quality, 25%": "36.67",
+        "Score_V — Valuation, 20%": "42.14",
+        "Score_G — Growth, 20%": "33.40",
+        "Score_I — Institutional & Governance, 20%": "50.00",
+        "Score_M — Momentum + Consensus, 15%": "63.30",
+        "Composite_Score": "43.77",
+        "Rank": "3",
+        "high52": "795",
+        "date_high52": "22-Jul-2026",
+        "24-Dec-2026": "662.4",
+        "23-Dec-2026": "578",
+        "18-Dec-2026": "576.7",
+        "17-Dec-2026": "573.05",
+        "16-Dec-2026": "563.6",
+        "15-Dec-2026": "565.5",
+        "14-Dec-2026": "576.75",
+        "11-Dec-2026": "579.65",
+        "10-Dec-2026": "595.55",
+        "9-Dec-2026": "594.65",
+        "8-Dec-2026": "599.5",
+        "7-Dec-2026": "600.65",
+        "4-Dec-2026": "605.25",
+        "3-Dec-2026": "607.5",
+        "2-Dec-2026": "587.8",
+        "1-Dec-2026": "596.95",
+        "30-Nov-2026": "578.35",
+        "27-Nov-2026": "566.65",
+        "26-Nov-2026": "559.5",
+        "25-Nov-2026": "552.3",
         "signals": "s2 Fresh X-Over, s2b 3D Sustain, s3 20D Breakout, s5 200EMA Reclaim",
         "SCREENER": "https://www.screener.in/company/JUBLINGREA#quarters",
         "Trading View chart- custom": "https://in.tradingview.com/chart/c6WF4n2w/?symbol=NSE:JUBLINGREA",
@@ -222,20 +336,8 @@
     };
 
     const getScoreVal = (row) => {
-      const exact = getVal(
-        row,
-        "composite_score",
-        "Composite Score",
-        "Composite",
-        "Score",
-        "score",
-        "Comp Score",
-        "Overall Score",
-        "Total Score",
-        "SCORE"
-      );
+      const exact = getVal(row, "Composite_Score", "composite_score", "Composite Score", "Composite", "Score", "score", "Comp Score", "Overall Score", "Total Score", "SCORE");
       if (exact !== "") return exact;
-      // Fallback: first column whose name includes "composite" or ends with "score"
       for (const k of Object.keys(row)) {
         if (k.startsWith("_")) continue;
         const kl = k.toLowerCase();
@@ -264,6 +366,22 @@
     };
 
     const normalizeTicker = (t) => String(t ?? "").replace(/^NSE:/i, "").trim().toUpperCase();
+
+    const isDateHeader = (h) => /^\d{1,2}-[A-Za-z]{3}-\d{4}$/.test(String(h ?? "").trim());
+
+    const extractPriceHistory = (row) => {
+      const pts = [];
+      Object.keys(row).forEach((k) => {
+        if (!isDateHeader(k)) return;
+        const v = parseNum(row[k]);
+        if (!Number.isFinite(v) || v <= 0) return;
+        const d = new Date(k.replace(/-/g, " "));
+        if (Number.isNaN(d.getTime())) return;
+        pts.push({ label: k, ts: d.getTime(), close: v });
+      });
+      pts.sort((a, b) => a.ts - b.ts);
+      return pts;
+    };
 
     const getResearchLinks = (row) => [
       { short: "Scr", label: "Screener.in", url: getVal(row, "SCREENER") },
@@ -303,9 +421,7 @@
     const matchStrategyMeta = (token) => {
       const low = String(token ?? "").trim().toLowerCase();
       for (const m of STRATEGY_META) {
-        if (m.patterns.some((p) => low === p || low.startsWith(p + " ") || low.includes(p))) {
-          return m;
-        }
+        if (m.patterns.some((p) => low === p || low.startsWith(p + " ") || low.includes(p))) return m;
       }
       return { key: low, label: String(token).trim(), cls: FALLBACK_SIGNAL_CLS };
     };
@@ -318,43 +434,141 @@
         if (!clean) return;
         const meta = matchStrategyMeta(clean);
         const dedupeKey = meta.label.toLowerCase();
-        if (!seen.has(dedupeKey)) {
-          seen.add(dedupeKey);
-          found.push(meta);
-        }
+        if (!seen.has(dedupeKey)) { seen.add(dedupeKey); found.push(meta); }
       };
-
-      // 1. Combined signals / strategy column(s)
       const combined = getVal(row, "signals", "Signals", "Active Signals", "Strategy", "Strategies", "strategy_codes", "Signal Codes");
-      if (combined) {
-        String(combined).split(/[,;|]+/).map((x) => x.trim()).filter(Boolean).forEach(addSig);
-      }
-
-      // 2. Individual flag columns (e.g. s1, s2, s2b, s3, s4, s5, or columns starting with s1..s9)
+      if (combined) String(combined).split(/[,;|]+/).map((x) => x.trim()).filter(Boolean).forEach(addSig);
       Object.keys(row).forEach((k) => {
         const kl = k.trim().toLowerCase();
-        if (/^s\d+[a-z]?(\b|_|-|\s)/.test(kl) && isTruthyFlag(row[k])) {
-          addSig(k);
-        }
+        if (/^s\d+[a-z]?(\b|_|-|\s)/.test(kl) && isTruthyFlag(row[k])) addSig(k);
       });
-
       return found;
     };
 
     const extractStrategyExtras = (row) => {
       const extras = [];
       const kw = /^(s\d+[a-z]?\b|signal|strategy|scan|trigger|setup|entry|stop|sl\b|target|risk|rr\b|atr|ema|sma|rsi|adx|macd|breakout|sustain|reclaim|x-?over)/i;
-      const skip = new Set(["target price", "percentage upside", "trading view technicals"]);
+      const skip = new Set(["target price", "percentage upside", "trading view technicals", "sma9_vs_21dma"]);
       Object.keys(row).forEach((k) => {
         if (k.startsWith("_")) return;
         const kl = k.trim().toLowerCase();
         if (skip.has(kl)) return;
-        if (kw.test(kl) && row[k] !== "" && row[k] != null) {
-          extras.push({ label: k, value: String(row[k]).trim() });
-        }
+        if (kw.test(kl) && row[k] !== "" && row[k] != null) extras.push({ label: k, value: String(row[k]).trim() });
       });
       return extras;
     };
+
+    // ==================== INLINE SPARKLINE CHART ====================
+    function MiniSparkline({ points, high52 }) {
+      if (!points || points.length < 2) return <span className="text-slate-400 text-xs">—</span>;
+      const w = 96, h = 32, pad = 3;
+      const vals = points.map((p) => p.close);
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const span = max - min || 1;
+      const xAt = (i) => pad + (i / (points.length - 1)) * (w - pad * 2);
+      const yAt = (v) => pad + (1 - (v - min) / span) * (h - pad * 2);
+      const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.close).toFixed(1)}`).join(" ");
+      const up = vals[vals.length - 1] >= vals[0];
+      const stroke = up ? "#059669" : "#e11d48";
+      const last = points[points.length - 1];
+      return (
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="overflow-visible">
+          <path d={path} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={xAt(points.length - 1)} cy={yAt(last.close)} r="2.2" fill={stroke} />
+        </svg>
+      );
+    }
+
+    // ==================== INTERACTIVE PRICE HISTORY CHART ====================
+    function PriceHistoryChart({ points, high52, target }) {
+      const [show, setShow] = useState({ hi21: true, lo21: true, avg21: true, avg9: false, hi52: false, tgt: false });
+      const toggle = (k) => setShow((s) => ({ ...s, [k]: !s[k] }));
+      if (!points || points.length < 2) {
+        return <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">Not enough dated price columns in scan_Outputs to plot chart.</div>;
+      }
+
+      const closes = points.map((p) => p.close);
+      const hi21 = Math.max(...closes);
+      const lo21 = Math.min(...closes);
+      const avg21 = closes.reduce((a, b) => a + b, 0) / closes.length;
+      const last9 = closes.slice(-9);
+      const avg9 = last9.reduce((a, b) => a + b, 0) / last9.length;
+
+      const refs = [
+        { k: "hi21", label: "21d High", val: hi21, color: "#059669", dash: "4,3" },
+        { k: "lo21", label: "21d Low", val: lo21, color: "#e11d48", dash: "4,3" },
+        { k: "avg21", label: "21d Avg", val: avg21, color: "#2563eb", dash: "2,2" },
+        { k: "avg9", label: "9d Avg", val: avg9, color: "#7c3aed", dash: "2,2" },
+        { k: "hi52", label: "52W High", val: high52, color: "#d97706", dash: "6,3" },
+        { k: "tgt", label: "Target", val: target, color: "#0f172a", dash: "5,3" },
+      ].filter((r) => Number.isFinite(r.val) && r.val > 0);
+
+      const yVals = [...closes];
+      refs.forEach((r) => { if (show[r.k]) yVals.push(r.val); });
+      const minY = Math.min(...yVals) * 0.985;
+      const maxY = Math.max(...yVals) * 1.015;
+      const span = maxY - minY || 1;
+
+      const W = 720, H = 220, L = 52, R = 16, T = 16, B = 28;
+      const xAt = (i) => L + (i / (points.length - 1)) * (W - L - R);
+      const yAt = (v) => T + (1 - (v - minY) / span) * (H - T - B);
+      const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.close).toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${xAt(points.length - 1).toFixed(1)},${(H - B).toFixed(1)} L${xAt(0).toFixed(1)},${(H - B).toFixed(1)} Z`;
+      const up = closes[closes.length - 1] >= closes[0];
+      const stroke = up ? "#059669" : "#e11d48";
+      const fill = up ? "rgba(5,150,105,0.10)" : "rgba(225,29,72,0.10)";
+
+      return (
+        <div className="border border-slate-200 rounded-xl p-4 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Price History ({points.length} trading days: {points[0].label} → {points[points.length - 1].label})
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {refs.map((r) => (
+                <button
+                  key={r.k}
+                  onClick={() => toggle(r.k)}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${show[r.k] ? "text-white border-transparent" : "bg-slate-50 text-slate-500 border-slate-200"}`}
+                  style={show[r.k] ? { background: r.color } : {}}
+                >
+                  {r.label} ₹{fmtNum(r.val, 1)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto">
+            {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+              const y = T + t * (H - T - B);
+              const val = maxY - t * span;
+              return (
+                <g key={t}>
+                  <line x1={L} y1={y} x2={W - R} y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                  <text x={L - 6} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="JetBrains Mono, monospace">₹{val.toFixed(0)}</text>
+                </g>
+              );
+            })}
+            {refs.map((r) => show[r.k] && (
+              <g key={r.k}>
+                <line x1={L} y1={yAt(r.val)} x2={W - R} y2={yAt(r.val)} stroke={r.color} strokeWidth="1.2" strokeDasharray={r.dash} />
+                <text x={W - R - 2} y={yAt(r.val) - 3} textAnchor="end" fontSize="8.5" fill={r.color} fontWeight="700" fontFamily="JetBrains Mono, monospace">{r.label}</text>
+              </g>
+            ))}
+            <path d={areaPath} fill={fill} />
+            <path d={linePath} fill="none" stroke={stroke} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+            {points.map((p, i) => (
+              <circle key={p.label} cx={xAt(i)} cy={yAt(p.close)} r="2.6" fill="#fff" stroke={stroke} strokeWidth="1.5">
+                <title>{p.label}: ₹{p.close.toFixed(2)}</title>
+              </circle>
+            ))}
+            <text x={xAt(0)} y={H - 8} textAnchor="start" fontSize="9" fill="#64748b" fontFamily="JetBrains Mono, monospace">{points[0].label}</text>
+            <text x={xAt(Math.floor(points.length / 2))} y={H - 8} textAnchor="middle" fontSize="9" fill="#64748b" fontFamily="JetBrains Mono, monospace">{points[Math.floor(points.length / 2)].label}</text>
+            <text x={xAt(points.length - 1)} y={H - 8} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="JetBrains Mono, monospace">{points[points.length - 1].label}</text>
+          </svg>
+        </div>
+      );
+    }
 
     // ==================== SECTOR RS BADGE ====================
     function SectorRS({ value, url }) {
@@ -381,10 +595,10 @@
 
       const ticker = getVal(scrip, "Ticker");
       const name = getVal(scrip, "Name");
-      const subSector = getVal(scrip, "Sub-Sector", "Sector");
+      const subSector = getVal(scrip, "Sub_Sector", "Sub-Sector", "Sector");
       const mcap = parseNum(getVal(scrip, "Market Cap"));
       const capCat = getCapCategory(mcap);
-      const upside = parseNum(getVal(scrip, "Percentage Upside"));
+      const upside = parseNum(getVal(scrip, "Percentage Upside", "Upside_Capped"));
       const buyAnalysts = parseNum(getVal(scrip, "No. of analysts with buy reco"));
       const totalAnalysts = parseNum(getVal(scrip, "Total no. of analysts"));
       const buyPct = !Number.isNaN(buyAnalysts) && !Number.isNaN(totalAnalysts) && totalAnalysts > 0
@@ -431,24 +645,19 @@
             </div>
 
             <div className="p-5 sm:p-7 space-y-6 max-h-[75vh] overflow-y-auto">
-              {/* Strategy & Active Signals Section */}
               {(signals.length > 0 || strategyExtras.length > 0) && (
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">0. Strategy Signals &amp; Scan Attributes</h3>
                   {signals.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-3">
                       {signals.map((sig) => (
-                        <span key={sig.label} className={`px-3 py-1 rounded-full border text-xs font-semibold ${sig.cls}`}>
-                          {sig.label}
-                        </span>
+                        <span key={sig.label} className={`px-3 py-1 rounded-full border text-xs font-semibold ${sig.cls}`}>{sig.label}</span>
                       ))}
                     </div>
                   )}
                   {strategyExtras.length > 0 && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-                      {strategyExtras.slice(0, 15).map((item) => (
-                        <MetricCard key={item.label} label={item.label} value={item.value} />
-                      ))}
+                      {strategyExtras.slice(0, 15).map((item) => <MetricCard key={item.label} label={item.label} value={item.value} />)}
                     </div>
                   )}
                 </div>
@@ -530,8 +739,8 @@
       );
     }
 
-    // ==================== THEORY / STRATEGY SCORE MODAL ====================
-    function TheoryModal({ scrip, onClose }) {
+    // ==================== FUNDAMENTAL SCORE & PRICE CHART MODAL ====================
+    function ScoreModal({ scrip, onClose }) {
       useEffect(() => {
         const k = (e) => { if (e.key === "Escape") onClose(); };
         window.addEventListener("keydown", k);
@@ -542,20 +751,25 @@
 
       const ticker = getVal(scrip, "Ticker");
       const name = getVal(scrip, "Name");
-      const subSector = getVal(scrip, "Sub-Sector", "Sector");
+      const subSector = getVal(scrip, "Sub_Sector", "Sub-Sector", "Sector");
+      const rank = getVal(scrip, "Rank");
       const comp = parseNum(getScoreVal(scrip));
       const hasComp = Number.isFinite(comp);
       const tier = hasComp ? tierOf(comp) : null;
       const signals = extractSignals(scrip);
-      const strategyExtras = extractStrategyExtras(scrip);
-      const upside = parseNum(getVal(scrip, "Percentage Upside"));
+      const upside = parseNum(getVal(scrip, "Percentage Upside", "Upside_Capped"));
+      const target = parseNum(getVal(scrip, "Target price"));
+      const high52 = parseNum(getVal(scrip, "high52"));
+      const dateHigh52 = getVal(scrip, "date_high52");
+      const points = scrip._history || extractPriceHistory(scrip);
       const grad = `linear-gradient(90deg, ${[0, 45, 60, 75, 100].map((s) => `${scoreBg(s)} ${s}%`).join(", ")})`;
 
-      const sq = getPillarVal(scrip, "score_q", "Score_Q", "Quality Score", "score quality");
-      const sv = getPillarVal(scrip, "score_v", "Score_V", "Valuation Score", "score valuation");
-      const sg = getPillarVal(scrip, "score_g", "Score_G", "Growth Score", "score growth");
-      const si = getPillarVal(scrip, "score_i", "Score_I", "Institutional Score", "score institutional");
-      const sm = getPillarVal(scrip, "score_m", "Score_M", "Momentum Score", "score momentum");
+      const sq = getPillarVal(scrip, "Score_Q — Quality, 25%", "Score_Q", "score_q");
+      const sv = getPillarVal(scrip, "Score_V — Valuation, 20%", "Score_V", "score_v");
+      const sg = getPillarVal(scrip, "Score_G — Growth, 20%", "Score_G", "score_g");
+      const si = getPillarVal(scrip, "Score_I — Institutional & Governance, 20%", "Score_I", "score_i");
+      const sm = getPillarVal(scrip, "Score_M — Momentum + Consensus, 15%", "Score_M", "score_m");
+
       const pillarList = [
         { name: "Quality", w: 25, val: sq },
         { name: "Valuation", w: 20, val: sv },
@@ -563,6 +777,21 @@
         { name: "Institutional & Governance", w: 20, val: si },
         { name: "Momentum & Consensus", w: 15, val: sm },
       ].filter((p) => Number.isFinite(p.val));
+
+      const techCards = [
+        { label: "Close vs 21DMA", value: fmtNum(getVal(scrip, "Close_vs_21DMA")), tone: parseNum(getVal(scrip, "Close_vs_21DMA")) >= 0 ? "pos" : "neg" },
+        { label: "SMA9 vs 21DMA", value: fmtNum(getVal(scrip, "SMA9_vs_21DMA")), tone: parseNum(getVal(scrip, "SMA9_vs_21DMA")) >= 0 ? "pos" : "neg" },
+        { label: "Dist 52W High", value: fmtNum(getVal(scrip, "Dist_52W_High")) },
+        { label: "21D Range Pos", value: fmtNum(getVal(scrip, "Range_Pos_21D")) },
+        { label: "1M Ret (18 Nov)", value: getVal(scrip, "Ret_1M_18Nov") || "—", tone: parseNum(getVal(scrip, "Ret_1M_18Nov")) >= 0 ? "pos" : "neg" },
+        { label: "RS vs NIFTY 1M", value: getVal(scrip, "RS_vs_NIFTY_1M") || "—", tone: parseNum(getVal(scrip, "RS_vs_NIFTY_1M")) >= 0 ? "pos" : "neg" },
+        { label: "52W High", value: Number.isFinite(high52) ? `₹${fmtNum(high52, 1)}` : "—", sub: dateHigh52 },
+        { label: "Adj Buy Ratio", value: fmtNum(getVal(scrip, "Adj_Buy_Ratio")) },
+        { label: "FCF / EV", value: fmtNum(getVal(scrip, "FCF_to_EV")) },
+        { label: "Upside Capped", value: getVal(scrip, "Upside_Capped") ? `${fmtNum(getVal(scrip, "Upside_Capped"))}%` : "—" },
+        { label: "Pledge Penalty", value: fmtNum(getVal(scrip, "Pledge_Penalty")), tone: parseNum(getVal(scrip, "Pledge_Penalty")) < 0 ? "neg" : "" },
+        { label: "Rank", value: rank ? `#${rank}` : "—" },
+      ];
 
       const extLinks = getResearchLinks(scrip);
 
@@ -574,7 +803,8 @@
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">{ticker}</span>
                   {subSector && <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-white/10 text-slate-200">{subSector}</span>}
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{signals.length} active signal{signals.length === 1 ? "" : "s"}</span>
+                  {rank && <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400/30">Rank #{rank}</span>}
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{signals.length} signal{signals.length === 1 ? "" : "s"}</span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">{name}</h2>
                 {extLinks.length > 0 && (
@@ -603,6 +833,7 @@
             </div>
 
             <div className="p-5 sm:p-7 space-y-6 max-h-[78vh] overflow-y-auto">
+              {/* Composite Score Gauge */}
               {hasComp && (
                 <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-4">
@@ -613,8 +844,7 @@
                     <div className="flex-1 min-w-[220px]">
                       <div className="text-sm font-extrabold text-navy-900">{tier.n}</div>
                       <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                        Loaded directly from the <span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">{SHEET_TAB_NAME}</span> tab.
-                        Combine this score with the active strategy signals below to validate entry confirmation and risk-reward.
+                        Fundamental composite score computed from Quality (25%), Valuation (20%), Growth (20%), Institutional &amp; Governance (20%), and Momentum + Consensus (15%) in <span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">{SHEET_TAB_NAME}</span>.
                       </p>
                     </div>
                   </div>
@@ -632,30 +862,19 @@
                 </div>
               )}
 
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Triggered Strategy Signals</h3>
-                {signals.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {signals.map((sig) => (
-                      <span key={sig.label} className={`px-3 py-1.5 rounded-full border text-xs font-semibold ${sig.cls}`}>
-                        {sig.label}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-500">No individual strategy flags detected for this row.</p>
-                )}
-              </div>
+              {/* Interactive Price Chart */}
+              <PriceHistoryChart points={points} high52={high52} target={target} />
 
+              {/* 5-Pillar Fundamental Breakdown */}
               {pillarList.length > 0 && (
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Pillar Score Breakdown</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">5-Pillar Fundamental Score Breakdown</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {pillarList.map((pl) => (
                       <div key={pl.name} className="border border-slate-200 rounded-xl p-3.5">
                         <div className="flex items-baseline justify-between">
                           <span className="text-xs font-bold text-navy-900">{pl.name} <span className="font-normal text-slate-400">· {pl.w}%</span></span>
-                          <span className="font-mono text-sm font-bold" style={{ color: scoreBg(pl.val) }}>{pl.val.toFixed(1)}</span>
+                          <span className="font-mono text-sm font-bold" style={{ color: scoreBg(pl.val) }}>{pl.val.toFixed(2)}</span>
                         </div>
                         <div className="h-2 rounded-full bg-slate-100 mt-2 overflow-hidden">
                           <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, pl.val))}%`, background: scoreBg(pl.val) }}></div>
@@ -666,22 +885,36 @@
                 </div>
               )}
 
-              {strategyExtras.length > 0 && (
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Strategy &amp; Technical Fields in scan_Outputs</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {strategyExtras.slice(0, 12).map((item) => (
-                      <div key={item.label} className="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate" title={item.label}>{item.label}</div>
-                        <div className="text-sm font-bold font-mono text-navy-900 mt-0.5 truncate" title={item.value}>{item.value}</div>
-                      </div>
+              {/* Technical & Fundamental Inputs from CQ1:EG6 */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Technical &amp; Scoring Metrics (scan_Outputs)</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {techCards.map((c) => (
+                    <div key={c.label} className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{c.label}</div>
+                      <div className={`text-sm font-bold font-mono mt-0.5 tabular-nums ${c.tone === "pos" ? "text-emerald-700" : c.tone === "neg" ? "text-rose-700" : "text-navy-900"}`}>{c.value}</div>
+                      {c.sub && <div className="text-[10px] text-slate-400 mt-0.5">{c.sub}</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Active Strategy Signals */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Triggered Strategy Signals</h3>
+                {signals.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {signals.map((sig) => (
+                      <span key={sig.label} className={`px-3 py-1.5 rounded-full border text-xs font-semibold ${sig.cls}`}>{sig.label}</span>
                     ))}
                   </div>
-                </div>
-              )}
+                ) : (
+                  <p className="text-sm text-slate-500">No individual strategy flags detected for this row.</p>
+                )}
+              </div>
 
               <p className="text-[10px] text-slate-400 border-t border-slate-100 pt-3">
-                All fields rendered directly from the <span className="font-mono">{SHEET_TAB_NAME}</span> tab (without <span className="font-mono">price_data</span>). Educational only; not SEBI-registered investment advice.
+                All scores and daily close prices rendered directly from <span className="font-mono">{SHEET_TAB_NAME}</span> (no <span className="font-mono">price_data</span> lookup). Educational only; not SEBI-registered investment advice.
               </p>
             </div>
           </div>
@@ -691,7 +924,13 @@
 
     // ==================== MAIN APP ====================
     function App() {
-      const [rows, setRows] = useState(SAMPLE_DATA);
+      const [rows, setRows] = useState(() => SAMPLE_DATA.map((obj) => ({
+        ...obj,
+        _signals: extractSignals(obj),
+        _signalCount: extractSignals(obj).length,
+        _score: parseNum(getScoreVal(obj)),
+        _history: extractPriceHistory(obj),
+      })));
       const [syncStatus, setSyncStatus] = useState("INIT");
       const [syncMessage, setSyncMessage] = useState(`Connecting to '${SHEET_TAB_NAME}'…`);
       const [lastChecked, setLastChecked] = useState("");
@@ -700,16 +939,16 @@
       const [capFilter, setCapFilter] = useState("All");
       const [sectorFilter, setSectorFilter] = useState("All");
       const [signalFilter, setSignalFilter] = useState("All");
-      const [sortConfig, setSortConfig] = useState({ key: "_signalCount", dir: "desc" });
+      const [sortConfig, setSortConfig] = useState({ key: "_score", dir: "desc" });
 
       const [selectedScrip, setSelectedScrip] = useState(null);
-      const [selectedTheory, setSelectedTheory] = useState(null);
+      const [selectedScore, setSelectedScore] = useState(null);
 
       const loadFromSheets = async () => {
         setSyncStatus("INIT");
         setSyncMessage(`Loading '${SHEET_TAB_NAME}' from Google Sheets…`);
         try {
-          const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${SHEET_TAB_NAME}'!A:CZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=FORMATTED_VALUE`;
+          const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${SHEET_TAB_NAME}'!A:EG`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=FORMATTED_VALUE`;
           const res = await fetch(url, { cache: "no-store" });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const json = await res.json();
@@ -721,17 +960,19 @@
             .map((r) => {
               const obj = {};
               headers.forEach((h, i) => { if (h) obj[h] = r[i] ?? ""; });
-              // Fallbacks if Sheet uses positional sector columns BO/BP/BQ
               if (!obj._sector && headers.length > 66) obj._sector = String(r[66] ?? "").trim();
               if (obj._sectorRS === undefined && headers.length > 67) obj._sectorRS = r[67] ?? "";
               if (!obj._sectorLink && headers.length > 68) obj._sectorLink = String(r[68] ?? "").trim();
               obj._signals = extractSignals(obj);
               obj._signalCount = obj._signals.length;
               obj._score = parseNum(getScoreVal(obj));
+              obj._history = extractPriceHistory(obj);
               return obj;
             })
-            // Ignore blank, whitespace, or footer rows without a valid Ticker
-            .filter((obj) => normalizeTicker(getVal(obj, "Ticker")) !== "");
+            .filter((obj) => {
+              const tk = normalizeTicker(getVal(obj, "Ticker"));
+              return tk !== "" && tk !== "NIFTY_50" && tk !== "NIFTY 50";
+            });
 
           setRows(parsed);
           setSyncStatus("LIVE");
@@ -743,6 +984,7 @@
             _signals: extractSignals(obj),
             _signalCount: extractSignals(obj).length,
             _score: parseNum(getScoreVal(obj)),
+            _history: extractPriceHistory(obj),
           }));
           setRows(enriched);
           setSyncStatus("FALLBACK");
@@ -756,7 +998,7 @@
       const sectors = useMemo(() => {
         const set = new Set();
         rows.forEach((r) => {
-          const s = getVal(r, "Sector", "Sub-Sector") || r._sector;
+          const s = getVal(r, "Sub_Sector", "Sector", "Sub-Sector") || r._sector;
           if (s) set.add(String(s).trim());
         });
         return ["All", ...Array.from(set).sort()];
@@ -774,12 +1016,12 @@
           if (q) {
             const name = String(getVal(r, "Name")).toLowerCase();
             const ticker = String(getVal(r, "Ticker")).toLowerCase();
-            const sec = String(getVal(r, "Sector", "Sub-Sector") || r._sector || "").toLowerCase();
+            const sec = String(getVal(r, "Sub_Sector", "Sector", "Sub-Sector") || r._sector || "").toLowerCase();
             const sigText = (r._signals || []).map((s) => s.label.toLowerCase()).join(" ");
             if (!name.includes(q) && !ticker.includes(q) && !sec.includes(q) && !sigText.includes(q)) return false;
           }
           if (capFilter !== "All" && getCapCategory(getVal(r, "Market Cap")) !== capFilter) return false;
-          const secVal = String(getVal(r, "Sector", "Sub-Sector") || r._sector || "").trim();
+          const secVal = String(getVal(r, "Sub_Sector", "Sector", "Sub-Sector") || r._sector || "").trim();
           if (sectorFilter !== "All" && secVal !== sectorFilter) return false;
           if (signalFilter !== "All" && !(r._signals || []).some((s) => s.label === signalFilter)) return false;
           return true;
@@ -790,12 +1032,8 @@
           if (sortConfig.key === "_signalCount") { av = a._signalCount ?? 0; bv = b._signalCount ?? 0; }
           else if (sortConfig.key === "_score") { av = Number.isFinite(a._score) ? a._score : -999; bv = Number.isFinite(b._score) ? b._score : -999; }
           else { av = getVal(a, sortConfig.key); bv = getVal(b, sortConfig.key); }
-
-          const an = parseNum(av);
-          const bn = parseNum(bv);
-          let cmp = 0;
-          if (!Number.isNaN(an) && !Number.isNaN(bn)) cmp = an - bn;
-          else cmp = String(av ?? "").localeCompare(String(bv ?? ""));
+          const an = parseNum(av), bn = parseNum(bv);
+          let cmp = (!Number.isNaN(an) && !Number.isNaN(bn)) ? (an - bn) : String(av ?? "").localeCompare(String(bv ?? ""));
           return sortConfig.dir === "asc" ? cmp : -cmp;
         });
       }, [rows, search, capFilter, sectorFilter, signalFilter, sortConfig]);
@@ -886,6 +1124,7 @@
                     <tr>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Ticker")}>Ticker{sortArrow("Ticker")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Name")}>Company{sortArrow("Name")}</th>
+                      <th>21D Chart</th>
                       <th>Sector</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Market Cap")}>Market Cap{sortArrow("Market Cap")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Close Price")}>Price (₹){sortArrow("Close Price")}</th>
@@ -901,12 +1140,12 @@
                       const ticker = getVal(row, "Ticker");
                       const mcap = getVal(row, "Market Cap");
                       const cap = getCapCategory(mcap);
-                      const upside = parseNum(getVal(row, "Percentage Upside"));
+                      const upside = parseNum(getVal(row, "Percentage Upside", "Upside_Capped"));
                       const researchLinks = getResearchLinks(row);
                       const signals = row._signals || [];
                       const score = row._score;
-                      const sectorName = getVal(row, "Sector", "Sub-Sector") || row._sector || "—";
-                      const sectorRS = getVal(row, "Sector RS") || row._sectorRS;
+                      const sectorName = getVal(row, "Sub_Sector", "Sector", "Sub-Sector") || row._sector || "—";
+                      const sectorRS = getVal(row, "RS_vs_NIFTY_1M", "Sector RS") || row._sectorRS;
                       const sectorLink = row._sectorLink;
 
                       return (
@@ -918,7 +1157,7 @@
                                 {signals.length} signal{signals.length === 1 ? "" : "s"}
                               </div>
                             </td>
-                            <td className="max-w-[260px] align-top" onClick={(e) => e.stopPropagation()}>
+                            <td className="max-w-[230px] align-top" onClick={(e) => e.stopPropagation()}>
                               <div
                                 onClick={() => setSelectedScrip(row)}
                                 className="font-semibold text-slate-800 truncate cursor-pointer hover:text-emerald-700 transition"
@@ -943,8 +1182,13 @@
                                 </div>
                               )}
                             </td>
+                            <td className="align-top" onClick={(e) => { e.stopPropagation(); setSelectedScore(row); }} title="Click to open interactive price chart">
+                              <button className="p-1 rounded-lg hover:bg-slate-100 transition block">
+                                <MiniSparkline points={row._history} high52={parseNum(getVal(row, "high52"))} />
+                              </button>
+                            </td>
                             <td className="text-xs text-slate-600 align-top" onClick={(e) => e.stopPropagation()}>
-                              <div className="max-w-[180px]" style={{ whiteSpace: "normal" }}>{sectorName}</div>
+                              <div className="max-w-[160px]" style={{ whiteSpace: "normal" }}>{sectorName}</div>
                               <SectorRS value={sectorRS} url={sectorLink} />
                             </td>
                             <td className="align-top">
@@ -964,29 +1208,34 @@
                             <td className="align-top" onClick={(e) => e.stopPropagation()}>
                               {Number.isFinite(score) ? (
                                 <button
-                                  onClick={() => setSelectedTheory(row)}
+                                  onClick={() => setSelectedScore(row)}
                                   style={{ background: scoreBg(score) }}
-                                  title={`Composite score ${score.toFixed(1)} / 100 · ${tierOf(score).n}`}
+                                  title={`Fundamental Score ${score.toFixed(2)} / 100 · ${tierOf(score).n}`}
                                   className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:brightness-110 transition inline-flex items-center gap-1.5"
                                 >
                                   <span>SCORE</span>
                                   <span className="font-mono px-1.5 py-0.2 rounded bg-white/25">{score.toFixed(1)}</span>
                                 </button>
                               ) : (
-                                <span className="text-slate-400 font-mono text-xs">—</span>
+                                <button
+                                  onClick={() => setSelectedScore(row)}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 transition"
+                                >
+                                  Score
+                                </button>
                               )}
                             </td>
                             <td className="align-top" onClick={(e) => e.stopPropagation()}>
                               <div className="flex items-center gap-1.5">
                                 <button
-                                  onClick={() => setSelectedTheory(row)}
-                                  className="px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+                                  onClick={() => setSelectedScore(row)}
+                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
                                 >
-                                  Theory
+                                  Chart &amp; Score
                                 </button>
                                 <button
                                   onClick={() => setSelectedScrip(row)}
-                                  className="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition"
+                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition"
                                 >
                                   Detail
                                 </button>
@@ -994,14 +1243,11 @@
                             </td>
                           </tr>
                           <tr className="tags-row">
-                            <td colSpan="10">
+                            <td colSpan="11">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">SIGNALS:</span>
                                 {signals.length > 0 ? signals.map((sig) => (
-                                  <span
-                                    key={sig.label}
-                                    className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${sig.cls}`}
-                                  >
+                                  <span key={sig.label} className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${sig.cls}`}>
                                     {sig.label}
                                   </span>
                                 )) : (
@@ -1014,7 +1260,7 @@
                       );
                     }) : (
                       <tr>
-                        <td colSpan="10" className="text-center text-slate-500 py-10">No matching scan candidates found. Try clearing filters.</td>
+                        <td colSpan="11" className="text-center text-slate-500 py-10">No matching scan candidates found. Try clearing filters.</td>
                       </tr>
                     )}
                   </tbody>
@@ -1023,8 +1269,8 @@
             </div>
           </main>
 
-          {selectedTheory && (
-            <TheoryModal scrip={selectedTheory} onClose={() => setSelectedTheory(null)} />
+          {selectedScore && (
+            <ScoreModal scrip={selectedScore} onClose={() => setSelectedScore(null)} />
           )}
           <ScripDetailModal scrip={selectedScrip} onClose={() => setSelectedScrip(null)} />
         </div>
