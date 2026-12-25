@@ -16,7 +16,7 @@
 
   <!-- React 18 & Babel Standalone for Live Scan Table & Modals -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
@@ -70,23 +70,40 @@
       background-color: #f8fafc;
     }
 
-    .tab-btn { position: relative; transition: all 0.2s ease; }
+    .tab-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
     .tab-btn.active {
       background: #0f172a;
       color: #ffffff;
       box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.2);
     }
 
-    .tab-panel { display: none; animation: fadeSlide 0.25s ease-out; }
-    .tab-panel.active { display: block; }
+    .tab-panel {
+      display: none;
+      animation: fadeSlide 0.25s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
 
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; scroll-behavior: auto !important; animation: none !important; }
+      * {
+        transition: none !important;
+        scroll-behavior: auto !important;
+        animation: none !important;
+      }
     }
   </style>
 </head>
@@ -166,12 +183,24 @@
     <!-- TAB NAVIGATION -->
     <div class="bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm mb-6">
       <nav class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Equity Scan sections">
-        <button type="button" data-tab="overview" class="tab-btn active px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">All Screeners (9)</button>
-        <button type="button" data-tab="trend" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Trend &amp; Crossovers (s1, s2, s2b)</button>
-        <button type="button" data-tab="setups" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Breakout, Pullback &amp; Base (s3–s6)</button>
-        <button type="button" data-tab="gates" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Risk &amp; Timing Gates (n-list, m1)</button>
-        <button type="button" data-tab="combos" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Intraday &amp; Swing Combos</button>
-        <button type="button" data-tab="checklist" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Confidence Matrix</button>
+        <button type="button" data-tab="overview" class="tab-btn active px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          All Screeners (9)
+        </button>
+        <button type="button" data-tab="trend" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Trend &amp; Crossovers (s1, s2, s2b)
+        </button>
+        <button type="button" data-tab="setups" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Breakout, Pullback &amp; Base (s3–s6)
+        </button>
+        <button type="button" data-tab="gates" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Risk &amp; Timing Gates (n-list, m1)
+        </button>
+        <button type="button" data-tab="combos" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Intraday &amp; Swing Combos
+        </button>
+        <button type="button" data-tab="checklist" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Confidence Matrix
+        </button>
       </nav>
     </div>
 
@@ -186,19 +215,52 @@
       </div>
       <div class="flex items-center gap-2 text-xs text-slate-500">
         <span>Showing <strong id="visible-count" class="text-slate-800">9</strong> screeners</span>
-        <button id="expand-all-btn" type="button" class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium">Toggle Raw Clauses</button>
+        <button id="expand-all-btn" type="button" class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium">
+          Toggle Raw Clauses
+        </button>
       </div>
     </div>
 
     <!-- TAB PANELS -->
     <div id="tab-panels">
-      <section id="panel-overview" class="tab-panel active"><div id="cards-overview" class="grid grid-cols-1 gap-5"></div></section>
-      <section id="panel-trend" class="tab-panel"><div id="cards-trend" class="grid grid-cols-1 gap-5"></div></section>
-      <section id="panel-setups" class="tab-panel"><div id="cards-setups" class="grid grid-cols-1 gap-5"></div></section>
-      <section id="panel-gates" class="tab-panel"><div id="cards-gates" class="grid grid-cols-1 gap-5"></div></section>
-      <section id="panel-combos" class="tab-panel"><div class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="combos-grid"></div></section>
+      <section id="panel-overview" class="tab-panel active">
+        <div id="cards-overview" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <section id="panel-trend" class="tab-panel">
+        <div id="cards-trend" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <section id="panel-setups" class="tab-panel">
+        <div id="cards-setups" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <section id="panel-gates" class="tab-panel">
+        <div id="cards-gates" class="grid grid-cols-1 gap-5"></div>
+      </section>
+
+      <section id="panel-combos" class="tab-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="combos-grid"></div>
+
+        <div class="mt-6 rounded-xl bg-amber-50 border border-amber-200 p-5">
+          <h3 class="text-sm font-bold text-amber-900 flex items-center gap-2">
+            <span>Execution Guardrails &amp; Rules of Thumb</span>
+          </h3>
+          <ul class="mt-2.5 space-y-2 text-sm text-amber-900/90 list-disc pl-5">
+            <li><strong>Never skip <code class="font-mono-code">n-list</code> on swing trades:</strong> It blocks micro-caps (&lt; ₹500 Cr), negative quarterly PAT, and sub-5% operating margins.</li>
+            <li><strong>Dual-hour conviction rule:</strong> For pure intraday trades, any stock passing <code class="font-mono-code">m1-60m-momentum</code> at <em>both</em> 10:15 AM and 11:15 AM IST represents sustained participation.</li>
+            <li><strong>Risk-reward hierarchy:</strong> Use <code class="font-mono-code">s4-retest-pullback</code> and <code class="font-mono-code">s6-compression</code> for tight-stop entries; treat <code class="font-mono-code">s1-ema-stack</code> and <code class="font-mono-code">s2b-cross-3d-sustain</code> as structural watchlist builders.</li>
+            <li><strong>Manual check on <code class="font-mono-code">s5-200ema-reclaim</code>:</strong> Confirm the 200 EMA slope is flattening/rising and there is clear room before major overhead supply.</li>
+          </ul>
+        </div>
+      </section>
+
       <section id="panel-checklist" class="tab-panel">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100">
+            <h2 class="text-lg font-bold text-slate-900">Screener Confidence &amp; Role Matrix</h2>
+            <p class="text-sm text-slate-500 mt-1">Side-by-side comparison of timeframe, liquidity floor, core edge, and structural confidence level.</p>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
               <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
@@ -227,6 +289,7 @@
     Copied to clipboard
   </div>
 
+  <!-- SHARED HEADER / FOOTER INJECTION AND MENU BEHAVIOUR -->
   <script src="assets/js/layout.js"></script>
 
   <!-- LIVE SCAN RESULTS & POPUPS (REACT) -->
@@ -240,11 +303,8 @@
     const SCRIPS_TAB_NAME = "NSE_Scrips";
     const PRICE_TAB_NAME = "price_data";
 
-    // Column index helper (A=0 ... N=13, O=14, P=15 ... U=20 ... CP=93 ... CQ=94 ... CR=95 ... DM=116)
     const colToIdx = (col) => col.split("").reduce((acc, ch) => acc * 26 + (ch.charCodeAt(0) - 64), 0) - 1;
     const IDX_N = colToIdx("N");
-    const IDX_O = colToIdx("O");
-    const IDX_P = colToIdx("P");
     const IDX_U = colToIdx("U");
     const IDX_CP = colToIdx("CP");
     const IDX_CQ = colToIdx("CQ");
@@ -405,14 +465,6 @@
     ];
     const tierOf = (s) => TIERS.find((x) => s >= x.min);
 
-    const PILLARS = [
-      { k: "sq", name: "Quality", w: 25, peer: "sub-sector peers" },
-      { k: "sv", name: "Valuation", w: 20, peer: "sub-sector peers" },
-      { k: "sg", name: "Growth", w: 20, peer: "sub-sector peers" },
-      { k: "si", name: "Institutional & Governance", w: 20, peer: "sub-sector peers" },
-      { k: "sm", name: "Momentum & Consensus", w: 15, peer: "your watchlist" },
-    ];
-
     const parseRowPriceData = (cells, headers, fallbackPrice, totalScore) => {
       const now = new Date();
       const refYear = now.getUTCFullYear();
@@ -429,22 +481,21 @@
         return NaN;
       };
 
-      const dayHigh = parseNum(cells[IDX_O]);
-      const dayLow = parseNum(cells[IDX_P]);
-
       const nuVals = [];
       for (let i = IDX_N; i <= IDX_U; i++) {
-        const v = parseNum(cells[i]);
-        if (!Number.isFinite(v)) continue;
-        const h = i === IDX_O ? "dayHigh" : i === IDX_P ? "dayLow" : (headers[i] || "").trim();
-        nuVals.push({ i, h, v });
+        const h = (headers[i] || "").trim();
+        const rawCell = cells[i];
+        const v = parseNum(rawCell);
+        if (rawCell !== undefined && rawCell !== "") {
+          nuVals.push({ i, h, raw: rawCell, v });
+        }
       }
 
       const ltp = pickByHeader([/\bltp\b/, /\blast\b/, /close\s*price/]) || fb.ltp || NaN;
-      const high21 = pickByHeader([/21d?\s*high/, /high\s*21/]) || fb.high21 || NaN;
-      const low21 = pickByHeader([/21d?\s*low/, /low\s*21/]) || fb.low21 || NaN;
-      const avg21 = pickByHeader([/21.*(sma|avg|dma)/, /(sma|avg|dma).*21/]) || (nuVals.find((x) => x.i !== IDX_O && x.i !== IDX_P && /21|sma|avg/i.test(x.h))?.v) || fb.avg21 || NaN;
-      const avg9 = pickByHeader([/9.*(ema|sma|avg|dma)/, /(ema|sma|avg|dma).*9/]) || (nuVals.find((x) => x.i !== IDX_O && x.i !== IDX_P && /\b9\b|ema/i.test(x.h))?.v) || fb.avg9 || NaN;
+      const high21 = pickByHeader([/21d?\s*high/, /high\s*21/, /\bhigh\b/]) || (nuVals.find((x) => /high/i.test(x.h))?.v) || fb.high21 || NaN;
+      const low21 = pickByHeader([/21d?\s*low/, /low\s*21/, /\blow\b/]) || (nuVals.find((x) => /low/i.test(x.h))?.v) || fb.low21 || NaN;
+      const avg21 = pickByHeader([/21.*(sma|avg|dma)/, /(sma|avg|dma).*21/]) || (nuVals.find((x) => /21|sma|avg/i.test(x.h))?.v) || fb.avg21 || NaN;
+      const avg9 = pickByHeader([/9.*(ema|sma|avg|dma)/, /(ema|sma|avg|dma).*9/]) || (nuVals.find((x) => /\b9\b|ema/i.test(x.h))?.v) || fb.avg9 || NaN;
 
       let high52 = parseNum(cells[IDX_CP]);
       let high52Date = parseSheetDate(cells[IDX_CQ], refYear);
@@ -495,8 +546,6 @@
         pts,
         dropped: rawPts.length ? Math.max(0, rawPts.length - pts.length) : (fb.dropped || 0),
         ltp: latestPt,
-        dayHigh: Number.isFinite(dayHigh) ? dayHigh : NaN,
-        dayLow: Number.isFinite(dayLow) ? dayLow : NaN,
         high21,
         low21,
         avg21,
@@ -560,6 +609,14 @@
       return map;
     };
 
+    const PILLARS = [
+      { k: "sq", name: "Quality", w: 25 },
+      { k: "sv", name: "Valuation", w: 20 },
+      { k: "sg", name: "Growth", w: 20 },
+      { k: "si", name: "Institutional & Governance", w: 20 },
+      { k: "sm", name: "Momentum & Consensus", w: 15 },
+    ];
+
     const analyse = (p, target) => {
       const pts = p.pts || [], has = pts.length >= 2;
       const L = has ? pts[pts.length - 1] : null, F = has ? pts[0] : null;
@@ -574,21 +631,12 @@
         ? ((last - p.low21) / (p.high21 - p.low21)) * 100 : NaN);
       const upside = Number.isFinite(p.upCap) ? p.upCap : (Number.isFinite(target) && Number.isFinite(last) ? pct(target, last) : NaN);
       const upsideRaw = Number.isFinite(target) && Number.isFinite(last) ? pct(target, last) : NaN;
-      const daysSince = has && p.high52Date ? Math.round((L.d - p.high52Date) / 864e5) : null;
-      let vol = NaN, move = NaN;
-      if (has) {
-        const r = pts.slice(1).map((x, i) => Math.log(x.v / pts[i].v));
-        const mu = r.reduce((s, x) => s + x, 0) / r.length;
-        vol = Math.sqrt(r.reduce((s, x) => s + (x - mu) ** 2, 0) / Math.max(1, r.length - 1)) * 100;
-        move = pct(last, F.v);
-      }
-      const ret1m = sh(p.ret1m, move), rs = sh(p.rs, NaN);
       const checks = [
-        { t: "Price vs 21-day average", s: Number.isFinite(vs21) ? (vs21 > 0.5 ? 1 : vs21 < -0.5 ? -1 : 0) : 0, d: `${pctS(vs21)} vs ${inr(p.avg21)}` },
-        { t: "9-day EMA vs 21-day average", s: Number.isFinite(ma) ? (ma > 0.5 ? 1 : ma < -0.5 ? -1 : 0) : 0, d: `${pctS(ma)} (momentum)` },
-        { t: "Position in 21-day range", s: Number.isFinite(range) ? (range >= 66 ? 1 : range <= 33 ? -1 : 0) : 0, d: Number.isFinite(range) ? `${range.toFixed(0)}% of the band` : "—" },
-        { t: "Distance from 52-week high", s: Number.isFinite(fromHigh) ? (fromHigh >= -7 ? 1 : fromHigh <= -20 ? -1 : 0) : 0, d: `${pctS(fromHigh)} from ${inr(p.high52)}` },
-        { t: "Target upside (capped)", s: Number.isFinite(upside) ? (upside >= 10 ? 1 : upside < 0 ? -1 : 0) : 0, d: Number.isFinite(upside) ? pctS(upside) : "No target available" },
+        { t: "Price vs 21-day average", s: Number.isFinite(vs21) ? (vs21 > 0.5 ? 1 : vs21 < -0.5 ? -1 : 0) : 0 },
+        { t: "9-day EMA vs 21-day average", s: Number.isFinite(ma) ? (ma > 0.5 ? 1 : ma < -0.5 ? -1 : 0) : 0 },
+        { t: "Position in 21-day range", s: Number.isFinite(range) ? (range >= 66 ? 1 : range <= 33 ? -1 : 0) : 0 },
+        { t: "Distance from 52-week high", s: Number.isFinite(fromHigh) ? (fromHigh >= -7 ? 1 : fromHigh <= -20 ? -1 : 0) : 0 },
+        { t: "Target upside (capped)", s: Number.isFinite(upside) ? (upside >= 10 ? 1 : upside < 0 ? -1 : 0) : 0 },
       ];
       const score = checks.reduce((s, c) => s + c.s, 0);
       const verdict =
@@ -597,17 +645,17 @@
         score >= -1 ? { label: "HOLD", cls: "bg-amber-500" } :
         score >= -3 ? { label: "REDUCE", cls: "bg-orange-500" } :
                       { label: "SELL", cls: "bg-rose-600" };
-      return { has, last, L, F, vs21, vs9, ma, fromHigh, daysSince, range, upside, upsideRaw, vol, move, ret1m, rs, checks, score, verdict, n: pts.length };
+      return { has, last, L, F, vs21, vs9, ma, fromHigh, range, upside, upsideRaw, score, verdict };
     };
 
     const stance = (comp, ts, tv) => {
       const D = (label, cls, text) => ({ label, cls, text });
-      if (!Number.isFinite(comp)) return D(tv.label, tv.cls, "Based on price action only. No composite score is available for this scrip.");
+      if (!Number.isFinite(comp)) return D(tv.label, tv.cls, "Based on price action only.");
       const t = tierOf(comp).t;
-      if (t === 1) return ts >= -1 ? D("BUY", "bg-emerald-600", "Fundamentals, institutional flows and momentum are aligned.") : D("BUY ON DIPS", "bg-emerald-500", "High-conviction fundamentals, but the price tape is soft.");
-      if (t === 2) return ts >= 2 ? D("BUY", "bg-emerald-500", "A solid profile and price action is confirming it.") : ts >= -1 ? D("HOLD", "bg-amber-500", "Constructive profile. Add on a technical trigger.") : D("HOLD · WAIT", "bg-amber-500", "Wait for the price to reclaim its 21-day average.");
-      if (t === 3) return ts >= 3 ? D("HOLD", "bg-amber-500", "Mixed fundamentals carried by momentum.") : ts <= -2 ? D("AVOID NEW MONEY", "bg-orange-500", "Conflicting signals and a weak tape.") : D("HOLD", "bg-amber-500", "Conflicting signals. Wait for a catalyst.");
-      return ts >= 2 ? D("TACTICAL ONLY", "bg-amber-600", "Fundamentals are weak; treat strictly as a short-term trade.") : D("AVOID / REVIEW", "bg-rose-600", "Broad weakness across quality, growth, governance or trend.");
+      if (t === 1) return ts >= -1 ? D("BUY", "bg-emerald-600", "Fundamentals, flows and momentum are aligned.") : D("BUY ON DIPS", "bg-emerald-500", "High-conviction fundamentals, soft tape.");
+      if (t === 2) return ts >= 2 ? D("BUY", "bg-emerald-500", "Solid profile confirmed by price action.") : D("HOLD", "bg-amber-500", "Constructive profile; wait for trigger.");
+      if (t === 3) return ts >= 3 ? D("HOLD", "bg-amber-500", "Mixed fundamentals carried by momentum.") : D("HOLD", "bg-amber-500", "Conflicting signals; wait for a catalyst.");
+      return ts >= 2 ? D("TACTICAL ONLY", "bg-amber-600", "Weak fundamentals; short-term trade only.") : D("AVOID / REVIEW", "bg-rose-600", "Broad weakness across quality and trend.");
     };
 
     const story = (a, p, name, target) => {
@@ -615,49 +663,38 @@
       const out = [];
       if (Number.isFinite(p.comp)) {
         const sc = PILLARS.map((x) => ({ n: x.name, s: p[x.k] })).filter((x) => Number.isFinite(x.s)).sort((x, y) => y.s - x.s);
-        const rankText = Number.isFinite(p.rank) && Number.isFinite(p.total) ? `, ranking #${p.rank} of ${p.total}` : "";
-        out.push(`${nm} scores ${p.comp.toFixed(1)} (${tierOf(p.comp).n.split(" · ")[1]})${rankText}.` +
-          (sc.length > 1 ? ` Strongest pillar: ${sc[0].n} (${sc[0].s.toFixed(0)}); weakest: ${sc[sc.length - 1].n} (${sc[sc.length - 1].s.toFixed(0)}).` : ""));
+        out.push(`${nm} scores ${p.comp.toFixed(1)} (${tierOf(p.comp).n.split(" · ")[1]}).` + (sc.length > 1 ? ` Strongest: ${sc[0].n} (${sc[0].s.toFixed(0)}); weakest: ${sc[sc.length - 1].n} (${sc[sc.length - 1].s.toFixed(0)}).` : ""));
       }
       if (Number.isFinite(a.last)) {
-        out.push(`Last close ${inr(a.last)} (${a.has ? fmtDF(a.L.d) : "sheet snapshot"})${Number.isFinite(p.high52) ? `, ${Math.abs(a.fromHigh || 0).toFixed(1)}% below 52w high (${inr(p.high52)})` : ""}.`);
+        const h52DateStr = p.high52Date ? ` on ${fmtDF(p.high52Date)}` : "";
+        out.push(`Last close ${inr(a.last)} (${a.has ? fmtDF(a.L.d) : "sheet snapshot"})${Number.isFinite(p.high52) ? `, ${Math.abs(a.fromHigh || 0).toFixed(1)}% from 52w high (${inr(p.high52)}${h52DateStr})` : ""}.`);
       }
       if (Number.isFinite(a.vs21) && Number.isFinite(p.avg21)) {
-        out.push(`Price is ${Math.abs(a.vs21).toFixed(1)}% ${a.vs21 >= 0 ? "above" : "below"} 21d avg (${inr(p.avg21)}). 9d EMA vs 21d avg is ${pctS(a.ma)}.`);
+        out.push(`Price is ${Math.abs(a.vs21).toFixed(1)}% ${a.vs21 >= 0 ? "above" : "below"} 21d avg (${inr(p.avg21)}). 9d EMA vs 21d avg: ${pctS(a.ma)}.`);
       }
-      if (Number.isFinite(p.dayHigh) || Number.isFinite(p.dayLow)) {
-        out.push(`Session range: dayLow ${inr(p.dayLow)} to dayHigh ${inr(p.dayHigh)}.`);
-      }
-      if (Number.isFinite(a.upsideRaw)) out.push(`Consensus target ${inr(target)} implies ${pctS(a.upsideRaw)}.`);
+      if (Number.isFinite(a.upsideRaw)) out.push(`Analysts' Target ${inr(target)} implies ${pctS(a.upsideRaw)}.`);
       return out;
     };
 
-    // Shared helper to render all raw chartink_scan_Output row fields cleanly
-    function ScanOutputFieldsGrid({ row }) {
-      const rawObj = row?._scanRow || row;
-      if (!rawObj) return null;
-      const entries = Object.entries(rawObj).filter(([k]) => !k.startsWith("_"));
-      if (!entries.length) return null;
-      return (
-        <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70">
-          <div className="flex items-center justify-between mb-2.5">
-            <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              All Fields from {SCAN_TAB_NAME} ({entries.length})
-            </h4>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
-            {entries.map(([k, v]) => (
-              <div key={k} className="bg-white border border-slate-200/80 rounded-lg px-2.5 py-1.5 text-xs">
-                <div className="text-[10px] font-semibold text-slate-400 truncate" title={k}>{k}</div>
-                <div className="font-mono text-slate-800 break-all mt-0.5">{v === "" || v == null ? "—" : String(v)}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
+    const getScanOutputEntries = (scrip) => {
+      const headers = scrip?._rawHeaders || [];
+      const cells = scrip?._rawCells || [];
+      const entries = [];
+      headers.forEach((h, i) => {
+        const key = cleanKey(h);
+        const val = cells[i];
+        if (!key || val === "" || val == null) return;
+        entries.push({ idx: i, key, val: String(val) });
+      });
+      if (!entries.length && scrip?._scanObj) {
+        Object.entries(scrip._scanObj).forEach(([k, v], i) => {
+          if (v !== "" && v != null) entries.push({ idx: i, key: k, val: String(v) });
+        });
+      }
+      return entries;
+    };
 
-    // ==================== INVESTMENT THEORY MODAL ====================
+    // ==================== MODALS ====================
     function InvestmentTheoryModal({ scrip, signals, price, onClose }) {
       useEffect(() => {
         const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -683,173 +720,156 @@
               <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white">✕</button>
             </div>
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-              {signals.map((sig) => (
+              {signals.length > 0 ? signals.map((sig) => (
                 <div key={sig.key} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="text-xs font-bold text-slate-800">{sig.full}</div>
                   <p className="text-xs text-slate-600 mt-0.5">{sig.theory}</p>
                 </div>
-              ))}
-              {price && (Number.isFinite(price.dayLow) || Number.isFinite(price.dayHigh) || Number.isFinite(price.high52)) && (
+              )) : (
+                <p className="text-sm text-slate-500">No active signal flags on this row.</p>
+              )}
+              {price && (Number.isFinite(price.low21) || Number.isFinite(price.high52)) && (
                 <p className="text-xs font-mono text-slate-600">
-                  dayLow {inr(price.dayLow)} · 21d Avg {inr(price.avg21)} · dayHigh {inr(price.dayHigh)} · 52W High {inr(price.high52)}{price.high52Date ? ` (${fmtDF(price.high52Date)})` : ""}
+                  Support {inr(price.low21)} · 21d Avg {inr(price.avg21)} · High {inr(price.high21)} · 52W High {inr(price.high52)}{price.high52Date ? ` (${fmtDF(price.high52Date)})` : ""}
                 </p>
               )}
-              <ScanOutputFieldsGrid row={scrip} />
             </div>
           </div>
         </div>
       );
     }
 
-    // ==================== FULL VIEW DETAIL MODAL (NSE_SCRIPS.HTML PARITY + SCAN FIELDS) ====================
     function ScripDetailModal({ scrip, onClose }) {
+      const [fieldFilter, setFieldFilter] = useState("");
       useEffect(() => {
         const onKey = (e) => { if (e.key === "Escape") onClose(); };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
       }, [onClose]);
-
       if (!scrip) return null;
 
       const ticker = getVal(scrip, "Ticker", "Symbol", "NSE Symbol");
       const name = getVal(scrip, "Name", "Company Name") || ticker;
-      const subSector = scrip._sector || getVal(scrip, "Sub-Sector", "Sector");
-      const mcap = parseNum(getVal(scrip, "Market Cap"));
-      const capCat = getCapCategory(mcap);
-      const upside = parseNum(getVal(scrip, "Percentage Upside"));
-      const buyAnalysts = parseNum(getVal(scrip, "No. of analysts with buy reco"));
-      const totalAnalysts = parseNum(getVal(scrip, "Total no. of analysts"));
-      const buyPct = !Number.isNaN(buyAnalysts) && !Number.isNaN(totalAnalysts) && totalAnalysts > 0
-        ? Math.round((buyAnalysts / totalAnalysts) * 100) : null;
-
-      const MetricCard = ({ label, value, sub, tone }) => (
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</div>
-          <div className={`text-sm sm:text-base font-extrabold font-mono mt-0.5 tabular-nums ${tone === 'pos' ? 'text-emerald-700' : tone === 'neg' ? 'text-rose-700' : 'text-slate-900'}`}>{value}</div>
-          {sub && <div className="text-[11px] text-slate-500 mt-0.5">{sub}</div>}
-        </div>
-      );
-
+      const sector = scrip._sector || getVal(scrip, "Sector", "Sub-Sector");
       const extLinks = getResearchLinks(scrip);
+      const signals = scrip._signals || [];
+      const p = scrip._pricePayload || {};
+
+      const allEntries = useMemo(() => {
+        const hidden = new Set(["_sector", "_sectorRS", "_sectorLink", "_signals", "_ticker", "_totalScore", "_pricePayload", "_rawHeaders", "_rawCells", "_scanObj"]);
+        return Object.entries(scrip)
+          .filter(([k, v]) => !hidden.has(k) && v !== "" && v != null)
+          .map(([k, v]) => ({ key: k, val: String(v) }))
+          .filter((item) => !fieldFilter.trim() || item.key.toLowerCase().includes(fieldFilter.toLowerCase()) || item.val.toLowerCase().includes(fieldFilter.toLowerCase()));
+      }, [scrip, fieldFilter]);
+
+      const kpis = [
+        { label: "Market Cap", value: fmtCr(getVal(scrip, "Market Cap")), sub: getCapCategory(getVal(scrip, "Market Cap")) },
+        { label: "Close Price", value: `₹${fmtNum(getVal(scrip, "Close Price"))}`, sub: "Latest scan close" },
+        { label: "P/E Ratio", value: fmtNum(getVal(scrip, "PE Ratio")), sub: "Price / Earnings" },
+        { label: "P/B Ratio", value: fmtNum(getVal(scrip, "PB Ratio")), sub: "Price / Book" },
+        { label: "Analysts' Target", value: `₹${fmtNum(getVal(scrip, "Target price", "Target Price"))}`, sub: `Upside: ${pctS(parseNum(getVal(scrip, "Percentage Upside")))}` },
+        { label: "ROE / ROCE", value: `${fmtNum(getVal(scrip, "ROE"), 1)}% / ${fmtNum(getVal(scrip, "ROCE"), 1)}%`, sub: "Return ratios" },
+        { label: "52W High", value: inr(p.high52), sub: p.high52Date ? fmtDF(p.high52Date) : "Sheet CP" },
+        { label: "Composite Score", value: Number.isFinite(scrip._totalScore) ? scrip._totalScore.toFixed(1) : "—", sub: scrip._sectorRS ? `Sector RS ${fmtNum(scrip._sectorRS, 1)}` : "Score" },
+      ];
 
       return (
         <div className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
           <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-slate-900 text-white px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-slate-900 text-white px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">{ticker}</span>
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-white/10 text-slate-200">{capCat}</span>
-                  <span className="text-[11px] text-slate-400 font-mono">Screened: {getVal(scrip, "Date Screened") || "—"}</span>
+                  {sector && <span className="text-xs px-2.5 py-0.5 rounded bg-white/10 text-slate-200">{sector}</span>}
+                  <span className="text-xs font-mono text-slate-400">{signals.length} active signal{signals.length === 1 ? "" : "s"}</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">{name}</h2>
-                <p className="text-xs sm:text-sm text-slate-300 mt-0.5">{subSector}</p>
+                <h2 className="text-xl sm:text-2xl font-extrabold mt-2">{name}</h2>
               </div>
-              <div className="flex items-center gap-4 self-start sm:self-center">
-                <div className="text-left sm:text-right">
-                  <div className="text-xs text-slate-400">Close Price</div>
-                  <div className="text-2xl font-extrabold font-mono tabular-nums">₹{fmtNum(getVal(scrip, "Close Price"))}</div>
-                  <div className={`text-xs font-mono font-semibold ${upside >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    Target: {getVal(scrip, "Target price") || "—"} ({!Number.isNaN(upside) ? `${upside >= 0 ? '+' : ''}${upside.toFixed(1)}%` : "—"})
-                  </div>
-                </div>
-                <button onClick={onClose} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">✕</button>
-              </div>
+              <button onClick={onClose} className="self-start sm:self-center p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">✕</button>
             </div>
 
-            <div className="p-5 sm:p-7 space-y-6 max-h-[75vh] overflow-y-auto">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Valuation &amp; Sector-Relative Ratios</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-                  <MetricCard label="Market Cap" value={fmtCr(mcap)} />
-                  <MetricCard label="Enterprise Value" value={fmtCr(getVal(scrip, "Enterprise Value"))} />
-                  <MetricCard label="P/E Ratio" value={fmtNum(getVal(scrip, "PE Ratio"))} sub={`Sector: ${fmtNum(getVal(scrip, "Sector PE"))}`} />
-                  <MetricCard label="TTM / Fwd P/E" value={`${fmtNum(getVal(scrip, "TTM PE Ratio"))} / ${fmtNum(getVal(scrip, "Forward PE Ratio"))}`} />
-                  <MetricCard label="P/B Ratio" value={fmtNum(getVal(scrip, "PB Ratio"))} sub={`Sector: ${fmtNum(getVal(scrip, "Sector PB"))}`} />
-                  <MetricCard label="Dividend Yield" value={`${fmtNum(getVal(scrip, "Dividend Yield"))}%`} sub={`Sector: ${fmtNum(getVal(scrip, "Sector Dividend Yield"))}%`} />
-                  <MetricCard label="PE / TTM PE" value={fmtNum(getVal(scrip, "PE Ratio/ TTM PE Ratio"))} />
-                  <MetricCard label="PE / Sector PE" value={fmtNum(getVal(scrip, "PE Ratio / Sector PE"))} tone={parseNum(getVal(scrip, "PE Ratio / Sector PE")) <= 1 ? 'pos' : ''} />
-                  <MetricCard label="PE / Fwd PE" value={fmtNum(getVal(scrip, "PE Ratio/ Forward PE ratio"))} />
-                  <MetricCard label="PB / Sector PB" value={fmtNum(getVal(scrip, "PB Ratio/Sector PB"))} />
-                </div>
+            <div className="p-5 sm:p-6 space-y-6 max-h-[78vh] overflow-y-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {kpis.map((k) => (
+                  <div key={k.label} className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{k.label}</div>
+                    <div className="font-mono font-extrabold text-slate-900 mt-0.5 tabular-nums">{k.value}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">{k.sub}</div>
+                  </div>
+                ))}
               </div>
 
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">2. Financials, Growth &amp; Cash Flow (₹ Cr)</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-                  <MetricCard label="Total Revenue (FY)" value={fmtNum(getVal(scrip, "Total Revenue"), 0)} sub={`Qtr: ${fmtNum(getVal(scrip, "Total revenue (Q)"), 0)}`} />
-                  <MetricCard label="Net Income (FY)" value={fmtNum(getVal(scrip, "Net Income"), 0)} sub={`Qtr: ${fmtNum(getVal(scrip, "Net Income (Q)"), 0)}`} />
-                  <MetricCard label="EPS (₹)" value={`₹${fmtNum(getVal(scrip, "Earnings Per Share"))}`} sub={`Earning Power: ${fmtNum(getVal(scrip, "Earning Power"))}%`} />
-                  <MetricCard label="1Y Hist Rev Gr." value={`${fmtNum(getVal(scrip, "1Y Historical Revenue Growth"))}%`} tone={parseNum(getVal(scrip, "1Y Historical Revenue Growth")) >= 0 ? 'pos' : 'neg'} />
-                  <MetricCard label="1Y Fwd Rev Gr." value={`${fmtNum(getVal(scrip, "1Y Forward Revenue Growth"))}%`} tone={parseNum(getVal(scrip, "1Y Forward Revenue Growth")) >= 0 ? 'pos' : 'neg'} />
-                  <MetricCard label="Free Cash Flow" value={fmtNum(getVal(scrip, "Free Cash Flow"), 0)} tone={parseNum(getVal(scrip, "Free Cash Flow")) >= 0 ? 'pos' : 'neg'} />
-                  <MetricCard label="Total Debt" value={fmtNum(getVal(scrip, "Total Debt"), 0)} sub={`D/E: ${fmtNum(getVal(scrip, "Debt to Equity"))}`} />
-                  <MetricCard label="Total Equity" value={fmtNum(getVal(scrip, "Total Equity"), 0)} sub={`Reserves: ${fmtNum(getVal(scrip, "Reserves & Surplus"), 0)}`} />
-                  <MetricCard label="CapEx" value={fmtNum(getVal(scrip, "Capital Expenditure"), 0)} />
-                  <MetricCard label="Cash Div Paid" value={fmtNum(getVal(scrip, "Total Cash Dividend Paid"), 0)} />
+              {signals.length > 0 && (
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Active Signals</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {signals.map((sig) => (
+                      <span key={sig.key} title={sig.theory} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${sig.cls}`}>
+                        <span className="font-mono opacity-75">{sig.code}</span>
+                        <span>{sig.full}</span>
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">3. Shareholding &amp; Smart Money</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-                  <MetricCard label="Promoter Holding" value={`${fmtNum(getVal(scrip, "Promoter Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "Promoter Holding Change – 3M"))}%`} />
-                  <MetricCard label="Pledged Promoter" value={`${fmtNum(getVal(scrip, "Pledged Promoter Holdings"))}%`} tone={parseNum(getVal(scrip, "Pledged Promoter Holdings")) > 0 ? 'neg' : 'pos'} />
-                  <MetricCard label="DII Holding" value={`${fmtNum(getVal(scrip, "Domestic Institutional Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "DII Holding Change – 3M"))}%`} />
-                  <MetricCard label="FII Holding" value={`${fmtNum(getVal(scrip, "Foreign Institutional Holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "FII Holding Change – 3M"))}%`} />
-                  <MetricCard label="Mutual Fund" value={`${fmtNum(getVal(scrip, "Mutual Fund Holding"))}%`} sub={`6M Chg: ${fmtNum(getVal(scrip, "MF Holding Change – 6M"))}%`} />
-                  <MetricCard label="Total Inst. (37)" value={`${fmtNum(getVal(scrip, "37_Total Institutional holding"))}%`} sub={`3M Chg: ${fmtNum(getVal(scrip, "38_Change in Institutional holding 3 M"))}%`} />
-                  <MetricCard label="Retail Holding" value={`${fmtNum(getVal(scrip, "Retail Investor Holding"))}%`} />
-                  <MetricCard label="Delivery Volume" value={fmtNum(getVal(scrip, "Delivery Volume"), 0)} />
-                  <MetricCard label="Insider Trades 1M" value={getVal(scrip, "Insider Trades - 1M Cumulative") || "—"} />
-                  <MetricCard label="Bulk Deals 1M" value={getVal(scrip, "Bulk Deals - 1M Cumulative") || "—"} />
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">4. Analyst Consensus &amp; Quality</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <MetricCard label="Analyst Coverage" value={`${getVal(scrip, "No. of analysts with buy reco") || "—"} / ${getVal(scrip, "Total no. of analysts") || "—"}`} sub={buyPct !== null ? `${buyPct}% Buy Consensus` : "Buy / Total"} tone={buyPct >= 70 ? 'pos' : ''} />
-                  <MetricCard label="Target Price" value={getVal(scrip, "Target price") || "—"} />
-                  <MetricCard label="Upside %" value={!Number.isNaN(upside) ? `${upside >= 0 ? '+' : ''}${upside.toFixed(2)}%` : "—"} tone={upside >= 0 ? 'pos' : 'neg'} />
-                  <MetricCard label="Earnings Quality Rank" value={fmtNum(getVal(scrip, "Earnings Quality Rank"))} />
-                </div>
-              </div>
+              )}
 
               {extLinks.length > 0 && (
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">5. External Research Links</h3>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Research &amp; Charts</div>
                   <div className="flex flex-wrap gap-2">
                     {extLinks.map((l) => (
-                      <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-900 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 transition inline-flex items-center gap-1">
-                        {l.label} <span>↗</span>
+                      <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 hover:bg-emerald-50 hover:text-emerald-800 transition">
+                        {l.label} ↗
                       </a>
                     ))}
                   </div>
                 </div>
               )}
 
-              <ScanOutputFieldsGrid row={scrip} />
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    All Scrip &amp; Scan Fields ({allEntries.length})
+                  </div>
+                  <input
+                    type="text"
+                    value={fieldFilter}
+                    onChange={(e) => setFieldFilter(e.target.value)}
+                    placeholder="Filter fields..."
+                    className="px-3 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  />
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                  {allEntries.map((item) => (
+                    <div key={item.key} className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 px-4 py-2 text-xs">
+                      <div className="font-semibold text-slate-600 break-words">{item.key}</div>
+                      <div className="sm:col-span-2 font-mono text-slate-900 break-all">{item.val}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       );
     }
 
-    // ==================== FULL SCORE POPUP (NSE_SCRIPS.HTML PARITY + SCAN FIELDS) ====================
     function PriceDataModal({ scrip, price: p, onClose }) {
       const [off, setOff] = useState({});
       const [hov, setHov] = useState(null);
+      const [showAllFields, setShowAllFields] = useState(true);
       useEffect(() => {
         const k = (e) => { if (e.key === "Escape") onClose(); };
         window.addEventListener("keydown", k);
         return () => window.removeEventListener("keydown", k);
       }, [onClose]);
 
-      const name = getVal(scrip, "Name", "Company Name"), ticker = getVal(scrip, "Ticker", "Symbol", "NSE Symbol");
-      const target = parseNum(getVal(scrip, "Target price"));
+      const name = getVal(scrip, "Name", "Company Name"), ticker = getVal(scrip, "Ticker", "Symbol");
+      const target = parseNum(getVal(scrip, "Target price", "Target Price"));
       const a = useMemo(() => analyse(p, target), [p, target]);
       const notes = useMemo(() => story(a, p, name, target), [a, p, name, target]);
+      const scanFields = useMemo(() => getScanOutputEntries(scrip), [scrip]);
       const comp = p.comp, hasComp = Number.isFinite(comp), tier = hasComp ? tierOf(comp) : null;
       const st = useMemo(() => stance(comp, a.score, a.verdict), [comp, a]);
       const hasChart = Array.isArray(p.pts) && p.pts.length >= 2;
@@ -857,12 +877,12 @@
 
       const renderChart = () => {
         const lines = [
-          { k: "dh", label: "dayHigh", v: p.dayHigh, c: "#ef4444" },
-          { k: "dl", label: "dayLow", v: p.dayLow, c: "#f59e0b" },
+          { k: "h21", label: "21d High", v: p.high21, c: "#ef4444" },
+          { k: "l21", label: "21d Low", v: p.low21, c: "#f59e0b" },
           { k: "a21", label: "21d Avg", v: p.avg21, c: "#8b5cf6", dash: "6 4" },
           { k: "a9", label: "9d Avg", v: p.avg9, c: "#0d9488", dash: "2 3" },
           { k: "h52", label: "52w High", v: p.high52, c: "#16a34a" },
-          { k: "tgt", label: "Target", v: target, c: "#f97316" },
+          { k: "tgt", label: "Analysts' Target", v: target, c: "#f97316" },
         ].filter((l) => Number.isFinite(l.v));
         const W = 920, H = 340, ml = 62, mr = 18, mt = 14, mb = 30, iw = W - ml - mr, ih = H - mt - mb;
         const pts = p.pts, n = pts.length;
@@ -887,7 +907,7 @@
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 px-2 py-1 rounded-full border border-slate-200 bg-white">
-                <span className="w-3 h-0.5 rounded bg-blue-500 inline-block"></span>Close (CR:DM)
+                <span className="w-3 h-1 rounded inline-block" style={{ background: "#00ffff" }}></span>Close (CR:DM)
               </span>
               {lines.map((l) => (
                 <button key={l.k} onClick={() => setOff((o) => ({ ...o, [l.k]: !o[l.k] }))}
@@ -896,31 +916,31 @@
                 </button>
               ))}
             </div>
-            <div className="border border-slate-200 rounded-xl p-2 bg-white">
-              <div className="flex items-baseline justify-between px-2 pb-1 font-mono text-xs">
-                <span className="text-slate-500">{fmtDF(pts[hp].d)}</span>
-                <span className="font-bold text-slate-900">
+            <div className="border border-slate-200 rounded-xl p-2 bg-slate-950">
+              <div className="flex items-baseline justify-between px-2 pb-1 font-mono text-xs text-slate-200">
+                <span className="text-slate-400">{fmtDF(pts[hp].d)}</span>
+                <span className="font-bold text-cyan-300">
                   {inr(pts[hp].v)}
-                  {hPrev !== null && <span className={`ml-2 ${pts[hp].v >= hPrev ? "text-emerald-600" : "text-rose-600"}`}>{pctS((pts[hp].v / hPrev - 1) * 100, 2)}</span>}
+                  {hPrev !== null && <span className={`ml-2 ${pts[hp].v >= hPrev ? "text-emerald-400" : "text-rose-400"}`}>{pctS((pts[hp].v / hPrev - 1) * 100, 2)}</span>}
                 </span>
               </div>
               <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto select-none" onMouseMove={onMove} onMouseLeave={() => setHov(null)}>
                 {ticks.map((t, i) => (
                   <g key={i}>
-                    <line x1={ml} x2={W - mr} y1={Y(t)} y2={Y(t)} stroke="#e2e8f0" />
-                    <text x={ml - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#64748b" fontFamily="JetBrains Mono, monospace">{fmtNum(t, 0)}</text>
+                    <line x1={ml} x2={W - mr} y1={Y(t)} y2={Y(t)} stroke="#1e293b" />
+                    <text x={ml - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#94a3b8" fontFamily="JetBrains Mono, monospace">{fmtNum(t, 0)}</text>
                   </g>
                 ))}
-                {xi.map((i) => <text key={i} x={X(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#64748b">{fmtD(pts[i].d)}</text>)}
+                {xi.map((i) => <text key={i} x={X(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#94a3b8">{fmtD(pts[i].d)}</text>)}
                 {vis.map((l) => (
                   <g key={l.k}>
                     <line x1={ml} x2={W - mr} y1={Y(l.v)} y2={Y(l.v)} stroke={l.c} strokeWidth="2" strokeDasharray={l.dash || ""} />
                     <text x={W - mr - 4} y={Y(l.v) - 5} textAnchor="end" fontSize="10.5" fontWeight="600" fill={l.c}>{l.label} {fmtNum(l.v, 0)}</text>
                   </g>
                 ))}
-                <path d={path} fill="none" stroke="#3b82f6" strokeWidth="2.2" strokeLinejoin="round" />
-                {pts.map((x, i) => <circle key={i} cx={X(i)} cy={Y(x.v)} r={i === hp ? 5 : 2.8} fill="#3b82f6" stroke={i === hp ? "#fff" : "none"} strokeWidth="2" />)}
-                <line x1={X(hp)} x2={X(hp)} y1={mt} y2={H - mb} stroke="#94a3b8" strokeDasharray="3 3" />
+                <path d={path} fill="none" stroke="#00ffff" strokeWidth="3" strokeLinejoin="round" />
+                {pts.map((x, i) => <circle key={i} cx={X(i)} cy={Y(x.v)} r={i === hp ? 5.5 : 2.8} fill="#00ffff" stroke={i === hp ? "#0f172a" : "none"} strokeWidth="2" />)}
+                <line x1={X(hp)} x2={X(hp)} y1={mt} y2={H - mb} stroke="#64748b" strokeDasharray="3 3" />
               </svg>
             </div>
           </div>
@@ -934,14 +954,6 @@
           <div className="text-[11px] text-slate-500 mt-0.5">{sub}</div>
         </div>
       );
-
-      const factors = [
-        ["RS vs Nifty", pctS(a.rs)],
-        ["Adj buy ratio", Number.isFinite(p.buyRatio) ? p.buyRatio.toFixed(2) : "—"],
-        ["FCF / EV", Number.isFinite(p.fcfEv) ? pctS(p.fcfEv * 100) : "—"],
-        ["Upside capped", Number.isFinite(p.upCap) ? pctS(p.upCap) : "—"],
-        ["Pledge penalty", Number.isFinite(p.pledge) && p.pledge ? `${p.pledge.toFixed(1)} pts` : "None"],
-      ];
 
       return (
         <div className="fixed inset-0 z-[110] bg-slate-900/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={onClose}>
@@ -982,31 +994,6 @@
                   <div className="mt-4 relative h-2.5 rounded-full" style={{ background: grad }}>
                     <div className="absolute -top-1 w-4 h-4 rounded-full bg-white border-4 shadow" style={{ left: `calc(${Math.max(0, Math.min(100, comp))}% - 8px)`, borderColor: scoreBg(comp) }}></div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mt-4">
-                    {PILLARS.map((x) => {
-                      const v = p[x.k], ok = Number.isFinite(v);
-                      return (
-                        <div key={x.k} className="border border-slate-200 rounded-lg p-2.5 bg-slate-50/50">
-                          <div className="flex items-baseline justify-between gap-1">
-                            <span className="text-xs font-bold text-slate-800">{x.name}</span>
-                            <span className="text-[10px] font-mono text-slate-400">{x.w}%</span>
-                          </div>
-                          <div className="text-lg font-extrabold font-mono mt-0.5" style={{ color: ok ? scoreBg(v) : "#94a3b8" }}>{ok ? v.toFixed(0) : "—"}</div>
-                          <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1">
-                            <div className="h-full rounded-full" style={{ width: `${ok ? Math.max(0, Math.min(100, v)) : 0}%`, background: ok ? scoreBg(v) : "transparent" }}></div>
-                          </div>
-                          <div className="text-[10px] text-slate-500 mt-1">vs {x.peer}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    {factors.map(([k, v]) => (
-                      <span key={k} className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs text-slate-700">
-                        {k} <strong className="font-mono text-slate-900">{v}</strong>
-                      </span>
-                    ))}
-                  </div>
                 </div>
               )}
 
@@ -1016,7 +1003,7 @@
                 <Stat label="52W High (CP)" value={inr(p.high52)} sub={p.high52Date ? `Date (CQ): ${fmtDF(p.high52Date)}` : pctS(a.fromHigh)} tone={a.fromHigh >= -7 ? "pos" : a.fromHigh <= -20 ? "neg" : ""} />
                 <Stat label="Close vs 21d avg" value={pctS(a.vs21)} sub={`21d: ${inr(p.avg21)}`} tone={a.vs21 >= 0 ? "pos" : "neg"} />
                 <Stat label="9d EMA vs 21d" value={pctS(a.ma)} sub={`9d: ${inr(p.avg9)}`} tone={a.ma >= 0 ? "pos" : "neg"} />
-                <Stat label="dayHigh / dayLow" value={`${fmtNum(p.dayHigh, 0)} / ${fmtNum(p.dayLow, 0)}`} sub="Cols O & P" />
+                <Stat label="21d range pos" value={Number.isFinite(a.range) ? `${a.range.toFixed(0)}%` : "—"} sub={`${fmtNum(p.low21, 0)} – ${fmtNum(p.high21, 0)}`} />
               </div>
 
               {p.nuSummary && p.nuSummary.length > 0 && (
@@ -1026,33 +1013,39 @@
                     {p.nuSummary.map((item) => (
                       <span key={item.i} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-700">
                         <span className="text-slate-400 mr-1">{item.h || `Col ${item.i + 1}`}:</span>
-                        <strong>{fmtNum(item.v)}</strong>
+                        <strong>{Number.isFinite(item.v) ? fmtNum(item.v) : item.raw}</strong>
                       </span>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="space-y-2 text-sm text-slate-700 leading-relaxed">
+              <div className="space-y-2 text-sm text-slate-700 leading-relaxed bg-slate-50 border border-slate-200 rounded-xl p-4">
                 {notes.map((t, i) => <p key={i}>{t}</p>)}
               </div>
 
-              <div className="border-t border-slate-200 pt-4">
-                <div className="flex items-center justify-between mb-3">
-                  <span className={`px-2.5 py-1 rounded-md text-xs font-extrabold text-white ${a.verdict.cls}`}>{a.verdict.label}</span>
-                  <span className="text-xs font-mono text-slate-500">Price checks: {a.score >= 0 ? `+${a.score}` : a.score} / 5</span>
-                </div>
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-                  {a.checks.map((c) => (
-                    <div key={c.t} className="flex items-center justify-between px-3.5 py-2 text-xs bg-white">
-                      <span className="text-slate-700">{c.t}</span>
-                      <span className={`font-mono font-semibold ${c.s > 0 ? "text-emerald-700" : c.s < 0 ? "text-rose-700" : "text-slate-500"}`}>{c.d}</span>
-                    </div>
-                  ))}
-                </div>
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowAllFields((v) => !v)}
+                  className="w-full bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between text-left"
+                >
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    All chartink_scan_Output Fields ({scanFields.length})
+                  </span>
+                  <span className="text-xs font-semibold text-indigo-600">{showAllFields ? "Hide" : "Show"}</span>
+                </button>
+                {showAllFields && (
+                  <div className="max-h-72 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0">
+                    {scanFields.map((f) => (
+                      <div key={`${f.idx}-${f.key}`} className="px-3.5 py-2 border-b border-slate-100 sm:border-r text-xs">
+                        <div className="text-[10px] font-semibold text-slate-500 truncate" title={f.key}>{f.key}</div>
+                        <div className="font-mono text-slate-900 break-all mt-0.5">{f.val}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-
-              <ScanOutputFieldsGrid row={scrip} />
             </div>
           </div>
         </div>
@@ -1119,7 +1112,9 @@
               const t = String(getVal(obj, "Ticker", "Symbol", "NSE Symbol")).trim().toUpperCase();
               const base = scripLookup[t] || {};
               const merged = { ...base, ...obj };
-              merged._scanRow = obj;
+              merged._scanObj = obj;
+              merged._rawHeaders = headers;
+              merged._rawCells = r;
               merged._sector = obj._sector || base._sector || getVal(obj, "Sector", "Sub-Sector");
               merged._sectorRS = obj._sectorRS || base._sectorRS || getVal(obj, "Sector RS");
               merged._sectorLink = obj._sectorLink || base._sectorLink || "";
@@ -1319,15 +1314,15 @@
   <!-- EQUITY SCAN DATA & INTERACTIVITY -->
   <script>
     const SCREENERS = [
-      { id: 's1-ema-stack', tab: 'trend', badge: 'Trend Alignment', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200', title: 's1-ema-stack — Established Trend Alignment', url: 'https://chartink.com/screener/s1-ema-stack', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Core Watchlist Builder', confidence: 'High', confidenceScore: 85, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', rules: ['Close > ₹100', 'Volume > 5,00,000', 'Close > EMA(9) > EMA(21) > EMA(50)', 'RSI(14) 55–75', 'Volume > SMA(Vol, 20)'], strategy: 'Multi-horizon trend stack.', quality: 'Aligns short, swing, and intermediate bias with RSI anti-overextension.', raw: '( {cash} ( daily close > 100 and daily volume > 500000 and daily close > daily ema ( daily close , 9 ) and daily ema ( daily close , 9 ) > daily ema ( daily close , 21 ) and daily ema ( daily close , 21 ) > daily ema ( daily close , 50 ) and daily rsi ( 14 ) > 55 and daily rsi ( 14 ) < 75 and daily volume > daily sma ( daily volume , 20 ) ) )' },
-      { id: 's2-ema-cross-sustain', tab: 'trend', badge: 'Early Inflection', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200', title: 's2-ema-cross-sustain — Fresh Momentum Crossover', url: 'https://chartink.com/screener/s2-ema-cross-sustain', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Early Entry Radar', confidence: 'Medium-High', confidenceScore: 76, confidenceClass: 'bg-sky-50 text-sky-700 border-sky-200', rules: ['EMA(9) crosses above EMA(21)', 'Volume > 1.5× SMA(Vol, 20)', 'RSI(14) > 50'], strategy: 'Early inflection capture.', quality: 'Filters out low-volume crossovers.', raw: '( {cash} ( daily close > 100 and daily ema ( daily close , 9 ) > daily ema ( daily close , 21 ) and daily volume > daily sma ( daily volume , 20 ) * 1.5 ) )' },
-      { id: 's2b-cross-3d-sustain', tab: 'trend', badge: 'Persistence Check', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200', title: 's2b-cross-3d-sustain — Post-Crossover Persistence', url: 'https://chartink.com/screener/s2b-cross-3d-sustain', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Confirmed Transition', confidence: 'High', confidenceScore: 84, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', rules: ['EMA(9) > EMA(21) ≤ 3d', 'Close > EMA(9)', 'RSI(14) 55–75'], strategy: 'Follow-through confirmation.', quality: 'Drops one-day spikes.', raw: '( {cash} ( daily close > 100 and daily ema ( daily close , 9 ) > daily ema ( daily close , 21 ) and daily close > daily ema ( daily close , 9 ) ) )' },
-      { id: 's3-breakout-volume', tab: 'setups', badge: '20D Breakout', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', title: 's3-breakout-volume — 20-Day High Range Expansion', url: 'https://chartink.com/screener/s3-breakout-volume', timeframe: 'Daily', floor: '2× Vol Surge | > ₹100', role: 'Momentum Expansion', confidence: 'High', confidenceScore: 86, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', rules: ['Close > 20D High', 'Volume > 2× SMA(Vol, 20)', 'Close > Open'], strategy: 'High-conviction momentum breakout.', quality: 'Confirms overhead supply absorption.', raw: '( {cash} ( daily close > 100 and daily close > 1 day ago max ( 20 , daily high ) and daily volume > daily sma ( daily volume , 20 ) * 2 ) )' },
-      { id: 's4-retest-pullback', tab: 'setups', badge: 'Best R:R', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200', title: 's4-retest-pullback — Uptrend Dip-Buy', url: 'https://chartink.com/screener/s4-retest-pullback', timeframe: 'Daily', floor: '> 3L Vol | > ₹100', role: 'Low-Risk Continuation', confidence: 'High', confidenceScore: 88, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', rules: ['EMA(9) > EMA(21) > EMA(50)', 'Low < EMA(9) × 1.02', 'Close > Open'], strategy: 'Pullback inside uptrend.', quality: 'Tight invalidation and strong R:R.', raw: '( {cash} ( daily close > 100 and daily close > daily ema ( daily close , 21 ) and daily close > daily open ) )' },
-      { id: 's5-200ema-reclaim', tab: 'setups', badge: 'Regime Shift', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', title: 's5-200ema-reclaim — Structural Regime Recovery', url: 'https://chartink.com/screener/s5-200ema-reclaim', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Turnaround Discovery', confidence: 'Medium', confidenceScore: 68, confidenceClass: 'bg-amber-50 text-amber-700 border-amber-200', rules: ['Close crosses EMA(200)', 'Volume > 1.5× SMA(Vol, 20)', 'RSI(14) > 55'], strategy: 'Long-term turnaround scan.', quality: 'Requires manual slope/supply check.', raw: '( {cash} ( daily close > 100 and daily close > daily ema ( daily close , 200 ) and 1 day ago close <= 1 day ago ema ( daily close , 200 ) ) )' },
-      { id: 's6-compression', tab: 'setups', badge: 'Volatility Squeeze', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200', title: 's6-compression — Inside Bar Contraction', url: 'https://chartink.com/screener/s6-compression', timeframe: 'Daily', floor: '> 3L Vol | > ₹100', role: 'Coiled Breakout Prep', confidence: 'High', confidenceScore: 82, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', rules: ['Inside Bar', 'EMA(9) > EMA(21)', 'RSI(14) > 55'], strategy: 'Volatility contraction.', quality: 'Compact stop behind inside bar low.', raw: '( {cash} ( daily high < 1 day ago high and daily low > 1 day ago low ) )' },
-      { id: 'n-list', tab: 'gates', badge: 'Exclusion Filter', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200', title: 'n-list — Fundamental Knockout', url: 'https://chartink.com/screener/n-list', timeframe: 'Fundamental', floor: 'Excludes < ₹500 Cr / Loss / < 5% OPM', role: 'Capital Protection Gate', confidence: 'Very High', confidenceScore: 95, confidenceClass: 'bg-rose-50 text-rose-700 border-rose-200', rules: ['MCap < ₹500 Cr', 'PAT ≤ 0', 'OPM < 5%'], strategy: 'Negative quality filter.', quality: 'Removes tail-risk micro-caps.', raw: '( {cash} ( market cap < 500 or quarterly net profit/reported profit after tax <= 0 or yearly operating profit margin percentage < 5 ) )' },
-      { id: 'm1-60m-momentum', tab: 'gates', badge: 'Hourly Gate (×2)', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', title: 'm1-60m-momentum — Hourly Reconfirmation', url: 'https://chartink.com/screener/m1-60m-momentum', timeframe: '1-Hour + Daily', floor: '1.5× 1H Vol | 10:15 & 11:15 AM IST', role: 'Execution Trigger', confidence: 'High', confidenceScore: 87, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', rules: ['1H Close > 1H EMA(9) > 1H EMA(21)', '1H Vol > 1.5×', 'Daily Close > Daily EMA(21)'], strategy: 'Intraday confirmation at 10:15 & 11:15 AM.', quality: 'Clears opening auction noise.', raw: '( {cash} ( [0] 1 hour close > [0] 1 hour ema ( [0] 1 hour close , 9 ) and daily close > daily ema ( daily close , 21 ) ) )' }
+      { id: 's1-ema-stack', tab: 'trend', badge: 'Trend Alignment', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200', title: 's1-ema-stack — Established Trend Alignment', url: 'https://chartink.com/screener/s1-ema-stack', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Core Watchlist Builder', confidence: 'High', confidenceScore: 85, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', barColor: 'bg-emerald-500', rules: ['Close > ₹100', 'Volume > 5,00,000', 'Close > EMA(9) > EMA(21) > EMA(50)', 'RSI(14) 55–75', 'Volume > SMA(Vol, 20)'], strategy: 'Multi-horizon trend stack.', quality: 'Aligns short, swing, and intermediate bias with RSI anti-overextension.', confidenceReason: 'High (85/100) — Balanced trend & liquidity filter.', raw: '( {cash} ( daily close > 100 and daily volume > 500000 and daily close > daily ema ( daily close , 9 ) and daily ema ( daily close , 9 ) > daily ema ( daily close , 21 ) and daily ema ( daily close , 21 ) > daily ema ( daily close , 50 ) and daily rsi ( 14 ) > 55 and daily rsi ( 14 ) < 75 and daily volume > daily sma ( daily volume , 20 ) ) )' },
+      { id: 's2-ema-cross-sustain', tab: 'trend', badge: 'Early Inflection', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200', title: 's2-ema-cross-sustain — Fresh Momentum Crossover', url: 'https://chartink.com/screener/s2-ema-cross-sustain', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Early Entry Radar', confidence: 'Medium-High', confidenceScore: 76, confidenceClass: 'bg-sky-50 text-sky-700 border-sky-200', barColor: 'bg-sky-500', rules: ['EMA(9) crosses above EMA(21)', 'Volume > 1.5× SMA(Vol, 20)', 'RSI(14) > 50'], strategy: 'Early inflection capture.', quality: 'Filters out low-volume crossovers.', confidenceReason: 'Medium-High (76/100) — Strong volume gate.', raw: '( {cash} ( daily close > 100 and daily ema ( daily close , 9 ) > daily ema ( daily close , 21 ) and daily volume > daily sma ( daily volume , 20 ) * 1.5 ) )' },
+      { id: 's2b-cross-3d-sustain', tab: 'trend', badge: 'Persistence Check', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200', title: 's2b-cross-3d-sustain — Post-Crossover Persistence', url: 'https://chartink.com/screener/s2b-cross-3d-sustain', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Confirmed Transition', confidence: 'High', confidenceScore: 84, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', barColor: 'bg-emerald-500', rules: ['EMA(9) > EMA(21) ≤ 3d', 'Close > EMA(9)', 'RSI(14) 55–75'], strategy: 'Follow-through confirmation.', quality: 'Drops one-day spikes.', confidenceReason: 'High (84/100) — Solid persistence check.', raw: '( {cash} ( daily close > 100 and daily ema ( daily close , 9 ) > daily ema ( daily close , 21 ) and daily close > daily ema ( daily close , 9 ) ) )' },
+      { id: 's3-breakout-volume', tab: 'setups', badge: '20D Breakout', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', title: 's3-breakout-volume — 20-Day High Range Expansion', url: 'https://chartink.com/screener/s3-breakout-volume', timeframe: 'Daily', floor: '2× Vol Surge | > ₹100', role: 'Momentum Expansion', confidence: 'High', confidenceScore: 86, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', barColor: 'bg-emerald-500', rules: ['Close > 20D High', 'Volume > 2× SMA(Vol, 20)', 'Close > Open'], strategy: 'High-conviction momentum breakout.', quality: 'Confirms overhead supply absorption.', confidenceReason: 'High (86/100) — Classic expansion.', raw: '( {cash} ( daily close > 100 and daily close > 1 day ago max ( 20 , daily high ) and daily volume > daily sma ( daily volume , 20 ) * 2 ) )' },
+      { id: 's4-retest-pullback', tab: 'setups', badge: 'Best R:R', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200', title: 's4-retest-pullback — Uptrend Dip-Buy', url: 'https://chartink.com/screener/s4-retest-pullback', timeframe: 'Daily', floor: '> 3L Vol | > ₹100', role: 'Low-Risk Continuation', confidence: 'High', confidenceScore: 88, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', barColor: 'bg-emerald-500', rules: ['EMA(9) > EMA(21) > EMA(50)', 'Low < EMA(9) × 1.02', 'Close > Open'], strategy: 'Pullback inside uptrend.', quality: 'Tight invalidation and strong R:R.', confidenceReason: 'High (88/100) — Best swing R:R.', raw: '( {cash} ( daily close > 100 and daily close > daily ema ( daily close , 21 ) and daily close > daily open ) )' },
+      { id: 's5-200ema-reclaim', tab: 'setups', badge: 'Regime Shift', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', title: 's5-200ema-reclaim — Structural Regime Recovery', url: 'https://chartink.com/screener/s5-200ema-reclaim', timeframe: 'Daily', floor: '> 5L Vol | > ₹100', role: 'Turnaround Discovery', confidence: 'Medium', confidenceScore: 68, confidenceClass: 'bg-amber-50 text-amber-700 border-amber-200', barColor: 'bg-amber-500', rules: ['Close crosses EMA(200)', 'Volume > 1.5× SMA(Vol, 20)', 'RSI(14) > 55'], strategy: 'Long-term turnaround scan.', quality: 'Requires manual slope/supply check.', confidenceReason: 'Medium (68/100) — Needs chart review.', raw: '( {cash} ( daily close > 100 and daily close > daily ema ( daily close , 200 ) and 1 day ago close <= 1 day ago ema ( daily close , 200 ) ) )' },
+      { id: 's6-compression', tab: 'setups', badge: 'Volatility Squeeze', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200', title: 's6-compression — Inside Bar Contraction', url: 'https://chartink.com/screener/s6-compression', timeframe: 'Daily', floor: '> 3L Vol | > ₹100', role: 'Coiled Breakout Prep', confidence: 'High', confidenceScore: 82, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', barColor: 'bg-emerald-500', rules: ['Inside Bar', 'EMA(9) > EMA(21)', 'RSI(14) > 55'], strategy: 'Volatility contraction.', quality: 'Compact stop behind inside bar low.', confidenceReason: 'High (82/100) — Objective coil.', raw: '( {cash} ( daily high < 1 day ago high and daily low > 1 day ago low ) )' },
+      { id: 'n-list', tab: 'gates', badge: 'Exclusion Filter', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200', title: 'n-list — Fundamental Knockout', url: 'https://chartink.com/screener/n-list', timeframe: 'Fundamental', floor: 'Excludes < ₹500 Cr / Loss / < 5% OPM', role: 'Capital Protection Gate', confidence: 'Very High', confidenceScore: 95, confidenceClass: 'bg-rose-50 text-rose-700 border-rose-200', barColor: 'bg-rose-500', rules: ['MCap < ₹500 Cr', 'PAT ≤ 0', 'OPM < 5%'], strategy: 'Negative quality filter.', quality: 'Removes tail-risk micro-caps.', confidenceReason: 'Very High (95/100) — Essential gate.', raw: '( {cash} ( market cap < 500 or quarterly net profit/reported profit after tax <= 0 or yearly operating profit margin percentage < 5 ) )' },
+      { id: 'm1-60m-momentum', tab: 'gates', badge: 'Hourly Gate (×2)', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', title: 'm1-60m-momentum — Hourly Reconfirmation', url: 'https://chartink.com/screener/m1-60m-momentum', timeframe: '1-Hour + Daily', floor: '1.5× 1H Vol | 10:15 & 11:15 AM IST', role: 'Execution Trigger', confidence: 'High', confidenceScore: 87, confidenceClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', barColor: 'bg-emerald-500', rules: ['1H Close > 1H EMA(9) > 1H EMA(21)', '1H Vol > 1.5×', 'Daily Close > Daily EMA(21)'], strategy: 'Intraday confirmation at 10:15 & 11:15 AM.', quality: 'Clears opening auction noise.', confidenceReason: 'High (87/100) — Strong execution gate.', raw: '( {cash} ( [0] 1 hour close > [0] 1 hour ema ( [0] 1 hour close , 9 ) and daily close > daily ema ( daily close , 21 ) ) )' }
     ];
 
     const COMBOS = [
