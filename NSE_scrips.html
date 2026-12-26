@@ -69,10 +69,8 @@
     const { useState, useEffect, useMemo } = React;
 
     // ==================== CONFIGURATION ====================
-    const GOOGLE_SHEETS_API_KEY = "AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k";
-    const GOOGLE_SHEET_ID = "1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8";
-    const SHEET_TAB_NAME = "NSE_Scrips"; // <-- Change this to your exact Google Sheet tab name
-    const PRICE_TAB_NAME = "price_data";
+    const STATIC_DATA_URL = "./data/data.json";
+    const SNAPSHOT_REPO_URL = "https://github.com/mewilabs/trx/blob/main/data/data.json";
 
     // ==================== SAMPLE FALLBACK DATA ====================
     const SAMPLE_DATA = [
@@ -243,7 +241,6 @@
       return "Micro Cap";
     };
 
-    const cleanKey = (k) => String(k ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
     const getVal = (row, ...candidates) => {
       for (const c of candidates) {
         if (row[c] !== undefined && row[c] !== "") return row[c];
@@ -272,7 +269,7 @@
         : n >= 40 ? "bg-amber-100 text-amber-800 border-amber-300"
         : "bg-rose-100 text-rose-800 border-rose-300";
       const cls = `inline-block mt-1 px-2 py-0.5 rounded-full border font-mono font-semibold text-[10px] ${tone}`;
-      return url.startsWith("http")
+      return url && url.startsWith("http")
         ? <a href={url} target="_blank" rel="noopener noreferrer" title="Open sector on Finology" className={`${cls} hover:underline`}>Sector RS {n.toFixed(1)} ↗</a>
         : <span className={cls}>Sector RS {n.toFixed(1)}</span>;
     }
@@ -491,7 +488,7 @@
         if (pts.length >= 5 || Number.isFinite(e.comp)) map[t] = e;
       });
 
-            // Recalculate price readings from the price history, ignoring the sheet's columns
+      // Recalculate price readings from the price history, ignoring the sheet's columns
       const nifty = map["NIFTY_50"] || map["NIFTY50"] || map["NIFTY"];
       Object.values(map).forEach((e) => {
         if (!e.pts.length) return;
@@ -503,10 +500,25 @@
         const n = nifty ? nifty.pts.filter((x) => x.d >= first.d && x.d <= latest.d) : [];
         e.rs = n.length >= 2 ? e.ret1m - (n[n.length - 1].v / n[0].v - 1) : NaN;
       });
-      
+
       const total = Object.values(map).filter((e) => Number.isFinite(e.comp)).length;
       Object.values(map).forEach((e) => { e.total = total; });
       return map;
+    };
+
+    const parsePriceSnapshot = (pricesObj = {}) => {
+      const tickers = Object.keys(pricesObj);
+      if (!tickers.length) return {};
+      const head = pricesObj[tickers[0]].head || [];
+      const matrix = [head];
+      tickers.forEach((t) => {
+        const entry = pricesObj[t];
+        if (!entry || !Array.isArray(entry.row)) return;
+        const row = [...entry.row];
+        row[0] = t;
+        matrix.push(row);
+      });
+      return parsePriceTab(matrix);
     };
 
     // ==================== PRICE DATA: FIVE-PILLAR MODEL ====================
@@ -743,7 +755,7 @@
               </svg>
             </div>
             <p className="text-[10px] text-slate-400 mt-1.5">Why it matters: the lines are the levels traders watch. The 21-day high and low are near-term resistance and support, the 52-week high is the long-term ceiling, and the target shows where analysts expect the price to go.</p>
-            {p.dropped > 0 && <p className="text-[11px] text-amber-700 mt-1">{p.dropped} date column(s) had unreadable values and were skipped. In the Sheet, set those cells to Number format.</p>}
+            {p.dropped > 0 && <p className="text-[11px] text-amber-700 mt-1">{p.dropped} date column(s) had unreadable values and were skipped. In the snapshot, set those cells to Number format.</p>}
           </div>
         );
       };
@@ -821,7 +833,7 @@
                     Composite = 25% Quality + 20% Valuation + 20% Growth + 20% Institutional &amp; Governance + 15% Momentum &amp; Consensus. Each pillar is a 0–100 percentile rank.
                     The stance combines this score with the short-term technical read below.
                   </p>
-                  {drift > 0.2 && <p className="text-[11px] text-amber-700 mt-2">Heads-up: the five pillar scores weighted give {calc.toFixed(1)}, but the sheet's composite is {comp.toFixed(1)}. The Sheet may be mid-recalculation, so press Refresh in a minute.</p>}
+                  {drift > 0.2 && <p className="text-[11px] text-amber-700 mt-2">Heads-up: the five pillar scores weighted give {calc.toFixed(1)}, but the snapshot's composite is {comp.toFixed(1)}. The sheet may have been mid-recalculation when exported.</p>}
                 </div>
               )}
 
@@ -920,7 +932,7 @@
               </div>
 
               <p className="text-[10px] text-slate-400 border-t border-slate-100 pt-3">
-                A rule-based reading of the numbers in your price_data and NSE_Scrips tabs. Educational only; not SEBI-registered investment advice. Banks and NBFCs behave differently on FCF/EV and book-based metrics, so verify those manually.
+                A rule-based reading of the numbers in your daily snapshot from price_data and NSE_Scrips. Educational only; not SEBI-registered investment advice. Banks and NBFCs behave differently on FCF/EV and book-based metrics, so verify those manually.
               </p>
             </div>
           </div>
@@ -932,7 +944,7 @@
     function App() {
       const [rows, setRows] = useState(SAMPLE_DATA);
       const [syncStatus, setSyncStatus] = useState("INIT");
-      const [syncMessage, setSyncMessage] = useState("Connecting to Google Sheets…");
+      const [syncMessage, setSyncMessage] = useState("Loading data/data.json snapshot…");
       const [lastChecked, setLastChecked] = useState("");
 
       // Filters & Search
@@ -954,54 +966,45 @@
       const [priceMap, setPriceMap] = useState({});
       const [selectedPrice, setSelectedPrice] = useState(null);
 
-      const loadPrices = async () => {
-        try {
-          const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${PRICE_TAB_NAME}'!A:AZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=UNFORMATTED_VALUE`;
-          const res = await fetch(url, { cache: "no-store" });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          setPriceMap(parsePriceTab((await res.json()).values || []));
-        } catch (e) {
-          console.warn("price_data not loaded:", e.message);
-        }
-      };
-      useEffect(() => { loadPrices(); }, []);
-
-      const loadFromSheets = async () => {
+      const loadStaticSnapshot = async () => {
         setSyncStatus("INIT");
-        setSyncMessage(`Loading '${SHEET_TAB_NAME}' from Google Sheets…`);
+        setSyncMessage("Loading data/data.json snapshot…");
         try {
-          const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${encodeURIComponent(`'${SHEET_TAB_NAME}'!A:BZ`)}?key=${GOOGLE_SHEETS_API_KEY}&valueRenderOption=FORMATTED_VALUE`;
-          const res = await fetch(url, { cache: "no-store" });
+          const res = await fetch(`${STATIC_DATA_URL}?v=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const json = await res.json();
-          const values = json.values || [];
-          if (values.length < 2) throw new Error("Sheet tab is empty or missing rows.");
+          const data = await res.json();
 
-          const headers = values[0].map(cleanKey);
-          const parsed = values.slice(1)
-            .filter(r => r.some(cell => cell !== "" && cell != null))
-            .map(r => {
-              const obj = {};
-              headers.forEach((h, i) => { if (h && i < 66) obj[h] = r[i] ?? ""; });
-              obj._sector = String(r[66] ?? "").trim();      // BO: Sector
-              obj._sectorRS = r[67] ?? "";                   // BP: Sector RS
-              obj._sectorLink = String(r[68] ?? "").trim();  // BQ: sector Finology link
-              return obj;
-            });
+          const scrips = Array.isArray(data.scrips) ? data.scrips : [];
+          if (!scrips.length) throw new Error("Snapshot has no scrips.");
 
-          setRows(parsed);
+          setRows(scrips);
+          setPriceMap(parsePriceSnapshot(data.prices || {}));
           setSyncStatus("LIVE");
-          setSyncMessage(`${parsed.length.toLocaleString("en-IN")} NSE scrips loaded from '${SHEET_TAB_NAME}'`);
+          setSyncMessage(`${scrips.length.toLocaleString("en-IN")} NSE scrips loaded from data/data.json`);
+          if (data.generatedAt) {
+            setLastChecked(
+              new Date(data.generatedAt).toLocaleString("en-IN", {
+                timeZone: "Asia/Kolkata",
+                day: "2-digit",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              }) + " IST"
+            );
+          } else {
+            setLastChecked(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) + " IST");
+          }
         } catch (err) {
-          console.warn("Using sample data fallback:", err.message);
+          console.warn("Static snapshot failed, using sample fallback:", err.message);
           setRows(SAMPLE_DATA);
+          setPriceMap({});
           setSyncStatus("FALLBACK");
-          setSyncMessage(`Showing sample preview (set tab '${SHEET_TAB_NAME}' in Sheet or check API key)`);
+          setSyncMessage(`Showing sample preview (${err.message})`);
+          setLastChecked(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) + " IST");
         }
-        setLastChecked(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) + " IST");
       };
 
-      useEffect(() => { loadFromSheets(); }, []);
+      useEffect(() => { loadStaticSnapshot(); }, []);
 
       const sectors = useMemo(() => {
         const set = new Set();
@@ -1035,7 +1038,7 @@
           if (rsFilter !== "All") {
             const [min, max] = rsFilter.split("-").map(Number);
             const rs = parseNum(r._sectorRS);
-            if (!(rs >= min && rs < max)) return false;   // blank RS is excluded
+            if (!(rs >= min && rs < max)) return false;
           }
 
           const up = parseNum(getVal(r, "Percentage Upside"));
@@ -1081,7 +1084,7 @@
         <div className="flex-grow flex flex-col">
           {/* ==================== MAIN CONTENT ==================== */}
           <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-            {/* Sheet Sync Bar */}
+            {/* Snapshot Sync Bar */}
             <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <div className="flex flex-wrap items-center gap-2 font-mono">
                 <span className={`px-2 py-0.5 rounded border font-semibold ${badgeCls}`}>{syncStatus}</span>
@@ -1090,18 +1093,18 @@
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => { loadFromSheets(); loadPrices(); }}
+                  onClick={loadStaticSnapshot}
                   className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold transition"
                 >
                   Refresh
                 </button>
                 <a
-                  href={`https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit`}
+                  href={SNAPSHOT_REPO_URL}
                   target="_blank"
                   rel="noopener"
                   className="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-semibold transition"
                 >
-                  Open Sheet ↗
+                  View JSON ↗
                 </a>
               </div>
             </div>
@@ -1321,3 +1324,4 @@
 
 </body>
 </html>
+```[cite: 3]
