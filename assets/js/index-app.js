@@ -530,6 +530,7 @@ function applyGoogleSheetData(sheetName, values) {
     const tk = rows.filter(r => r.record_type === "takeaway").map(r => ({ ticker: r.col1, note: r.col2 }));
     if (ev.length) REPO_DATA.events = ev;
     if (tk.length) REPO_DATA.earningsTakeaways = tk;
+   
   } else if (sheetName === "Research_papers") {
     REPO_DATA.research = asRows(values).map((r, idx) => {
       const raw = r.Date ?? r.date ?? "";
