@@ -1050,7 +1050,16 @@
           return true;
         });
 
+        // Composite score of a row; NaN when it has none
+        const scoreOf = (r) => priceMap[String(getVal(r, "Ticker")).trim()]?.comp ?? NaN;
+
         return [...filtered].sort((a, b) => {
+          if (sortConfig.key === "Score") {
+            const x = scoreOf(a), y = scoreOf(b);
+            const nx = !Number.isFinite(x), ny = !Number.isFinite(y);
+            if (nx || ny) return nx - ny; // unscored stocks stay at the bottom
+            return sortConfig.dir === "asc" ? x - y : y - x;
+          }
           const av = a[sortConfig.key];
           const bv = b[sortConfig.key];
           const an = parseNum(av);
@@ -1063,13 +1072,14 @@
           }
           return sortConfig.dir === "asc" ? cmp : -cmp;
         });
-      }, [rows, search, capFilter, sectorFilter, peFilter, upsideFilter, rsFilter, sortConfig]);
+      }, [rows, search, capFilter, sectorFilter, peFilter, upsideFilter, rsFilter, sortConfig, priceMap]);
 
       const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
       const safePage = Math.min(page, totalPages);
       const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
       const handleSort = (key) => {
+        setPage(1);
         setSortConfig(prev => prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
       };
       const sortArrow = (key) => sortConfig.key === key ? (sortConfig.dir === "asc" ? " ↑" : " ↓") : "";
@@ -1200,7 +1210,7 @@
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PE Ratio")}>P/E{sortArrow("PE Ratio")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("PB Ratio")}>P/B{sortArrow("PB Ratio")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Percentage Upside")}>Upside %{sortArrow("Percentage Upside")}</th>
-                      <th>Action</th>
+                      <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Score")}>Score{sortArrow("Score")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1324,4 +1334,3 @@
 
 </body>
 </html>
-```[cite: 3]
