@@ -95,8 +95,8 @@ const REPO_DATA = {
     { name: "Nifty Infra", w1: 0.3, m1: 0.6, m3: 3.1, rs: 52, regime: "Neutral" }
   ],
   events: [
-    { date: "22 Dec 2026", title: "NIFTY 50 Weekly Expiry", type: "Derivatives", note: "Tuesday weekly expiry; SEBI 2% ELM on short options." },
-    { date: "29 Dec 2026", title: "Monthly F&O Expiry", type: "Derivatives", note: "Last Tuesday expiry for all indices & stocks." }
+    { date: "22 Dec 2026", title: "NIFTY 50 Weekly Expiry", type: "Derivatives", url: "", note: "Tuesday weekly expiry; SEBI 2% ELM on short options." },
+    { date: "29 Dec 2026", title: "Monthly F&O Expiry", type: "Derivatives", url: "", note: "Last Tuesday expiry for all indices & stocks." }
   ],
   earningsTakeaways: [
     { ticker: "INFY", note: "Raised FY guidance mid-point; US banking deals stabilizing." },
@@ -272,7 +272,7 @@ function renderNiftyPA() {
   const dist52 = ((last / p.high52) - 1) * 100;
   const rangePos = ((last - p.low21) / (p.high21 - p.low21)) * 100;
   const ret1m = ((last / first) - 1) * 100;
-  
+
   let score = 0;
   if (vs21 > 0.3) score++; else if (vs21 < -0.3) score--;
   if (ma > 0.1) score++; else if (ma < -0.1) score--;
@@ -475,6 +475,15 @@ function renderSyncDrawer() {
   }).join("");
 }
 
+function normalizeUrl(raw) {
+  const s = typeof raw === "string"
+    ? raw.trim()
+    : String(raw?.url ?? raw?.href ?? raw?.hyperlink ?? raw ?? "").trim();
+  if (!s) return "";
+  const url = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  return /^https?:\/\//i.test(url) ? url : "";
+}
+
 function applyGoogleSheetData(sheetName, values) {
   if (!values || !values.length) throw new Error(`No values returned for ${sheetName}`);
   if (sheetName === "price_data") {
@@ -526,8 +535,18 @@ function applyGoogleSheetData(sheetName, values) {
     if (rows.length) REPO_DATA.sectors = rows;
   } else if (sheetName === "events") {
     const rows = asRows(values);
-    const ev = rows.filter(r => r.record_type === "event").map(r => ({ date: sheetDate(r.col1), title: r.col2, type: r.col3, note: r.col4 }));
-    const tk = rows.filter(r => r.record_type === "takeaway").map(r => ({ ticker: r.col1, note: r.col2 }));
+    const ev = rows
+      .filter(r => r.record_type === "event")
+      .map(r => ({
+        date: sheetDate(r.col1),
+        title: r.col2,
+        type: r.type || r.col5 || "Event",
+        url: normalizeUrl(r.col3),
+        note: r.col4
+      }));
+    const tk = rows
+      .filter(r => r.record_type === "takeaway")
+      .map(r => ({ ticker: r.col1, note: r.col2 }));
     if (ev.length) REPO_DATA.events = ev;
     if (tk.length) REPO_DATA.earningsTakeaways = tk;
   } else if (sheetName === "Research_papers") {
@@ -676,8 +695,19 @@ function renderSectors() {
   document.getElementById("sectors-tbody").innerHTML = REPO_DATA.sectors.map(s => `<tr><td class="font-semibold text-navy-900">${s.name}</td><td class="font-mono ${s.w1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.w1 >= 0 ? '+' : ''}${s.w1.toFixed(1)}%</td><td class="font-mono">${s.m1 >= 0 ? '+' : ''}${s.m1.toFixed(1)}%</td><td class="font-mono">${s.m3 >= 0 ? '+' : ''}${s.m3.toFixed(1)}%</td><td class="font-mono">${s.rs}</td><td>${statusBadge(s.regime)}</td></tr>`).join("");
 }
 function renderEvents() {
-  document.getElementById("events-tbody").innerHTML = REPO_DATA.events.map(e => `<tr><td class="font-mono font-semibold whitespace-nowrap">${e.date}</td><td class="font-semibold text-navy-900">${richIn(e.title)}</td><td><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">${e.type}</span></td><td class="text-xs sm:text-sm text-slate-600"><div class="rich">${rich(e.note)}</div></td></tr>`).join("");
-  document.getElementById("earnings-takeaways").innerHTML = REPO_DATA.earningsTakeaways.map(t => `<div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-mono text-sm font-extrabold text-navy-900">${t.ticker}</div><div class="rich text-xs text-slate-600 mt-1">${rich(t.note)}</div></div>`).join("");
+  document.getElementById("events-tbody").innerHTML = REPO_DATA.events.map(e => {
+    const safeUrl = normalizeUrl(e.url);
+    const viewLink = safeUrl
+      ? ` <a href="${escH(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap">View</a>`
+      : "";
+    return `<tr>
+      <td class="font-mono font-semibold whitespace-nowrap">${escH(e.date)}</td>
+      <td class="font-semibold text-navy-900">${richIn(e.title)}${viewLink}</td>
+      <td><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">${escH(e.type || "—")}</span></td>
+      <td class="text-xs sm:text-sm text-slate-600"><div class="rich">${rich(e.note)}</div></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("earnings-takeaways").innerHTML = REPO_DATA.earningsTakeaways.map(t => `<div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-mono text-sm font-extrabold text-navy-900">${escH(t.ticker)}</div><div class="rich text-xs text-slate-600 mt-1">${rich(t.note)}</div></div>`).join("");
 }
 let selectedLibraryCat = "All";
 function initLibrary() {
