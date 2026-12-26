@@ -90,6 +90,39 @@
         </div>
       </div>
 
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Relative Strength · Top 5</span>
+            <h2 class="text-xl font-extrabold text-navy-900 mt-1.5">Top 5 Sectors (Combined RS)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Strongest industries ranked by Combined RS from the live sectors sheet.</p>
+          </div>
+          <button onclick="navigateTo('sectors')" class="text-xs font-semibold text-emerald-700 hover:underline self-start sm:self-auto">View all sectors →</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table id="sx-top5-table" class="repo-table w-full">
+            <thead class="bg-slate-100">
+              <tr>
+                <th>Industry</th>
+                <th>Combined RS ▼</th>
+                <th>Daily</th>
+                <th>1 week</th>
+                <th>1 month</th>
+                <th>3 months</th>
+                <th>6 months</th>
+                <th>1 year</th>
+                <th>M.Cap (₹ Cr)</th>
+                <th>P/E</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sx-top5-body">
+              <tr><td colspan="11" class="text-center text-slate-500 py-4">Loading top 5 sectors…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="bg-navy-900 text-slate-100 rounded-2xl p-5 sm:p-6 border border-slate-800 shadow-sm">
         <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -289,17 +322,17 @@
       </div>
       <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"><div><table id="sx-table" class="repo-table"><thead id="sx-head" class="bg-slate-100"></thead><tbody id="sx-body"></tbody></table></div></div>
       <style>
-        #sx-table{table-layout:fixed;width:100%;font-size:11px}
-        #sx-table th,#sx-table td{padding:5px 3px!important;font-size:11px!important;white-space:normal;overflow-wrap:anywhere;text-align:center;vertical-align:middle}
-        #sx-table th{font-size:10px!important}
-        #sx-table th:first-child,#sx-table td:first-child{width:18%;text-align:left;padding-left:8px!important}
-        #sx-table th:nth-child(9){width:10%}
-        #sx-table th:last-child{width:9%}
-        #sx-table td span{min-width:0;padding:1px 4px;font-size:10.5px}
-        #sx-table td a,#sx-table td button{display:block;width:100%;padding:2px;font-size:10px;text-align:center}
-        #sx-table td a{margin-top:3px}
-        @media(max-width:900px){#sx-table tr>:nth-child(9),#sx-table tr>:nth-child(10){display:none}}
-        @media(max-width:640px){#sx-table tr>:nth-child(3),#sx-table tr>:nth-child(6),#sx-table tr>:nth-child(7){display:none}#sx-table th:first-child,#sx-table td:first-child{width:28%}#sx-table th:last-child{width:15%}}
+        #sx-table,#sx-top5-table{table-layout:fixed;width:100%;font-size:11px}
+        #sx-table th,#sx-table td,#sx-top5-table th,#sx-top5-table td{padding:5px 3px!important;font-size:11px!important;white-space:normal;overflow-wrap:anywhere;text-align:center;vertical-align:middle}
+        #sx-table th,#sx-top5-table th{font-size:10px!important}
+        #sx-table th:first-child,#sx-table td:first-child,#sx-top5-table th:first-child,#sx-top5-table td:first-child{width:18%;text-align:left;padding-left:8px!important}
+        #sx-table th:nth-child(9),#sx-top5-table th:nth-child(9){width:10%}
+        #sx-table th:last-child,#sx-top5-table th:last-child{width:9%}
+        #sx-table td span,#sx-top5-table td span{min-width:0;padding:1px 4px;font-size:10.5px}
+        #sx-table td a,#sx-table td button,#sx-top5-table td a,#sx-top5-table td button{display:block;width:100%;padding:2px;font-size:10px;text-align:center}
+        #sx-table td a,#sx-top5-table td a{margin-top:3px}
+        @media(max-width:900px){#sx-table tr>:nth-child(9),#sx-table tr>:nth-child(10),#sx-top5-table tr>:nth-child(9),#sx-top5-table tr>:nth-child(10){display:none}}
+        @media(max-width:640px){#sx-table tr>:nth-child(3),#sx-table tr>:nth-child(6),#sx-table tr>:nth-child(7),#sx-top5-table tr>:nth-child(3),#sx-top5-table tr>:nth-child(6),#sx-top5-table tr>:nth-child(7){display:none}#sx-table th:first-child,#sx-table td:first-child,#sx-top5-table th:first-child,#sx-top5-table td:first-child{width:28%}#sx-table th:last-child,#sx-top5-table th:last-child{width:15%}}
       </style>
       <table class="hidden"><tbody id="sectors-tbody"></tbody></table>
       <dialog id="sx-dialog" class="m-auto w-[92vw] max-w-xl rounded-2xl border border-slate-200 p-5 backdrop:bg-black/50"></dialog>
@@ -320,6 +353,16 @@
         const name = r => { const p = r.name.split("/"), sub = p.length > 2 ? p.slice(1).join("/") : p[1] || ""; return `<div class="font-bold text-navy-900">${esc(p[0])}</div><div class="text-slate-500">${esc(sub)}</div>`; };
         const btn = "inline-block whitespace-nowrap rounded-lg border border-slate-300 px-2.5 py-1 font-semibold hover:bg-slate-100";
         const fin = r => r.link ? `<a class="${btn} text-emerald-700" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Finology ↗</a>` : "";
+        const rowHtml = r => `<tr><td class="min-w-[180px]">${name(r)}</td><td>${rs(r.combinedrs)}</td>${periods.map(p => `<td>${ret(r[p[1]])}</td>`).join("")}<td class="font-mono">${fmt(r.marketcap)}</td><td class="font-mono">${fmt(r.pe)}</td><td class="whitespace-nowrap"><button class="${btn}" data-sxi="${data.indexOf(r)}">View</button> ${fin(r)}</td></tr>`;
+
+        function drawTop5() {
+          const el = $("sx-top5-body");
+          if (!el) return;
+          const top5 = [...data]
+            .sort((a, b) => (isNaN(b.combinedrs) ? -Infinity : b.combinedrs) - (isNaN(a.combinedrs) ? -Infinity : a.combinedrs))
+            .slice(0, 5);
+          el.innerHTML = top5.map(rowHtml).join("") || '<tr><td colspan="11">No sectors to show.</td></tr>';
+        }
 
         function draw() {
           const q = $("sx-search").value.toLowerCase();
@@ -327,7 +370,7 @@
           const rows = data.filter(r => r.name.toLowerCase().includes(q) && (!filter || band(r.combinedrs) === filter))
             .sort((a, b) => (key === "name" ? a.name.localeCompare(b.name) : val(a) - val(b)) * dir);
           $("sx-head").innerHTML = "<tr>" + cols.map(c => `<th class="cursor-pointer" data-sxk="${c[1]}">${c[0]}${c[1] === key ? (dir < 0 ? " ▼" : " ▲") : ""}</th>`).join("") + "<th>Actions</th></tr>";
-          $("sx-body").innerHTML = rows.map(r => `<tr><td class="min-w-[180px]">${name(r)}</td><td>${rs(r.combinedrs)}</td>${periods.map(p => `<td>${ret(r[p[1]])}</td>`).join("")}<td class="font-mono">${fmt(r.marketcap)}</td><td class="font-mono">${fmt(r.pe)}</td><td class="whitespace-nowrap"><button class="${btn}" data-sxi="${data.indexOf(r)}">View</button> ${fin(r)}</td></tr>`).join("") || '<tr><td colspan="11">No sectors to show.</td></tr>';
+          $("sx-body").innerHTML = rows.map(rowHtml).join("") || '<tr><td colspan="11">No sectors to show.</td></tr>';
         }
 
         function show(r) {
@@ -355,6 +398,7 @@
           }).filter(r => r.name);
           $("sx-msg").textContent = `${data.length} sectors`;
           draw();
+          drawTop5();
         };
 
         $("view-sectors").addEventListener("click", e => {
@@ -368,6 +412,10 @@
             document.querySelectorAll("[data-sxf]").forEach(b => { const on = b === t; b.classList.toggle("bg-navy-900", on); b.classList.toggle("text-white", on); b.classList.toggle("bg-white", !on); b.classList.toggle("text-slate-700", !on); });
           }
           draw();
+        });
+        $("sx-top5-body")?.addEventListener("click", e => {
+          const t = e.target.closest("[data-sxi]");
+          if (t) show(data[t.dataset.sxi]);
         });
         $("sx-search").addEventListener("input", draw);
 
