@@ -694,19 +694,34 @@ function renderStrategies() {
 function renderSectors() {
   document.getElementById("sectors-tbody").innerHTML = REPO_DATA.sectors.map(s => `<tr><td class="font-semibold text-navy-900">${s.name}</td><td class="font-mono ${s.w1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.w1 >= 0 ? '+' : ''}${s.w1.toFixed(1)}%</td><td class="font-mono">${s.m1 >= 0 ? '+' : ''}${s.m1.toFixed(1)}%</td><td class="font-mono">${s.m3 >= 0 ? '+' : ''}${s.m3.toFixed(1)}%</td><td class="font-mono">${s.rs}</td><td>${statusBadge(s.regime)}</td></tr>`).join("");
 }
-function renderEvents() {
+
+
+
+
+  function renderEvents() {
   document.getElementById("events-tbody").innerHTML = REPO_DATA.events.map(e => {
-    const safeUrl = normalizeUrl(e.url);
-    const viewLink = safeUrl
-      ? ` <a href="${escH(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap">View</a>`
+    const rawType = String(e.type ?? "").trim();
+    const typeIsUrl = /^https?:\/\//i.test(rawType);
+    const href = normalizeUrl(e.url || (typeIsUrl ? rawType : ""));
+    const typeLabel = typeIsUrl ? "Link" : (rawType || "—");
+    const viewLink = href
+      ? ` <a href="${escH(href)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap">View</a>`
       : "";
+
     return `<tr>
       <td class="font-mono font-semibold whitespace-nowrap">${escH(e.date)}</td>
       <td class="font-semibold text-navy-900">${richIn(e.title)}${viewLink}</td>
-      <td><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">${escH(e.type || "—")}</span></td>
+      <td><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">${escH(typeLabel)}</span></td>
       <td class="text-xs sm:text-sm text-slate-600"><div class="rich">${rich(e.note)}</div></td>
     </tr>`;
   }).join("");
+
+  document.getElementById("earnings-takeaways").innerHTML = REPO_DATA.earningsTakeaways
+    .map(t => `<div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-mono text-sm font-extrabold text-navy-900">${escH(t.ticker)}</div><div class="rich text-xs text-slate-600 mt-1">${rich(t.note)}</div></div>`)
+    .join("");
+
+
+  
   document.getElementById("earnings-takeaways").innerHTML = REPO_DATA.earningsTakeaways.map(t => `<div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-mono text-sm font-extrabold text-navy-900">${escH(t.ticker)}</div><div class="rich text-xs text-slate-600 mt-1">${rich(t.note)}</div></div>`).join("");
 }
 let selectedLibraryCat = "All";
