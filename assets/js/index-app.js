@@ -524,12 +524,28 @@ function applyGoogleSheetData(sheetName, values) {
   } else if (sheetName === "sectors") {
     const rows = asRows(values).map(r => ({ ...r, w1: num(r.w1), m1: num(r.m1), m3: num(r.m3), rs: num(r.rs) }));
     if (rows.length) REPO_DATA.sectors = rows;
+
   } else if (sheetName === "events") {
     const rows = asRows(values);
-    const ev = rows.filter(r => r.record_type === "event").map(r => ({ date: sheetDate(r.col1), title: r.col2, type: r.col3, note: r.col4 }));
-    const tk = rows.filter(r => r.record_type === "takeaway").map(r => ({ ticker: r.col1, note: r.col2 }));
+    const ev = rows
+      .filter(r => r.record_type === "event")
+      .map(r => {
+        const rawUrl = String(r.col3 || "").trim();
+        const url = rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
+        return {
+          date: sheetDate(r.col1),
+          title: r.col2,
+          url: url,
+          note: r.col4
+        };
+      });
+    const tk = rows
+      .filter(r => r.record_type === "takeaway")
+      .map(r => ({ ticker: r.col1, note: r.col2 }));
     if (ev.length) REPO_DATA.events = ev;
     if (tk.length) REPO_DATA.earningsTakeaways = tk;
+  }
+    
    
   } else if (sheetName === "Research_papers") {
     REPO_DATA.research = asRows(values).map((r, idx) => {
