@@ -633,11 +633,26 @@ function navigateTo(pageId) {
 function renderPulse() {
   document.getElementById("pulse-tldr").innerHTML = REPO_DATA.tldr.map(t => `<li>${richIn(t)}</li>`).join("");
   document.getElementById("pulse-kpis").innerHTML = REPO_DATA.kpis.map(k => {
-    const subColor = k.status === "bull" ? "text-emerald-700" : k.status === "warn" ? "text-amber-700" : "text-slate-500";
-    return `<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div><div class="text-xl font-extrabold font-mono text-navy-900 mt-1 tabular-nums">${k.value}</div><div class="text-xs font-medium mt-0.5 ${subColor}">${richIn(k.sub)}</div></div>`;
+    const signVal = Number(k.sign);
+    const valueColor = signVal < 0
+      ? "text-rose-700"
+      : signVal > 0
+        ? "text-emerald-700"
+        : "text-navy-900";
+
+    const subColor = Number.isFinite(signVal) && signVal !== 0
+      ? (signVal < 0 ? "text-rose-700" : "text-emerald-700")
+      : (k.status === "bull" ? "text-emerald-700" : k.status === "warn" ? "text-amber-700" : "text-slate-500");
+
+    return `<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${escH(k.label)}</div>
+      <div class="text-xl font-extrabold font-mono mt-1 tabular-nums ${valueColor}">${escH(k.value)}</div>
+      <div class="text-xs font-medium mt-0.5 ${subColor}">${richIn(k.sub)}</div>
+    </div>`;
   }).join("");
   document.getElementById("pulse-sector-movers").innerHTML = REPO_DATA.sectors.slice(0, 5).map(s => `<tr><td class="font-semibold text-navy-900">${s.name.replace("Nifty ", "")}</td><td class="font-mono font-semibold ${s.w1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.w1 >= 0 ? '+' : ''}${s.w1.toFixed(1)}%</td><td>${statusBadge(s.regime)}</td></tr>`).join("");
 }
+
 
 let selectedSector = "All";
 function initWatchlist() {
