@@ -525,17 +525,21 @@ function applyGoogleSheetData(sheetName, values) {
     const rows = asRows(values).map(r => ({ ...r, w1: num(r.w1), m1: num(r.m1), m3: num(r.m3), rs: num(r.rs) }));
     if (rows.length) REPO_DATA.sectors = rows;
 
-  } else if (sheetName === "events") {
+} else if (sheetName === "events") {
     const rows = asRows(values);
     const ev = rows
       .filter(r => r.record_type === "event")
       .map(r => {
-        const rawUrl = String(r.col3 || "").trim();
+        const raw = r.col3;
+        const rawUrl = typeof raw === "string"
+          ? raw.trim()
+          : String(raw?.url ?? raw?.href ?? raw ?? "").trim();
         const url = rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
         return {
           date: sheetDate(r.col1),
           title: r.col2,
-          url: url,
+          type: r.type || r.col5 || "Event",
+          url,
           note: r.col4
         };
       });
@@ -544,7 +548,36 @@ function applyGoogleSheetData(sheetName, values) {
       .map(r => ({ ticker: r.col1, note: r.col2 }));
     if (ev.length) REPO_DATA.events = ev;
     if (tk.length) REPO_DATA.earningsTakeaways = tk;
-  }
+  } else if (sheetName === "Research_papers") {
+
+
+
+
+    
+
+} else if (sheetName === "events") {
+    const rows = asRows(values);
+    const ev = rows
+      .filter(r => r.record_type === "event")
+      .map(r => {
+        const raw = r.col3;
+        const rawUrl = typeof raw === "string"
+          ? raw.trim()
+          : String(raw?.url ?? raw?.href ?? raw ?? "").trim();
+        const url = rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
+        return {
+          date: sheetDate(r.col1),
+          title: r.col2,
+          type: r.type || r.col5 || "Event",
+          url,
+          note: r.col4
+        };
+      });
+    const tk = rows
+      .filter(r => r.record_type === "takeaway")
+      .map(r => ({ ticker: r.col1, note: r.col2 }));
+    if (ev.length) REPO_DATA.events = ev;
+    if (tk.length) REPO_DATA.earningsTakeaways = tk;
     
    
   } else if (sheetName === "Research_papers") {
