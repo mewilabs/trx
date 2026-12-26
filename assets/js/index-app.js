@@ -366,9 +366,7 @@ function renderNiftyPA() {
   }).join("");
 
   document.getElementById("nifty-pa-notes").innerHTML = `
-    <p>• <strong>Structure:</strong> NIFTY 50 closed at <strong>${fmt(last)}</strong>, <strong>${Math.abs(dist52).toFixed(2)}%</strong> below its 52-week high of <strong>${fmt(p.high52)}</strong> (${p.high52Date}).</p>
-    <p>• <strong>Moving Averages:</strong> Spot sits <strong>${Math.abs(vs21).toFixed(2)}% ${vs21 >= 0 ? "above" : "below"}</strong> the 21-day average (${fmt(p.avg21)}), while the 9-day average (${fmt(p.avg9)}) holds <strong>${Math.abs(ma).toFixed(2)}% ${ma >= 0 ? "above" : "below"}</strong> the 21-day average.</p>
-    <p>• <strong>Range &amp; Triggers:</strong> At <strong>${rangePos.toFixed(0)}%</strong> of its 21-day band (${fmt(p.low21)}–${fmt(p.high21)}), a close above <strong>${fmt(p.high21, 0)}</strong> opens a test of the 52-week peak; a break below <strong>${fmt(p.low21, 0)}</strong> invalidates short-term support.</p>
+
   `;
 }
 
