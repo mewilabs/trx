@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equity Strategy Hub | MeWi Labs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/trx.css" />
+  <style>
+    body { background-color: #ffffff; color: #0f172a; }
+    #comparison { scroll-margin-top: 90px; }
+    .custom-scroll::-webkit-scrollbar { height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f8fafc; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-white text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 min-h-screen flex flex-col">
+
+  <div id="site-header" class="sticky top-0 z-50"></div>
+
+  <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+
+    <div class="mb-10 sm:mb-12">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 mb-4">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+        <span class="font-mono text-[11px] font-medium tracking-wider text-slate-600 uppercase">MeWi Labs • Indian Equities</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">Equity Strategy Hub</h1>
+      <p class="mt-2.5 text-base text-slate-600 max-w-2xl">Central portal for systematic equity models, factor behavior across market cycles, and NSE benchmark comparisons.</p>
+    </div>
+
+    <section aria-label="Strategy Modules" class="mb-16">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+        <div class="md:col-span-2 lg:col-span-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 transition-colors hover:border-emerald-300">
+          <div class="space-y-2 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                ACTIVE / LIVE
+              </span>
+              <span class="font-mono text-xs text-slate-500">PRIMARY SCANNER</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Live Equity Scanner</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">The existing systematic equity scanner running live signals for Indian equities, integrated as the primary submenu strategy under this hub.</p>
+          </div>
+          <div class="flex-shrink-0">
+            <a href="equityScan.html" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">Launch Scanner →</a>
+          </div>
+        </div>
+
+        <article class="group rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-cyan-400 p-6 flex flex-col justify-between transition-all hover:shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border bg-cyan-50 text-cyan-700 border-cyan-200">Offense / Trend</span>
+              <span class="font-mono text-[10px] text-slate-400 uppercase">Coming Soon</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-cyan-700 transition-colors">Momentum</h3>
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">Capitalizes on herding and earnings underreaction; institutional models (like NSE's) score <span class="font-mono text-xs text-slate-800 bg-white px-1 py-0.5 rounded border border-slate-200">6M &amp; 12M returns ÷ annualized volatility</span> to reward smooth uptrends. Thrives in trending bull markets and sector rotations; requires strict rebalancing and carries high turnover.</p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
+            <span class="font-mono text-[11px] text-slate-500">Nifty200 Momentum 30</span>
+            <a href="#comparison" class="text-xs font-semibold text-cyan-700 hover:text-cyan-800">Metrics →</a>
+          </div>
+        </article>
+
+        <article class="group rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-indigo-400 p-6 flex flex-col justify-between transition-all hover:shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border bg-indigo-50 text-indigo-700 border-indigo-200">Contrarian / Mean Reversion</span>
+              <span class="font-mono text-[10px] text-slate-400 uppercase">Coming Soon</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">Value</h3>
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">Relies on mean reversion after temporary bad news. Pure deep-value uses low <span class="font-mono text-xs text-slate-800 bg-white px-1 py-0.5 rounded border border-slate-200">P/E &amp; P/B</span>, while modern value prioritizes <span class="font-mono text-xs text-slate-800 bg-white px-1 py-0.5 rounded border border-slate-200">Free Cash Flow (FCF) yield</span> to avoid deteriorating asset-heavy businesses.</p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
+            <span class="font-mono text-[11px] text-slate-500">Nifty500 Value 50</span>
+            <a href="#comparison" class="text-xs font-semibold text-indigo-700 hover:text-indigo-800">Metrics →</a>
+          </div>
+        </article>
+
+        <article class="group rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-emerald-400 p-6 flex flex-col justify-between transition-all hover:shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200">Defense / Anchor</span>
+              <span class="font-mono text-[10px] text-slate-400 uppercase">Coming Soon</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">Quality</h3>
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">Acts as an all-weather anchor. Filtering for high <span class="font-mono text-xs text-slate-800 bg-white px-1 py-0.5 rounded border border-slate-200">ROE/ROCE</span> and low leverage naturally avoids fragile companies during credit crunches or economic slowdowns.</p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
+            <span class="font-mono text-[11px] text-slate-500">Nifty200 Quality 30</span>
+            <a href="#comparison" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">Metrics →</a>
+          </div>
+        </article>
+
+        <article class="group rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-sky-400 p-6 flex flex-col justify-between transition-all hover:shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border bg-sky-50 text-sky-700 border-sky-200">Expansion</span>
+              <span class="font-mono text-[10px] text-slate-400 uppercase">Coming Soon</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-sky-700 transition-colors">Growth / GARP</h3>
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">Targets rapid top- and bottom-line expansion at a reasonable price (<span class="font-mono text-xs text-slate-800 bg-white px-1 py-0.5 rounded border border-slate-200">PEG &lt; 1</span>). Outperforms during earnings expansion phases; vulnerable to multiple contraction on earnings misses.</p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
+            <span class="font-mono text-[11px] text-slate-500">Nifty Growth Sectors 15</span>
+            <a href="#comparison" class="text-xs font-semibold text-sky-700 hover:text-sky-800">Metrics →</a>
+          </div>
+        </article>
+
+        <article class="group rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-emerald-400 p-6 flex flex-col justify-between transition-all hover:shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200">Defense / Capital Preservation</span>
+              <span class="font-mono text-[10px] text-slate-400 uppercase">Coming Soon</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">Low Volatility</h3>
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">Captures market upside with smaller drawdowns by favoring steady, low-beta stocks. Cushions bear markets, though lags in speculative, liquidity-driven bull rallies.</p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
+            <span class="font-mono text-[11px] text-slate-500">Nifty100 Low Volatility 30</span>
+            <a href="#comparison" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">Metrics →</a>
+          </div>
+        </article>
+
+        <article class="group rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-amber-400 p-6 flex flex-col justify-between transition-all hover:shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border bg-amber-50 text-amber-800 border-amber-200">Income</span>
+              <span class="font-mono text-[10px] text-slate-400 uppercase">Coming Soon</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-amber-700 transition-colors">Dividend / Yield</h3>
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">Generates predictable cash flow from mature, cash-generative companies. Offers downside support in flat/choppy markets, though high yields can sometimes signal a falling stock price.</p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
+            <span class="font-mono text-[11px] text-slate-500">Nifty Dividend Opp. 50</span>
+            <a href="#comparison" class="text-xs font-semibold text-amber-700 hover:text-amber-800">Metrics →</a>
+          </div>
+        </article>
+
+        <article class="md:col-span-2 lg:col-span-3 rounded-2xl bg-slate-50 border border-[#e2e8f0] p-6 sm:p-7">
+          <div class="flex flex-col lg:flex-row lg:items-start gap-6">
+            <div class="lg:w-1/3">
+              <span class="inline-block font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 mb-3">Composite Framework</span>
+              <h3 class="text-xl font-bold text-slate-900">Multi-Factor &amp; Composite Approaches</h3>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">Single factors go through multi-year droughts (e.g., Value struggled <span class="font-mono text-xs text-slate-800">2015–2020</span> before surging <span class="font-mono text-xs text-emerald-700 font-medium">2021–2026</span>), so systematic investors blend orthogonal factors.</p>
+            </div>
+            <div class="lg:w-2/3 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="rounded-xl bg-white border border-slate-200 p-4">
+                <div class="text-sm font-bold text-slate-900 mb-1.5">Momentum + Quality</div>
+                <p class="text-xs text-slate-600 leading-relaxed">Captures strong price trends while filtering out speculative junk stocks with weak balance sheets.</p>
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 p-4">
+                <div class="text-sm font-bold text-slate-900 mb-1.5">Value + Momentum</div>
+                <p class="text-xs text-slate-600 leading-relaxed">Avoids value traps by waiting for price confirmation before buying cheap stocks.</p>
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 p-4">
+                <div class="text-sm font-bold text-slate-900 mb-1.5">Alpha + Low Volatility</div>
+                <p class="text-xs text-slate-600 leading-relaxed">Pairs high risk-adjusted outperformers with low-beta defensive stocks to smooth out drawdowns.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <section id="comparison" aria-label="Core Equity Strategies Compared">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Core Equity Strategies Compared</h2>
+          <p class="text-sm text-slate-600 mt-1">Quantitative metrics, NSE benchmark proxies, and primary risk blind spots.</p>
+        </div>
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 self-start sm:self-auto" role="tablist">
+          <button type="button" data-filter="all" class="filter-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm border border-slate-200/60">All Factors</button>
+          <button type="button" data-filter="offense" class="filter-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">Offense / Growth</button>
+          <button type="button" data-filter="defense" class="filter-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">Defense / Anchor</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-[#e2e8f0] bg-white overflow-hidden shadow-sm">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[900px]">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50">
+                <th class="py-3.5 px-5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 w-[16%]">Strategy / Factor</th>
+                <th class="py-3.5 px-5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 w-[23%]">Core Philosophy</th>
+                <th class="py-3.5 px-5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 w-[23%]">Key Quantitative Metrics</th>
+                <th class="py-3.5 px-5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 w-[17%]">Indian Benchmark Proxy</th>
+                <th class="py-3.5 px-5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-700 w-[21%]">Primary Risk / Blind Spot</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-sm" id="strategy-table-body">
+              <tr data-category="offense" class="strategy-row hover:bg-slate-50/80 transition-colors">
+                <td class="py-4 px-5 align-top">
+                  <div class="font-semibold text-slate-900">Momentum</div>
+                  <span class="inline-block mt-1 font-mono text-[10px] px-1.5 py-0.5 rounded border bg-cyan-50 text-cyan-700 border-cyan-200">OFFENSE</span>
+                </td>
+                <td class="py-4 px-5 align-top text-slate-600 leading-relaxed">"Buy high, sell higher"—ride sustained upward price trends and relative strength.</td>
+                <td class="py-4 px-5 align-top font-mono text-xs text-slate-700 leading-relaxed">6M &amp; 12M price return (volatility-adjusted), Relative Strength (RS), 52-week highs</td>
+                <td class="py-4 px-5 align-top"><span class="inline-block font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">Nifty200 Momentum 30</span></td>
+                <td class="py-4 px-5 align-top text-amber-800 leading-relaxed">Sharp drawdowns during abrupt market reversals ("momentum crashes").</td>
+              </tr>
+              <tr data-category="defense" class="strategy-row hover:bg-slate-50/80 transition-colors">
+                <td class="py-4 px-5 align-top">
+                  <div class="font-semibold text-slate-900">Value</div>
+                  <span class="inline-block mt-1 font-mono text-[10px] px-1.5 py-0.5 rounded border bg-indigo-50 text-indigo-700 border-indigo-200">MEAN REVERSION</span>
+                </td>
+                <td class="py-4 px-5 align-top text-slate-600 leading-relaxed">Buy fundamentally sound businesses trading at a discount to intrinsic worth.</td>
+                <td class="py-4 px-5 align-top font-mono text-xs text-slate-700 leading-relaxed">Low P/E, Low P/B, High FCF yield, Earnings yield</td>
+                <td class="py-4 px-5 align-top"><span class="inline-block font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">Nifty500 Value 50</span></td>
+                <td class="py-4 px-5 align-top text-amber-800 leading-relaxed">"Value traps"—stocks stuck cheap due to structural decline.</td>
+              </tr>
+              <tr data-category="defense" class="strategy-row hover:bg-slate-50/80 transition-colors">
+                <td class="py-4 px-5 align-top">
+                  <div class="font-semibold text-slate-900">Quality</div>
+                  <span class="inline-block mt-1 font-mono text-[10px] px-1.5 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200">ANCHOR</span>
+                </td>
+                <td class="py-4 px-5 align-top text-slate-600 leading-relaxed">Own durable, capital-efficient businesses with clean balance sheets.</td>
+                <td class="py-4 px-5 align-top font-mono text-xs text-slate-700 leading-relaxed">High ROE / ROCE, low Debt-to-Equity, low earnings variability</td>
+                <td class="py-4 px-5 align-top"><span class="inline-block font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">Nifty200 Quality 30</span></td>
+                <td class="py-4 px-5 align-top text-amber-800 leading-relaxed">Valuation compression; steep premiums can lag early bull rallies.</td>
+              </tr>
+              <tr data-category="offense" class="strategy-row hover:bg-slate-50/80 transition-colors">
+                <td class="py-4 px-5 align-top">
+                  <div class="font-semibold text-slate-900">Growth / GARP</div>
+                  <span class="inline-block mt-1 font-mono text-[10px] px-1.5 py-0.5 rounded border bg-sky-50 text-sky-700 border-sky-200">EXPANSION</span>
+                </td>
+                <td class="py-4 px-5 align-top text-slate-600 leading-relaxed">Target rapid top- and bottom-line expansion at a reasonable price.</td>
+                <td class="py-4 px-5 align-top font-mono text-xs text-slate-700 leading-relaxed">YoY Revenue &amp; EPS growth, PEG ratio (&lt;1 for GARP), margin expansion</td>
+                <td class="py-4 px-5 align-top"><span class="inline-block font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">Nifty Growth Sectors 15</span></td>
+                <td class="py-4 px-5 align-top text-amber-800 leading-relaxed">Severe multiple contraction if quarterly earnings miss expectations.</td>
+              </tr>
+              <tr data-category="defense" class="strategy-row hover:bg-slate-50/80 transition-colors">
+                <td class="py-4 px-5 align-top">
+                  <div class="font-semibold text-slate-900">Low Volatility</div>
+                  <span class="inline-block mt-1 font-mono text-[10px] px-1.5 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200">DEFENSE</span>
+                </td>
+                <td class="py-4 px-5 align-top text-slate-600 leading-relaxed">Capture upside with smaller drawdowns via steady, defensive stocks.</td>
+                <td class="py-4 px-5 align-top font-mono text-xs text-slate-700 leading-relaxed">Low 1-year daily return standard deviation, low Beta</td>
+                <td class="py-4 px-5 align-top"><span class="inline-block font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">Nifty100 Low Volatility 30</span></td>
+                <td class="py-4 px-5 align-top text-amber-800 leading-relaxed">Underperforms aggressively in speculative, liquidity-driven bull markets.</td>
+              </tr>
+              <tr data-category="defense" class="strategy-row hover:bg-slate-50/80 transition-colors">
+                <td class="py-4 px-5 align-top">
+                  <div class="font-semibold text-slate-900">Dividend / Yield</div>
+                  <span class="inline-block mt-1 font-mono text-[10px] px-1.5 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">INCOME</span>
+                </td>
+                <td class="py-4 px-5 align-top text-slate-600 leading-relaxed">Generate predictable cash flow from mature, cash-generative companies.</td>
+                <td class="py-4 px-5 align-top font-mono text-xs text-slate-700 leading-relaxed">Dividend yield, payout ratio, 5-year dividend growth rate</td>
+                <td class="py-4 px-5 align-top"><span class="inline-block font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">Nifty Dividend Opp. 50</span></td>
+                <td class="py-4 px-5 align-top text-amber-800 leading-relaxed">Limited capital appreciation; high yields can signal a falling stock price.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="assets/js/layout.js"></script>
+
+  <script>
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const tableRows = document.querySelectorAll('.strategy-row');
+    const on = ['bg-white', 'text-slate-900', 'shadow-sm', 'border', 'border-slate-200/60'];
+    const off = ['text-slate-600', 'hover:text-slate-900'];
+
+    filterTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const filter = tab.dataset.filter;
+        filterTabs.forEach(t => { t.classList.remove(...on); t.classList.add(...off); });
+        tab.classList.remove(...off);
+        tab.classList.add(...on);
+        tableRows.forEach(row => row.classList.toggle('hidden', filter !== 'all' && row.dataset.category !== filter));
+      });
+    });
+  </script>
+</body>
+</html>
