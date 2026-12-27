@@ -107,19 +107,19 @@
 
     const SAMPLE_STRATEGY_SCORES = {
       INDOCO: {
-        strategy: "Momentum",
+        strategy: "Technical Momentum (Swing / Intraday)",
         explainer: "https://mewilabs.github.io/trx/equityScan.html",
         totalScore: 65.0,
         flags: { trend: 1, fresh: 1, persist: 1, breakout: 0, dip: 1, recovery: 1, inside: 0, h1015: 0, h1115: 0, clean: 1 }
       },
       BBL: {
-        strategy: "Momentum",
+        strategy: "Technical Momentum (Swing / Intraday)",
         explainer: "https://mewilabs.github.io/trx/equityScan.html",
         totalScore: 58.0,
         flags: { trend: 1, fresh: 1, persist: 1, breakout: 1, dip: 0, recovery: 0, inside: 0, h1015: 0, h1115: 0, clean: 1 }
       },
       JUBLINGREA: {
-        strategy: "Momentum",
+        strategy: "Technical Momentum (Swing / Intraday)",
         explainer: "https://mewilabs.github.io/trx/equityScan.html",
         totalScore: 54.0,
         flags: { trend: 0, fresh: 1, persist: 1, breakout: 1, dip: 0, recovery: 1, inside: 0, h1015: 0, h1115: 0, clean: 1 }
@@ -458,6 +458,7 @@
 
     const matchStrategyMeta = (token) => {
       const low = String(token ?? "").trim().toLowerCase();
+      if (low === "momentum") return { key: low, label: "Swing / Intraday", cls: FALLBACK_SIGNAL_CLS };
       for (const m of STRATEGY_META) {
         if (m.patterns.some((p) => low === p || low.startsWith(p + " ") || low.includes(p))) return m;
       }
@@ -483,12 +484,31 @@
       return found;
     };
 
+    // Boxes shown in section 0; names are matched ignoring spaces, case and symbols
+    const SCAN_FIELDS = [
+      { label: "21D High", keys: ["21dhigh"] },
+      { label: "21D Low", keys: ["21dlow"] },
+      { label: "Previous Day High", keys: ["previousdayhigh", "prevdayhigh"] },
+      { label: "Previous Day Low", keys: ["previousdaylow", "prevdaylow"] },
+      { label: "SMA5", keys: ["sm5", "sma5"] },
+      { label: "SMA9", keys: ["sm9", "sma9"] },
+      { label: "SMA21", keys: ["sma21", "sm21"] },
+      { label: "Away from 52Wk High", keys: ["awayfrom52wkhigh"] },
+      { label: "% to 52Wk High", keys: ["ageto52wkhigh", "to52wkhigh"] },
+    ];
+    const normKey = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, "");
+    const getScanField = (row, keys) => {
+      const k = Object.keys(row).find((h) => keys.includes(normKey(h)));
+      return k && row[k] !== "" && row[k] != null ? String(row[k]).trim() : "—";
+    };
+
     const extractStrategyExtras = (row) => {
       const extras = [];
       const kw = /^(s\d+[a-z]?\b|signal|strategy|scan|trigger|setup|entry|stop|sl\b|target|risk|rr\b|atr|ema|sma|rsi|adx|macd|breakout|sustain|reclaim|x-?over)/i;
       const skip = new Set(["target price", "percentage upside", "trading view technicals", "sma9_vs_21dma"]);
+      const shown = new Set(["strategy", "strategyexplainer", ...SCAN_FIELDS.flatMap((f) => f.keys)]);
       Object.keys(row).forEach((k) => {
-        if (k.startsWith("_")) return;
+        if (k.startsWith("_") || shown.has(normKey(k))) return;
         const kl = k.trim().toLowerCase();
         if (skip.has(kl)) return;
         if (kw.test(kl) && row[k] !== "" && row[k] != null) extras.push({ label: k, value: String(row[k]).trim() });
@@ -683,7 +703,7 @@
             </div>
 
             <div className="p-5 sm:p-7 space-y-6 max-h-[75vh] overflow-y-auto">
-              {(signals.length > 0 || strategyExtras.length > 0) && (
+              {(
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">0. Strategy Signals &amp; Scan Attributes</h3>
                   {signals.length > 0 && (
@@ -693,11 +713,14 @@
                       ))}
                     </div>
                   )}
-                  {strategyExtras.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-                      {strategyExtras.slice(0, 15).map((item) => <MetricCard key={item.label} label={item.label} value={item.value} />)}
-                    </div>
-                  )}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+                    <MetricCard label="Strategy" value="Technical Momentum (Swing / Intraday)" />
+                    <MetricCard label="Strategy Explainer" value={
+                      <a href="https://mewilabs.github.io/trx/equityScan.html" target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline">Go to page</a>
+                    } />
+                    {SCAN_FIELDS.map((f) => <MetricCard key={f.label} label={f.label} value={getScanField(scrip, f.keys)} />)}
+                    {strategyExtras.slice(0, 15).map((item) => <MetricCard key={item.label} label={item.label} value={item.value} />)}
+                  </div>
                 </div>
               )}
 
@@ -907,7 +930,7 @@
               {(() => {
                 const tk = normalizeTicker(ticker);
                 const strat = SAMPLE_STRATEGY_SCORES[tk] || {
-                  strategy: "Momentum",
+                  strategy: "Technical Momentum (Swing / Intraday)",
                   explainer: "https://mewilabs.github.io/trx/equityScan.html",
                   totalScore: hasComp ? comp : 0,
                   flags: { trend: 1, fresh: 1, persist: 1, breakout: 0, dip: 0, recovery: 0, inside: 0, h1015: 0, h1115: 0, clean: 1 }
