@@ -327,7 +327,16 @@
             <!-- DIRECT LINKS -->
 
             <a href="NSE_scrips.html">NSE Scripts</a>
-            <a href="equityScan.html">Equity Scan</a>
+            <details
+                onmouseenter="this.parentElement.querySelectorAll(':scope > details[open]').forEach(d => { if (d !== this) d.open = false; });"
+                onmouseleave="this.open = false; this.querySelector('summary').blur();">
+                <summary>Equity Hub</summary>
+
+                <div class="trx-dropdown">
+                    <a href="Equity_Strategy_Hub.html">Strategy Hub</a>
+                    <a href="equityScan.html">Equity Scan</a>
+                </div>
+            </details>
             <a href="blog.html">Blog</a>
 
         </nav>
@@ -425,7 +434,14 @@
         <!-- DIRECT LINKS -->
 
         <a href="NSE_scrips.html">NSE Scripts</a>
-        <a href="equityScan.html">Equity Scan</a>
+        <details>
+            <summary>Equity Hub</summary>
+
+            <div class="trx-dropdown">
+                <a href="Equity_Strategy_Hub.html">Strategy Hub</a>
+                <a href="equityScan.html">Equity Scan</a>
+            </div>
+        </details>
         <a href="blog.html">Blog</a>
 
     </nav>
