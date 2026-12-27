@@ -628,9 +628,32 @@ function navigateTo(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// Small 21-day trend box for NIFTY 50
+function niftySparkCard() {
+  const v = (REPO_DATA.niftyPA?.pts || []).map(p => p.v).filter(Number.isFinite).slice(-21);
+  if (v.length < 2) return "";
+  const w = 120, h = 34, pad = 3;
+  const min = Math.min(...v), span = (Math.max(...v) - min) || 1;
+  const x = i => (pad + (i / (v.length - 1)) * (w - pad * 2)).toFixed(1);
+  const y = n => (pad + (1 - (n - min) / span) * (h - pad * 2)).toFixed(1);
+  const end = v.length - 1;
+  const up = v[end] >= v[0];
+  const color = up ? "#059669" : "#e11d48";
+  const pct = (v[end] / v[0] - 1) * 100;
+  const path = v.map((n, i) => `${i ? "L" : "M"}${x(i)},${y(n)}`).join(" ");
+  return `<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">NIFTY 21D Chart</div>
+      <svg class="w-full mt-1" viewBox="0 0 ${w} ${h}" style="height:34px" role="img" aria-label="NIFTY 50 closing price trend">
+        <path d="${path}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="${x(end)}" cy="${y(v[end])}" r="2.4" fill="${color}"/>
+      </svg>
+      <div class="text-xs font-medium mt-0.5 ${up ? "text-emerald-700" : "text-rose-700"}">${up ? "▲" : "▼"} ${Math.abs(pct).toFixed(2)}% over ${v.length} sessions</div>
+    </div>`;
+}
+
 function renderPulse() {
   document.getElementById("pulse-tldr").innerHTML = REPO_DATA.tldr.map(t => `<li>${richIn(t)}</li>`).join("");
-  document.getElementById("pulse-kpis").innerHTML = REPO_DATA.kpis.map(k => {
+  const cards = REPO_DATA.kpis.map(k => {
     const signVal = Number(k.sign);
     const valueColor = signVal < 0
       ? "text-rose-700"
@@ -647,7 +670,11 @@ function renderPulse() {
       <div class="text-xl font-extrabold font-mono mt-1 tabular-nums ${valueColor}">${escH(k.value)}</div>
       <div class="text-xs font-medium mt-0.5 ${subColor}">${richIn(k.sub)}</div>
     </div>`;
-  }).join("");
+  });
+  // Place the chart right after the "Next Weekly Exp." box (or at the end if not found)
+  const at = REPO_DATA.kpis.findIndex(k => /weekly exp/i.test(k.label));
+  cards.splice(at >= 0 ? at + 1 : cards.length, 0, niftySparkCard());
+  document.getElementById("pulse-kpis").innerHTML = cards.join("");
   document.getElementById("pulse-sector-movers").innerHTML = REPO_DATA.sectors.slice(0, 5).map(s => `<tr><td class="font-semibold text-navy-900">${s.name.replace("Nifty ", "")}</td><td class="font-mono font-semibold ${s.w1 >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${s.w1 >= 0 ? '+' : ''}${s.w1.toFixed(1)}%</td><td>${statusBadge(s.regime)}</td></tr>`).join("");
 }
 
