@@ -118,7 +118,7 @@ const SHEET_TABS = [
   "Meta Text", "Market Pulse KPIs", "Watchlist", "Stock Dossiers",
   "Technicals", "Derivatives Positioning", "Smallcases",
   "Option Strategies", "sectors", "events", "library", "Research_papers",
-  "price_data", "global_indices", "indian_indices"
+  "global_indices", "indian_indices"
 ];
 const syncState = Object.fromEntries(SHEET_TABS.map(name => [name, "pending"]));
 
@@ -484,10 +484,7 @@ function normalizeUrl(raw) {
 
 function applyGoogleSheetData(sheetName, values) {
   if (!values || !values.length) throw new Error(`No values returned for ${sheetName}`);
-  if (sheetName === "price_data") {
-    const pa = parseNiftyPriceData(values);
-    if (pa && pa.pts.some(x => Number.isFinite(x.v))) REPO_DATA.niftyPA = pa;
-  } else if (sheetName === "global_indices") {
+  if (sheetName === "global_indices") {
     const g = parseIndicesRows(values);
     if (g.length) REPO_DATA.globalIndices = g;
   } else if (sheetName === "indian_indices") {
@@ -558,11 +555,26 @@ function applyGoogleSheetData(sheetName, values) {
   }
 }
 
+/* NIFTY 50 price action comes from the daily snapshot, not from the Sheet. */
+async function loadNiftyFromSnapshot() {
+  try {
+    const res = await fetch("./data/data.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const entry = (await res.json()).prices?.NIFTY_50;
+    const pa = entry && parseNiftyPriceData([entry.head, entry.row]);
+    if (!pa || !pa.pts.some(x => Number.isFinite(x.v))) throw new Error("No NIFTY_50 prices in data.json");
+    REPO_DATA.niftyPA = pa;
+    renderPulse(); renderNiftyPA(); renderMarketSummaryInfer();
+  } catch (err) {
+    console.warn("data.json:", err);
+  }
+}
+
 async function syncRepoData(manual = false) {
+  await loadNiftyFromSnapshot();
   if (!GOOGLE_SHEETS_API_KEY) return;
   try {
     const ranges = SHEET_TABS.map(name => {
-      if (name === "price_data") return "'price_data'!A:AZ";
       if (name === "global_indices") return "'global_indices'!A2:I16";
       if (name === "indian_indices") return "'indian_indices'!A3:G34";
       return `'${name}'!A:Z`;
