@@ -941,6 +941,24 @@
     }
 
     // ==================== MAIN APP ====================
+    // ==================== 21-DAY SPARKLINE ====================
+    function MiniSparkline({ points }) {
+      const v = (points || []).map((p) => p.v).filter(Number.isFinite).slice(-21);
+      if (v.length < 2) return <span className="text-slate-400 text-xs">—</span>;
+      const w = 74, h = 28, pad = 2;
+      const min = Math.min(...v), span = (Math.max(...v) - min) || 1;
+      const x = (i) => pad + (i / (v.length - 1)) * (w - pad * 2);
+      const y = (n) => pad + (1 - (n - min) / span) * (h - pad * 2);
+      const path = v.map((n, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(n).toFixed(1)}`).join(" ");
+      const color = v[v.length - 1] >= v[0] ? "#059669" : "#e11d48";
+      return (
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+          <path d={path} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={x(v.length - 1)} cy={y(v[v.length - 1])} r="2.2" fill={color} />
+        </svg>
+      );
+    }
+
     function App() {
       const [rows, setRows] = useState(SAMPLE_DATA);
       const [syncStatus, setSyncStatus] = useState("INIT");
@@ -1204,6 +1222,7 @@
                     <tr>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Ticker")}>Ticker{sortArrow("Ticker")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Name")}>Company{sortArrow("Name")}</th>
+                      <th>21D Chart</th>
                       <th>Sector</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Market Cap")}>Market Cap{sortArrow("Market Cap")}</th>
                       <th className="cursor-pointer hover:text-navy-900" onClick={() => handleSort("Close Price")}>Price (₹){sortArrow("Close Price")}</th>
@@ -1249,6 +1268,7 @@
                               </div>
                             )}
                           </td>
+                          <td><MiniSparkline points={pd?.pts} /></td>
                           <td className="text-xs text-slate-600" onClick={(e) => e.stopPropagation()}>
                             <div className="max-w-[200px]" style={{ whiteSpace: "normal" }}>{row._sector || "—"}</div>
                             <SectorRS value={row._sectorRS} url={row._sectorLink} />
@@ -1288,7 +1308,7 @@
                       );
                     }) : (
                       <tr>
-                        <td colSpan="9" className="text-center text-slate-500 py-10">No matching NSE scrips found. Try clearing filters.</td>
+                        <td colSpan="10" className="text-center text-slate-500 py-10">No matching NSE scrips found. Try clearing filters.</td>
                       </tr>
                     )}
                   </tbody>
