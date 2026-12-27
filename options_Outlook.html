@@ -30,7 +30,7 @@ td.bar{position:relative;min-width:96px}td.bar i{position:absolute;top:5px;botto
 <section id="levels" class="grid md:grid-cols-2 gap-4"></section>
 <section class="card">
   <h2 class="font-extrabold text-base">OI sparklines across strikes</h2>
-  <p class="text-slate-500 mt-1">Each line runs from the lowest to the highest strike shown in the strike map. It is a snapshot across strikes, not a history over time. Calls and Puts share one scale, so their heights can be compared. The dashed line is the strike nearest to NIFTY; the dot is the largest value.</p>
+  <p class="text-slate-500 mt-1">Each line runs from the lowest to the highest strike shown in the strike map. It is a snapshot across strikes, not a history over time. Calls and Puts share one scale, so their heights can be compared. The dashed line is the strike nearest to NIFTY; the dot is the largest value. Hover over or tap a line to see the strike and its value.</p>
   <div id="sparks" class="grid md:grid-cols-2 gap-4 mt-3"></div>
 </section>
 <section class="card">
@@ -42,8 +42,8 @@ td.bar{position:relative;min-width:96px}td.bar i{position:absolute;top:5px;botto
 <section id="glossary" class="card leading-relaxed">
   <h2 class="font-extrabold text-base">Glossary</h2>
   <dl class="mt-2 space-y-3">
-    <div><dt class="font-extrabold">OI (open interest)</dt><dd>Contracts that are still open. Every contract has both a buyer and a writer (seller), so OI alone does not show which side started the trade. Reading heavy Call OI as resistance and heavy Put OI as support assumes writers are in control. It is a convention, not a fact.</dd></div>
-    <div><dt class="font-extrabold">OI change (ΔOI)</dt><dd>Contracts added (+) or removed (−) since the previous session’s close, as reported in the option chain.</dd></div>
+    <div><dt class="font-extrabold">OI (open interest)</dt><dd>Contracts that are still open. Every contract has both a buyer and a writer (seller), so OI alone does not show which side started the trade. Reading heavy Call OI as resistance and heavy Put OI as support assumes writers are in control. It is a convention, not a fact.<ul class="list-disc pl-5 mt-1 space-y-1 text-slate-600"><li><b>For an option buyer:</b> a large OI strike is a zone where the move may stall. Check how much room price has before reaching it.</li><li><b class="text-emerald-700">Before buying CE:</b> price has closed above the heavy Call OI strike on a 15-minute candle, or has enough room below it to cover your target.</li><li><b class="text-rose-700">Before buying PE:</b> price has closed below the heavy Put OI strike on a 15-minute candle, or has enough room above it to cover your target.</li><li><b>Be careful:</b> do not buy a CE just under a Call wall or a PE just above a Put wall without a breakout. High OI alone is not an entry signal, and walls can shift or fail.</li></ul></dd></div>
+    <div><dt class="font-extrabold">OI change (ΔOI)</dt><dd>Contracts added (+) or removed (−) since the previous session’s close, as reported in the option chain.<ul class="list-disc pl-5 mt-1 space-y-1 text-slate-600"><li><b>For an option buyer:</b> it shows where positions are being built or closed now. Read it with price, at the strikes near NIFTY.</li><li><b class="text-emerald-700">Before buying CE:</b> price is rising and breaking a level, Call OI there is falling (writers may be covering), and Put OI at or just below it is rising.</li><li><b class="text-rose-700">Before buying PE:</b> price is falling and breaking a level, Put OI there is falling, and Call OI at or just above it is rising.</li><li><b>Be careful:</b> OI change does not say whether buyers or writers started the trade. Early-session changes can reverse, and exchange OI updates with a lag. A file uploaded earlier will not show what is happening now.</li><li><b>Be careful:</b> even with the right direction, a CE or PE can lose value through time decay or a fall in implied volatility, which this page does not show. Set your stop loss before entry.</li></ul></dd></div>
     <div><dt class="font-extrabold">PCR (Put-Call Ratio)</dt><dd>Total Put OI ÷ total Call OI. Above 1 means more Puts are open than Calls; below 1 means more Calls. This page treats above 1.05 as leaning bullish, below 0.95 as leaning bearish and anything between as neutral. These cut-offs are this page’s rule of thumb. Example: 90 lakh Put OI ÷ 100 lakh Call OI = 0.90.</dd></div>
     <div><dt class="font-extrabold">OI skew</dt><dd>The gap between standing Call and Put OI. In the strike map it is (Call OI − Put OI) ÷ Put OI for that strike: +0.50 means Call OI is 50% higher than Put OI, and −0.50 means it is 50% lower. The headline “OI skew” card takes its figure from your Google Sheet, so check the formula there. Positive values of 0.05 or more colour that card bearish; −0.05 or less, bullish.</dd></div>
     <div><dt class="font-extrabold">Delta skew (ΔOI skew, change-in-OI skew)</dt><dd>Which side changed more in the latest session: (Call OI change − Put OI change) ÷ (size of Call change + size of Put change), ignoring signs in the divisor. It runs from −1 to +1. Positive leans bearish, negative leans bullish, and ±0.15 is this page’s threshold. Example: Calls +30 lakh and Puts +10 lakh gives (30 − 10) ÷ 40 = +0.50. A positive value can also come from Puts being closed rather than Calls being written, so read the two changes separately. If your sheet’s value is used on the card, its formula may differ.<br>This is not the “delta” of option Greeks, nor the volatility skew between Call and Put premiums.</dd></div>
@@ -72,6 +72,7 @@ function table(){
   $("rows").innerHTML=list.map(s=>`<tr class="border-b ${s===strikes[atm]?"bg-amber-100 font-semibold":""}"><td>${signed(s.cp)}</td>${cell(s.cd,md,"ce",CE,signed(s.cd))}${cell(s.co,mo,"ce",CE,fmt(s.co))}<td class="font-extrabold">${fmt(s.k)}</td>${cell(s.po,mo,"pe",PE,fmt(s.po))}${cell(s.pd,md,"pe",PE,signed(s.pd))}<td>${signed(s.pp)}</td><td>${s.po?((s.co-s.po)/s.po).toFixed(2):"—"}</td></tr>`).join("");
 }
 
+let hov={};
 function sparks(list,atmK,mo,md){
   const W=300,H=70,n=list.length, X=i=>6+i*(W-12)/Math.max(1,n-1);
   const one=(title,f,col,max,change)=>{
@@ -79,18 +80,40 @@ function sparks(list,atmK,mo,md){
     const peak=list.reduce((b,s,i)=>Math.abs(s[f])>Math.abs(list[b][f])?i:b,0), p=list[peak];
     const pts=list.map((s,i)=>`${X(i).toFixed(1)},${Y(s[f]).toFixed(1)}`).join(" ");
     const ai=list.findIndex(s=>s.k===atmK);
-    return `<div class="border border-slate-200 rounded-lg p-3"><div class="flex justify-between gap-2 flex-wrap"><b style="color:${col}">${title}</b><span class="text-xs text-slate-500">${change?"Largest move":"Peak"} ${fmt(p.k)}: ${change&&p[f]>0?"+":""}${fmt(p[f])}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" class="w-full mt-1" role="img" aria-label="${title} across strikes">
+    hov[f]={list,title,lo,max,change};
+    return `<div class="relative border border-slate-200 rounded-lg p-3"><div class="flex justify-between gap-2 flex-wrap"><b style="color:${col}">${title}</b><span class="text-xs text-slate-500">${change?"Largest move":"Peak"} ${fmt(p.k)}: ${change&&p[f]>0?"+":""}${fmt(p[f])}</span></div>
+    <svg data-f="${f}" viewBox="0 0 ${W} ${H}" class="w-full mt-1 cursor-crosshair" style="touch-action:pan-y" role="img" aria-label="${title} across strikes">
       <polygon points="${X(0)},${Y(0)} ${pts} ${X(n-1)},${Y(0)}" fill="${col}" opacity=".12"/>
       <line x1="6" x2="${W-6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#cbd5e1"/>
       <line x1="${X(ai)}" x2="${X(ai)}" y1="2" y2="${H-2}" stroke="#d97706" stroke-dasharray="3 3"/>
       <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
       <circle cx="${X(peak)}" cy="${Y(p[f])}" r="3" fill="${col}"/>
+      <circle class="hd" r="4" fill="#fff" stroke="${col}" stroke-width="2" visibility="hidden"/>
     </svg>
-    <div class="flex justify-between text-xs text-slate-500"><span>${fmt(list[0].k)}</span><span>Nearest NIFTY ${fmt(atmK)}</span><span>${fmt(list[n-1].k)}</span></div></div>`;
+    <div class="flex justify-between text-xs text-slate-500"><span>${fmt(list[0].k)}</span><span>Nearest NIFTY ${fmt(atmK)}</span><span>${fmt(list[n-1].k)}</span></div><div class="tip absolute hidden pointer-events-none rounded bg-slate-900 text-white text-xs px-2 py-1 whitespace-nowrap"></div></div>`;
   };
   $("sparks").innerHTML=one("Call OI","co","#e11d48",mo,false)+one("Put OI","po","#059669",mo,false)+one("Call OI change","cd","#e11d48",md,true)+one("Put OI change","pd","#059669",md,true);
 }
+
+function hover(e){
+  const svg=e.target.closest&&e.target.closest("svg[data-f]"); if(!svg) return;
+  const f=svg.dataset.f, d=hov[f], n=d.list.length, r=svg.getBoundingClientRect();
+  const i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*300-6)/288*(n-1))));
+  const v=d.list[i][f], x=6+i*288/Math.max(1,n-1), y=6+(d.max-v)*58/(d.max-d.lo);
+  const dot=svg.querySelector(".hd"), box=svg.parentElement, tip=box.querySelector(".tip");
+  dot.setAttribute("cx",x); dot.setAttribute("cy",y); dot.setAttribute("visibility","visible");
+  tip.textContent=`Strike ${fmt(d.list[i].k)} · ${d.title}: ${d.change&&v>0?"+":""}${fmt(v)}`;
+  tip.classList.remove("hidden");
+  tip.style.left=Math.max(4,Math.min(box.clientWidth-tip.offsetWidth-4,svg.offsetLeft+x/300*r.width-tip.offsetWidth/2))+"px";
+  tip.style.top=(svg.offsetTop-6)+"px";
+}
+function unhover(e){
+  const svg=e.target.closest&&e.target.closest("svg[data-f]"); if(!svg||e.pointerType==="touch") return;
+  svg.querySelector(".hd").setAttribute("visibility","hidden");
+  svg.parentElement.querySelector(".tip").classList.add("hidden");
+}
+$("sparks").onpointermove=$("sparks").onpointerdown=hover;
+$("sparks").onpointerout=unhover;
 
 async function load(){
   const q=new URLSearchParams({key:KEY});TABS.forEach(t=>q.append("ranges",`'${t}'`));
