@@ -6,7 +6,9 @@
 <script src="https://cdn.tailwindcss.com"></script><script src="assets/js/tailwind-config.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/trx.css">
-<style>.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px}td,th{padding:6px 10px;text-align:right;white-space:nowrap}</style>
+<style>.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px}td,th{padding:6px 10px;text-align:right;white-space:nowrap}
+td.bar{position:relative;min-width:96px}td.bar i{position:absolute;top:5px;bottom:5px;opacity:.22;border-radius:2px}td.bar span{position:relative}
+.ce i{right:0}.pe i{left:0}</style>
 </head>
 <body class="min-h-screen flex flex-col">
 <div id="site-header" class="sticky top-0 z-50"></div>
@@ -27,11 +29,26 @@
 <section id="reads" class="grid md:grid-cols-2 gap-4"></section>
 <section id="levels" class="grid md:grid-cols-2 gap-4"></section>
 <section class="card">
+  <h2 class="font-extrabold text-base">OI sparklines across strikes</h2>
+  <p class="text-slate-500 mt-1">Each line runs from the lowest to the highest strike shown in the strike map. It is a snapshot across strikes, not a history over time. Calls and Puts share one scale, so their heights can be compared. The dashed line is the strike nearest to NIFTY; the dot is the largest value.</p>
+  <div id="sparks" class="grid md:grid-cols-2 gap-4 mt-3"></div>
+</section>
+<section class="card">
   <div class="flex justify-between gap-3 flex-wrap"><h2 class="font-extrabold text-base">Strike map</h2><button id="toggle" class="text-emerald-700 font-semibold">Show all strikes</button></div>
   <p class="text-slate-500 mt-1">Highlighted row is nearest to NIFTY. “OI chg” is contracts added or removed; “Price chg” is the move in premium.</p>
   <div class="overflow-x-auto mt-3"><table class="w-full tabular-nums"><thead class="bg-slate-100 text-xs"><tr><th>Call price chg</th><th>Call OI chg</th><th>Call OI</th><th>Strike</th><th>Put OI</th><th>Put OI chg</th><th>Put price chg</th><th>OI skew</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <section id="plan" class="card leading-relaxed"></section>
+<section id="glossary" class="card leading-relaxed">
+  <h2 class="font-extrabold text-base">Glossary</h2>
+  <dl class="mt-2 space-y-3">
+    <div><dt class="font-extrabold">OI (open interest)</dt><dd>Contracts that are still open. Every contract has both a buyer and a writer (seller), so OI alone does not show which side started the trade. Reading heavy Call OI as resistance and heavy Put OI as support assumes writers are in control. It is a convention, not a fact.</dd></div>
+    <div><dt class="font-extrabold">OI change (ΔOI)</dt><dd>Contracts added (+) or removed (−) since the previous session’s close, as reported in the option chain.</dd></div>
+    <div><dt class="font-extrabold">PCR (Put-Call Ratio)</dt><dd>Total Put OI ÷ total Call OI. Above 1 means more Puts are open than Calls; below 1 means more Calls. This page treats above 1.05 as leaning bullish, below 0.95 as leaning bearish and anything between as neutral. These cut-offs are this page’s rule of thumb. Example: 90 lakh Put OI ÷ 100 lakh Call OI = 0.90.</dd></div>
+    <div><dt class="font-extrabold">OI skew</dt><dd>The gap between standing Call and Put OI. In the strike map it is (Call OI − Put OI) ÷ Put OI for that strike: +0.50 means Call OI is 50% higher than Put OI, and −0.50 means it is 50% lower. The headline “OI skew” card takes its figure from your Google Sheet, so check the formula there. Positive values of 0.05 or more colour that card bearish; −0.05 or less, bullish.</dd></div>
+    <div><dt class="font-extrabold">Delta skew (ΔOI skew, change-in-OI skew)</dt><dd>Which side changed more in the latest session: (Call OI change − Put OI change) ÷ (size of Call change + size of Put change), ignoring signs in the divisor. It runs from −1 to +1. Positive leans bearish, negative leans bullish, and ±0.15 is this page’s threshold. Example: Calls +30 lakh and Puts +10 lakh gives (30 − 10) ÷ 40 = +0.50. A positive value can also come from Puts being closed rather than Calls being written, so read the two changes separately. If your sheet’s value is used on the card, its formula may differ.<br>This is not the “delta” of option Greeks, nor the volatility skew between Call and Put premiums.</dd></div>
+  </dl>
+</section>
 </main>
 <div id="site-footer" class="border-t border-slate-200 bg-white"></div>
 <script src="assets/js/layout.js"></script>
@@ -48,7 +65,31 @@ let strikes=[],ltp=0,all=false;
 function table(){
   const atm=strikes.reduce((b,s,i)=>Math.abs(s.k-ltp)<Math.abs(strikes[b].k-ltp)?i:b,0);
   const list=all?strikes:strikes.slice(Math.max(0,atm-10),atm+11);
-  $("rows").innerHTML=list.map(s=>`<tr class="border-b ${s===strikes[atm]?"bg-amber-100 font-semibold":""}"><td>${signed(s.cp)}</td><td>${signed(s.cd)}</td><td>${fmt(s.co)}</td><td class="font-extrabold">${fmt(s.k)}</td><td>${fmt(s.po)}</td><td>${signed(s.pd)}</td><td>${signed(s.pp)}</td><td>${s.po?((s.co-s.po)/s.po).toFixed(2):"—"}</td></tr>`).join("");
+  const mo=Math.max(1,...list.flatMap(s=>[s.co,s.po])), md=Math.max(1,...list.flatMap(s=>[Math.abs(s.cd),Math.abs(s.pd)]));
+  const cell=(v,max,side,col,txt)=>`<td class="bar ${side}"><i style="width:${(Math.abs(v)/max*100).toFixed(1)}%;background:${v<0?"#64748b":col}"></i><span>${txt}</span></td>`;
+  const CE="#e11d48", PE="#059669";
+  sparks(list,strikes[atm].k,mo,md);
+  $("rows").innerHTML=list.map(s=>`<tr class="border-b ${s===strikes[atm]?"bg-amber-100 font-semibold":""}"><td>${signed(s.cp)}</td>${cell(s.cd,md,"ce",CE,signed(s.cd))}${cell(s.co,mo,"ce",CE,fmt(s.co))}<td class="font-extrabold">${fmt(s.k)}</td>${cell(s.po,mo,"pe",PE,fmt(s.po))}${cell(s.pd,md,"pe",PE,signed(s.pd))}<td>${signed(s.pp)}</td><td>${s.po?((s.co-s.po)/s.po).toFixed(2):"—"}</td></tr>`).join("");
+}
+
+function sparks(list,atmK,mo,md){
+  const W=300,H=70,n=list.length, X=i=>6+i*(W-12)/Math.max(1,n-1);
+  const one=(title,f,col,max,change)=>{
+    const lo=change&&list.some(s=>s[f]<0)?-max:0, Y=v=>6+(max-v)*(H-12)/(max-lo);
+    const peak=list.reduce((b,s,i)=>Math.abs(s[f])>Math.abs(list[b][f])?i:b,0), p=list[peak];
+    const pts=list.map((s,i)=>`${X(i).toFixed(1)},${Y(s[f]).toFixed(1)}`).join(" ");
+    const ai=list.findIndex(s=>s.k===atmK);
+    return `<div class="border border-slate-200 rounded-lg p-3"><div class="flex justify-between gap-2 flex-wrap"><b style="color:${col}">${title}</b><span class="text-xs text-slate-500">${change?"Largest move":"Peak"} ${fmt(p.k)}: ${change&&p[f]>0?"+":""}${fmt(p[f])}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" class="w-full mt-1" role="img" aria-label="${title} across strikes">
+      <polygon points="${X(0)},${Y(0)} ${pts} ${X(n-1)},${Y(0)}" fill="${col}" opacity=".12"/>
+      <line x1="6" x2="${W-6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#cbd5e1"/>
+      <line x1="${X(ai)}" x2="${X(ai)}" y1="2" y2="${H-2}" stroke="#d97706" stroke-dasharray="3 3"/>
+      <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="${X(peak)}" cy="${Y(p[f])}" r="3" fill="${col}"/>
+    </svg>
+    <div class="flex justify-between text-xs text-slate-500"><span>${fmt(list[0].k)}</span><span>Nearest NIFTY ${fmt(atmK)}</span><span>${fmt(list[n-1].k)}</span></div></div>`;
+  };
+  $("sparks").innerHTML=one("Call OI","co","#e11d48",mo,false)+one("Put OI","po","#059669",mo,false)+one("Call OI change","cd","#e11d48",md,true)+one("Put OI change","pd","#059669",md,true);
 }
 
 async function load(){
@@ -64,7 +105,7 @@ async function load(){
   const h=chain[0].map(x=>String(x).trim()), c=n=>h.indexOf(n);
   strikes=chain.slice(1).filter(r=>num(r[c("STRIKE")])).map(r=>({k:num(r[c("STRIKE")]),
     co:num(r[c("CE OI")]),cd:num(r[c("CE CHNG IN OI")]),cp:num(r[c("CE CHNG")]),
-    cl:num(r[c("CE LTP")]),pl:num(r[c("PE LTP")]),po:num(r[c("PE OI")]),pd:num(r[c("PE CHNG IN OI")]),pp:num(r[c("PE CHNG")])}));
+    cl:num(r[c("CE LTP")]),pl:num(r[c("PE LTP")]),po:num(r[c("PE OI")]),pd:num(r[c("PE CHNG IN OI")]),pp:num(r[c("PE CHNG")])})).sort((a,b)=>a.k-b.k);
   const sum=f=>strikes.reduce((a,s)=>a+s[f],0);
 
   const last=summary[summary.length-1]||[];
