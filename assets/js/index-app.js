@@ -223,6 +223,7 @@ function parseNiftyPriceData(values) {
   }
 
   
+  pts.reverse(); // sheet lists newest first; the chart needs oldest to newest
   const g = (pre) => { const idx = fx(pre); return idx < 0 ? NaN : parseNum(row[idx]); };
   const dateRaw = row[6];
   return {
