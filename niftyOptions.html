@@ -196,15 +196,40 @@ async function load(){
     const lv=[[R2,"Major resistance","#be123c"],[R1,"Resistance","#f43f5e"],[S1,"Support","#10b981"],[S2,"Major support","#047857"],[s21,"21d avg","#8b5cf6"],[s9,"9d avg","#0d9488"]].filter((x,i,a)=>x[0]&&a.findIndex(y=>y[0]===x[0])===i);
     const all=closes.map(x=>x.v).concat(lv.map(x=>x[0])),mn=Math.min(...all)-60,mx=Math.max(...all)+60;
     const X=i=>10+i*640/(closes.length-1),Y=v=>10+(mx-v)*280/(mx-mn);
+    const last=closes.at(-1), chg=last.v-closes.at(-2).v, trendCol=chg<0?"#e11d48":"#059669";
+    const ticks=[...new Set(Array.from({length:7},(_,j)=>Math.round(j*(closes.length-1)/6)))];
     const line=closes.map((x,i)=>`${X(i)},${Y(x.v)}`).join(" ");
     const day=t=>new Date(t).toLocaleDateString("en-IN",{day:"2-digit",month:"short"});
     $("chart").innerHTML=`<div class="overflow-x-auto"><svg viewBox="0 0 860 310" style="min-width:640px;width:100%" role="img" aria-label="NIFTY closing prices with support and resistance">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a3052" stop-opacity=".25"/><stop offset="1" stop-color="#1a3052" stop-opacity="0"/></linearGradient></defs>
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${trendCol}" stop-opacity=".25"/><stop offset="1" stop-color="${trendCol}" stop-opacity="0"/></linearGradient></defs>
       <polygon points="10,290 ${line} 650,290" fill="url(#g)"/>
       ${lv.map(([v,n,col])=>`<line x1="10" x2="660" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="668" y="${Y(v)+4}" font-size="12" font-weight="600" fill="${col}">${n} ${fmt(Math.round(v))}</text>`).join("")}
-      <polyline points="${line}" fill="none" stroke="#0b1628" stroke-width="2.5" stroke-linejoin="round"/>
-      <circle cx="650" cy="${Y(closes.at(-1).v)}" r="5" fill="#f59e0b"/>
-      <text x="10" y="306" font-size="11" fill="#64748b">${day(closes[0].d)}</text><text x="650" y="306" text-anchor="end" font-size="11" fill="#64748b">${day(closes.at(-1).d)} · ${fmt(ltp)}</text></svg></div>`;
+      <polyline points="${line}" fill="none" stroke="${trendCol}" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="650" cy="${Y(closes.at(-1).v)}" r="5" fill="${trendCol}"/>
+      <line x1="10" x2="650" y1="290" y2="290" stroke="#cbd5e1"/>
+      ${ticks.map((i,j)=>`<line x1="${X(i)}" x2="${X(i)}" y1="290" y2="294" stroke="#94a3b8"/><text x="${X(i)}" y="306" font-size="11" fill="#64748b" text-anchor="${j===0?"start":j===ticks.length-1?"end":"middle"}">${day(closes[i].d)}</text>`).join("")}
+      <text x="668" y="306" font-size="12" font-weight="700" fill="${trendCol}">${fmt(last.v)} (${chg>0?"+":""}${fmt(chg)})</text>
+      <g id="cross" visibility="hidden" pointer-events="none">
+        <line id="cv" y1="10" y2="290" stroke="#64748b" stroke-dasharray="3 3"/>
+        <line id="ch" x1="10" x2="650" stroke="#64748b" stroke-dasharray="3 3"/>
+        <circle id="cd" r="5" fill="#fff" stroke="${trendCol}" stroke-width="2.5"/>
+        <rect id="cb" width="150" height="24" rx="5" fill="#0f172a"/>
+        <text id="ct" font-size="12" fill="#fff" text-anchor="middle"></text>
+      </g></svg></div>`;
+    const svg=$("chart").querySelector("svg"), el=id=>svg.querySelector("#"+id);
+    const set=(id,o)=>Object.entries(o).forEach(([k,v])=>el(id).setAttribute(k,v));
+    const kv=$("kpis").querySelector(".text-xl"); if(kv) kv.style.color=trendCol;  // NIFTY box
+    svg.style.touchAction="pan-y"; svg.style.cursor="crosshair";
+    svg.onpointermove=svg.onpointerdown=e=>{
+      const r=svg.getBoundingClientRect(), px=(e.clientX-r.left)/r.width*860;
+      const n=Math.max(0,Math.min(closes.length-1,Math.round((px-10)/640*(closes.length-1))));
+      const pt=closes[n], x=X(n), y=Y(pt.v), bx=Math.max(10,Math.min(500,x-75)), by=y<50?y+12:y-36;
+      set("cv",{x1:x,x2:x}); set("ch",{y1:y,y2:y}); set("cd",{cx:x,cy:y});
+      set("cb",{x:bx,y:by}); set("ct",{x:bx+75,y:by+16});
+      el("ct").textContent=`${day(pt.d)} · ${fmt(pt.v)}`;
+      set("cross",{visibility:"visible"});
+    };
+    svg.onpointerleave=e=>{if(e.pointerType!=="touch")set("cross",{visibility:"hidden"})};
   }
 
   // ---- morning checklist with live strikes ----
