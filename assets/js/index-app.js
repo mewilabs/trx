@@ -498,7 +498,7 @@ function applyGoogleSheetData(sheetName, values) {
     const tldr = values.filter(r => String(r[0]).trim() === "tldr").map(r => r[1]).filter(Boolean);
     if (tldr.length) REPO_DATA.tldr = tldr;
     if (meta.updated_ist) {
-      document.getElementById("footer-data-stamp").textContent = `Data as of ${meta.updated_ist}`;
+      document.getElementById("footer-data-stamp").textContent = `Data as of ${sheetDate(meta.updated_ist)}`;
       document.getElementById("pulse-date-badge").textContent = `Updated: ${meta.updated_ist}`;
     }
   } else if (sheetName === "Market Pulse KPIs") {
@@ -558,10 +558,10 @@ function applyGoogleSheetData(sheetName, values) {
   }
 }
 
-/* NIFTY 50 price action: live from price_data rows 1-2, daily snapshot as fallback. */
+/* NIFTY 50 price action: live from nifty_live rows 1-2, daily snapshot as fallback. */
 async function fetchNiftyFromSheet() {
   const params = new URLSearchParams({ key: GOOGLE_SHEETS_API_KEY, valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "SERIAL_NUMBER" });
-  const range = encodeURIComponent("'price_data'!1:2");
+  const range = encodeURIComponent("'nifty_live'!1:2");
   const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${range}?${params}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()).values;
@@ -863,3 +863,6 @@ window.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (document.getElementById("view-" + h)) navigateTo(h); });
   syncRepoData(false);
 });
+
+// Refresh NIFTY price action every 5 minutes
+setInterval(loadNifty, 5 * 60 * 1000);
