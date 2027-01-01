@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIFTY Options — TRX Market Intelligence</title>
+<script src="https://cdn.tailwindcss.com"></script><script src="assets/js/tailwind-config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/trx.css">
+<style>.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px}td,th{padding:6px 10px;text-align:right;white-space:nowrap}
+td.bar{position:relative;min-width:96px}td.bar i{position:absolute;top:5px;bottom:5px;opacity:.22;border-radius:2px}td.bar span{position:relative}
+.ce i{right:0}.pe i{left:0}</style>
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="site-header" class="sticky top-0 z-50"></div>
+<main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 space-y-6 text-sm">
+<section class="bg-navy-900 text-slate-100 rounded-2xl p-6">
+  <h1 class="text-2xl font-extrabold">NIFTY Options</h1>
+  <p class="mt-2 text-slate-300 leading-relaxed">As an <b>option buyer</b> you pay a premium that loses value every day, so being right on direction is not enough: you need the move to be large and quick. Heavy <b>Call OI</b> marks strikes where writers are betting against a rise (resistance); heavy <b>Put OI</b> marks likely support. <b>PCR</b> and <b>OI skew</b> show who holds the larger position, <b>change in OI</b> shows what moved in the latest session, and <b>price against its 9 and 21 day averages</b> shows whether the market agrees. Read them in that order, finishing with price. When they disagree, not trading is a valid decision. Buy CE or PE only with an entry trigger, a stop loss and money you can afford to lose entirely.</p>
+  <p id="stamp" class="mt-3 text-xs text-slate-400">Loading…</p>
+  <p class="mt-2"><a href="https://www.niftytrader.in/nse-option-chain/nifty" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-emerald-300">Live option chain on NiftyTrader (opens in a new tab)</a></p>
+</section>
+<div id="expiry"></div>
+<section id="kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></section>
+<section class="card">
+  <h2 class="font-extrabold text-base">NIFTY with support and resistance</h2>
+  <p class="text-slate-500 mt-1">Red lines are strikes with heavy Call OI (ceilings), green lines heavy Put OI (floors). Purple and teal are the 21 and 9 day averages. A level is a zone to watch, not a guarantee.</p>
+  <div id="chart" class="mt-3"></div>
+</section>
+<p class="text-xs text-slate-600">Box colours: <span class="px-2 py-0.5 rounded bg-emerald-100">bullish</span> <span class="px-2 py-0.5 rounded bg-rose-100">bearish</span> <span class="px-2 py-0.5 rounded bg-amber-100">wait / mixed</span></p>
+<section id="reads" class="grid md:grid-cols-2 gap-4"></section>
+<section id="levels" class="grid md:grid-cols-2 gap-4"></section>
+<section class="card">
+  <h2 class="font-extrabold text-base">OI sparklines across strikes</h2>
+  <p class="text-slate-500 mt-1">Each line runs from the lowest to the highest strike shown in the strike map. It is a snapshot across strikes, not a history over time. Calls and Puts share one scale, so their heights can be compared. The dashed line is the strike nearest to NIFTY; the dot is the largest value. Hover over or tap a line to see the strike and its value.</p>
+  <div id="sparks" class="grid md:grid-cols-2 gap-4 mt-3"></div>
+</section>
+<section class="card">
+  <div class="flex justify-between gap-3 flex-wrap"><h2 class="font-extrabold text-base">Strike map</h2><button id="toggle" class="text-emerald-700 font-semibold">Show all strikes</button></div>
+  <p class="text-slate-500 mt-1">Highlighted row is nearest to NIFTY. “OI chg” is contracts added or removed; “Price chg” is the move in premium.</p>
+  <div class="overflow-x-auto mt-3"><table class="w-full tabular-nums"><thead class="bg-slate-100 text-xs"><tr><th>Call price chg</th><th>Call OI chg</th><th>Call OI</th><th>Strike</th><th>Put OI</th><th>Put OI chg</th><th>Put price chg</th><th>OI skew</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section id="plan" class="card leading-relaxed"></section>
+<section id="glossary" class="card leading-relaxed">
+  <h2 class="font-extrabold text-base">Glossary</h2>
+  <dl class="mt-2 space-y-3">
+    <div><dt class="font-extrabold">OI (open interest)</dt><dd>Contracts that are still open. Every contract has both a buyer and a writer (seller), so OI alone does not show which side started the trade. Reading heavy Call OI as resistance and heavy Put OI as support assumes writers are in control. It is a convention, not a fact.<ul class="list-disc pl-5 mt-1 space-y-1 text-slate-600"><li><b>For an option buyer:</b> a large OI strike is a zone where the move may stall. Check how much room price has before reaching it.</li><li><b class="text-emerald-700">Before buying CE:</b> price has closed above the heavy Call OI strike on a 15-minute candle, or has enough room below it to cover your target.</li><li><b class="text-rose-700">Before buying PE:</b> price has closed below the heavy Put OI strike on a 15-minute candle, or has enough room above it to cover your target.</li><li><b>Be careful:</b> do not buy a CE just under a Call wall or a PE just above a Put wall without a breakout. High OI alone is not an entry signal, and walls can shift or fail.</li></ul></dd></div>
+    <div><dt class="font-extrabold">OI change (ΔOI)</dt><dd>Contracts added (+) or removed (−) since the previous session’s close, as reported in the option chain.<ul class="list-disc pl-5 mt-1 space-y-1 text-slate-600"><li><b>For an option buyer:</b> it shows where positions are being built or closed now. Read it with price, at the strikes near NIFTY.</li><li><b class="text-emerald-700">Before buying CE:</b> price is rising and breaking a level, Call OI there is falling (writers may be covering), and Put OI at or just below it is rising.</li><li><b class="text-rose-700">Before buying PE:</b> price is falling and breaking a level, Put OI there is falling, and Call OI at or just above it is rising.</li><li><b>Be careful:</b> OI change does not say whether buyers or writers started the trade. Early-session changes can reverse, and exchange OI updates with a lag. A file uploaded earlier will not show what is happening now.</li><li><b>Be careful:</b> even with the right direction, a CE or PE can lose value through time decay or a fall in implied volatility, which this page does not show. Set your stop loss before entry.</li></ul></dd></div>
+    <div><dt class="font-extrabold">PCR (Put-Call Ratio)</dt><dd>Total Put OI ÷ total Call OI. Above 1 means more Puts are open than Calls; below 1 means more Calls. This page treats above 1.05 as leaning bullish, below 0.95 as leaning bearish and anything between as neutral. These cut-offs are this page’s rule of thumb. Example: 90 lakh Put OI ÷ 100 lakh Call OI = 0.90.</dd></div>
+    <div><dt class="font-extrabold">OI skew</dt><dd>The gap between standing Call and Put OI. In the strike map it is (Call OI − Put OI) ÷ Put OI for that strike: +0.50 means Call OI is 50% higher than Put OI, and −0.50 means it is 50% lower. The headline “OI skew” card takes its figure from your Google Sheet, so check the formula there. Positive values of 0.05 or more colour that card bearish; −0.05 or less, bullish.</dd></div>
+    <div><dt class="font-extrabold">Delta skew (ΔOI skew, change-in-OI skew)</dt><dd>Which side changed more in the latest session: (Call OI change − Put OI change) ÷ (size of Call change + size of Put change), ignoring signs in the divisor. It runs from −1 to +1. Positive leans bearish, negative leans bullish, and ±0.15 is this page’s threshold. Example: Calls +30 lakh and Puts +10 lakh gives (30 − 10) ÷ 40 = +0.50. A positive value can also come from Puts being closed rather than Calls being written, so read the two changes separately. If your sheet’s value is used on the card, its formula may differ.<br>This is not the “delta” of option Greeks, nor the volatility skew between Call and Put premiums.</dd></div>
+  </dl>
+  <h3 class="font-extrabold mt-4">Strike map</h3><p class="mt-1"><a href="https://www.niftytrader.in/nse-option-chain/nifty" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-emerald-700">Live option chain on NiftyTrader (opens in a new tab)</a></p><p class="mt-4 text-xs text-slate-600">Row colours for an option buyer: <span class="px-2 py-0.5 rounded bg-emerald-100">buy setup (Call or Put)</span> <span class="px-2 py-0.5 rounded bg-amber-100">wait</span>. A colour is not an entry signal; the trigger in the row must happen first.</p><p class="mt-4">LTP is the price of that Call or Put, not of NIFTY.</p><h3 class="font-extrabold mt-4">Call side entries</h3><div class="overflow-x-auto mt-2"><table class="w-full" style="min-width:680px"><thead class="bg-slate-100 text-xs"><tr><th style="text-align:left;white-space:normal">Label</th><th style="text-align:left;white-space:normal">LTP (price) chg</th><th style="text-align:left;white-space:normal">OI chg</th><th style="text-align:left;white-space:normal">Meaning</th><th style="text-align:left;white-space:normal">For an option buyer</th></tr></thead><tbody><tr class="border-b border-white align-top bg-emerald-100"><td style="text-align:left;white-space:normal"><b>Call Writing</b></td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Sellers are aggressively writing calls (bearish / resistance).</td><td style="text-align:left;white-space:normal"><b class="text-rose-700">Buy Put (PE).</b> Call sellers are capping the rise. Enter only if price is rejected at the strike and falls; avoid CE under it.</td></tr><tr class="border-b border-white align-top bg-emerald-100"><td style="text-align:left;white-space:normal"><b>Call Buying</b></td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Buyers are actively buying calls (bullish breakout expectation).</td><td style="text-align:left;white-space:normal"><b class="text-emerald-700">Buy Call (CE).</b> Fresh demand with rising premium points up. Enter only if price breaks the morning high.</td></tr><tr class="border-b border-white align-top bg-emerald-100"><td style="text-align:left;white-space:normal"><b>Call Short Covering</b></td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Call writers are exiting at a loss (strongly bullish).</td><td style="text-align:left;white-space:normal"><b class="text-emerald-700">Buy Call (CE).</b> Call sellers buying back can speed up the rise. Enter on a 15-minute close above the strike; do not chase a stretched move.</td></tr><tr class="border-b border-white align-top bg-amber-100"><td style="text-align:left;white-space:normal"><b>Call Long Unwinding</b></td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Call buyers are booking profits or cutting losses (weakening).</td><td style="text-align:left;white-space:normal"><b class="text-amber-700">Buy neither yet.</b> Avoid a new CE. Closing of old longs alone is too weak a reason to buy PE.</td></tr><tr class="border-b border-white align-top bg-amber-100"><td style="text-align:left;white-space:normal"><b>No conclusion</b></td><td style="text-align:left;white-space:normal">0% or flat</td><td style="text-align:left;white-space:normal">0% or flat</td><td style="text-align:left;white-space:normal">Shown on deep ITM/OTM strikes with zero volume or no change in OI/LTP.</td><td style="text-align:left;white-space:normal"><b class="text-amber-700">Buy neither.</b> There is no signal to act on.</td></tr></tbody></table></div><h3 class="font-extrabold mt-4">Put side entries</h3><div class="overflow-x-auto mt-2"><table class="w-full" style="min-width:680px"><thead class="bg-slate-100 text-xs"><tr><th style="text-align:left;white-space:normal">Label</th><th style="text-align:left;white-space:normal">LTP (price) chg</th><th style="text-align:left;white-space:normal">OI chg</th><th style="text-align:left;white-space:normal">Meaning</th><th style="text-align:left;white-space:normal">For an option buyer</th></tr></thead><tbody><tr class="border-b border-white align-top bg-emerald-100"><td style="text-align:left;white-space:normal"><b>Put Writing</b></td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Sellers are aggressively writing puts (bullish / support).</td><td style="text-align:left;white-space:normal"><b class="text-emerald-700">Buy Call (CE).</b> Put sellers are building a floor. Enter only if price holds the strike and turns up; avoid PE above it.</td></tr><tr class="border-b border-white align-top bg-emerald-100"><td style="text-align:left;white-space:normal"><b>Put Buying</b></td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Buyers are buying puts for downside protection or bets (bearish).</td><td style="text-align:left;white-space:normal"><b class="text-rose-700">Buy Put (PE).</b> Fresh demand points down, though some of it may be hedging. Enter only if price breaks the morning low.</td></tr><tr class="border-b border-white align-top bg-emerald-100"><td style="text-align:left;white-space:normal"><b>Put Short Covering</b></td><td style="text-align:left;white-space:normal">Positive (+)</td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Put writers are exiting at a loss (strongly bearish).</td><td style="text-align:left;white-space:normal"><b class="text-rose-700">Buy Put (PE).</b> Put sellers buying back can speed up the fall. Enter on a 15-minute close below the strike; do not chase a stretched move.</td></tr><tr class="border-b border-white align-top bg-amber-100"><td style="text-align:left;white-space:normal"><b>Put Long Unwinding</b></td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Negative (−)</td><td style="text-align:left;white-space:normal">Put buyers are exiting as price stabilises (mildly bullish).</td><td style="text-align:left;white-space:normal"><b class="text-amber-700">Buy neither yet.</b> Avoid a new PE. Closing of old longs alone is too weak a reason to buy CE.</td></tr><tr class="border-b border-white align-top bg-amber-100"><td style="text-align:left;white-space:normal"><b>No conclusion</b></td><td style="text-align:left;white-space:normal">0% or flat</td><td style="text-align:left;white-space:normal">0% or flat</td><td style="text-align:left;white-space:normal">Shown on deep ITM/OTM strikes with zero volume or no change in OI/LTP.</td><td style="text-align:left;white-space:normal"><b class="text-amber-700">Buy neither.</b> There is no signal to act on.</td></tr></tbody></table></div><p class="mt-3 text-slate-600"><b>Be careful:</b> these labels are inferences from price and OI together. The data does not show who started a trade. A premium can also fall from time decay or lower implied volatility with no aggressive selling. To apply them, compare “price chg” and “OI chg” for a strike in the strike map.</p>
+</section>
+</main>
+<div id="site-footer" class="border-t border-slate-200 bg-white"></div>
+<script src="assets/js/layout.js"></script>
+<script>
+const KEY="AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k", ID="1A01eeqca3MMbo3SJZx0tcsft0El_Ci4Q-VavDsAWzAA";
+const TABS=["for_trx_derivatives1","for_trx_derivatives_interpretation1","Chain1","MC_status"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const num=v=>{const n=parseFloat(String(v??"").replace(/[,₹\s]/g,""));return isFinite(n)?n:0};
+const fmt=n=>n.toLocaleString("en-IN",{maximumFractionDigits:2});
+const signed=n=>n===null?"–":`<span class="${n>0?"text-emerald-700":n<0?"text-rose-700":""}">${n>0?"+":""}${fmt(n)}</span>`;
+const opt=v=>/\d/.test(String(v??""))?num(v):null;
+let strikes=[],ltp=0,all=false;
+
+function table(){
+  const atm=strikes.reduce((b,s,i)=>Math.abs(s.k-ltp)<Math.abs(strikes[b].k-ltp)?i:b,0);
+  const list=all?strikes:strikes.slice(Math.max(0,atm-10),atm+11);
+  const mo=Math.max(1,...list.flatMap(s=>[s.co,s.po])), md=Math.max(1,...list.flatMap(s=>[Math.abs(s.cd),Math.abs(s.pd)]));
+  const cell=(v,max,side,col,txt)=>`<td class="bar ${side}"><i style="width:${(Math.abs(v)/max*100).toFixed(1)}%;background:${v<0?"#64748b":col}"></i><span>${txt}</span></td>`;
+  const CE="#e11d48", PE="#059669";
+  sparks(list,strikes[atm].k,mo,md);
+  $("rows").innerHTML=list.map(s=>`<tr class="border-b ${s===strikes[atm]?"bg-amber-100 font-semibold":""}"><td>${signed(s.cp)}</td>${cell(s.cd,md,"ce",CE,signed(s.cd))}${cell(s.co,mo,"ce",CE,fmt(s.co))}<td class="font-extrabold">${fmt(s.k)}</td>${cell(s.po,mo,"pe",PE,fmt(s.po))}${cell(s.pd,md,"pe",PE,signed(s.pd))}<td>${signed(s.pp)}</td><td>${s.po?((s.co-s.po)/s.po).toFixed(2):"—"}</td></tr>`).join("");
+}
+
+let hov={};
+function sparks(list,atmK,mo,md){
+  const W=300,H=70,n=list.length, X=i=>6+i*(W-12)/Math.max(1,n-1);
+  const one=(title,f,col,max,change)=>{
+    const lo=change&&list.some(s=>s[f]<0)?-max:0, Y=v=>6+(max-v)*(H-12)/(max-lo);
+    const peak=list.reduce((b,s,i)=>Math.abs(s[f])>Math.abs(list[b][f])?i:b,0), p=list[peak];
+    const pts=list.map((s,i)=>`${X(i).toFixed(1)},${Y(s[f]).toFixed(1)}`).join(" ");
+    const ai=list.findIndex(s=>s.k===atmK);
+    hov[f]={list,title,lo,max,change};
+    return `<div class="relative border border-slate-200 rounded-lg p-3"><div class="flex justify-between gap-2 flex-wrap"><b style="color:${col}">${title}</b><span class="text-xs text-slate-500">${change?"Largest move":"Peak"} ${fmt(p.k)}: ${change&&p[f]>0?"+":""}${fmt(p[f])}</span></div>
+    <svg data-f="${f}" viewBox="0 0 ${W} ${H}" class="w-full mt-1 cursor-crosshair" style="touch-action:pan-y" role="img" aria-label="${title} across strikes">
+      <polygon points="${X(0)},${Y(0)} ${pts} ${X(n-1)},${Y(0)}" fill="${col}" opacity=".12"/>
+      <line x1="6" x2="${W-6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#cbd5e1"/>
+      <line x1="${X(ai)}" x2="${X(ai)}" y1="2" y2="${H-2}" stroke="#d97706" stroke-dasharray="3 3"/>
+      <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="${X(peak)}" cy="${Y(p[f])}" r="3" fill="${col}"/>
+      <circle class="hd" r="4" fill="#fff" stroke="${col}" stroke-width="2" visibility="hidden"/>
+    </svg>
+    <div class="flex justify-between text-xs text-slate-500"><span>${fmt(list[0].k)}</span><span>Nearest NIFTY ${fmt(atmK)}</span><span>${fmt(list[n-1].k)}</span></div><div class="tip absolute hidden pointer-events-none rounded bg-slate-900 text-white text-xs px-2 py-1 whitespace-nowrap"></div></div>`;
+  };
+  $("sparks").innerHTML=one("Call OI","co","#e11d48",mo,false)+one("Put OI","po","#059669",mo,false)+one("Call OI change","cd","#e11d48",md,true)+one("Put OI change","pd","#059669",md,true);
+}
+
+function hover(e){
+  const svg=e.target.closest&&e.target.closest("svg[data-f]"); if(!svg) return;
+  const f=svg.dataset.f, d=hov[f], n=d.list.length, r=svg.getBoundingClientRect();
+  const i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*300-6)/288*(n-1))));
+  const v=d.list[i][f], x=6+i*288/Math.max(1,n-1), y=6+(d.max-v)*58/(d.max-d.lo);
+  const dot=svg.querySelector(".hd"), box=svg.parentElement, tip=box.querySelector(".tip");
+  dot.setAttribute("cx",x); dot.setAttribute("cy",y); dot.setAttribute("visibility","visible");
+  tip.textContent=`Strike ${fmt(d.list[i].k)} · ${d.title}: ${d.change&&v>0?"+":""}${fmt(v)}`;
+  tip.classList.remove("hidden");
+  tip.style.left=Math.max(4,Math.min(box.clientWidth-tip.offsetWidth-4,svg.offsetLeft+x/300*r.width-tip.offsetWidth/2))+"px";
+  tip.style.top=(svg.offsetTop-6)+"px";
+}
+function unhover(e){
+  const svg=e.target.closest&&e.target.closest("svg[data-f]"); if(!svg||e.pointerType==="touch") return;
+  svg.querySelector(".hd").setAttribute("visibility","hidden");
+  svg.parentElement.querySelector(".tip").classList.add("hidden");
+}
+$("sparks").onpointermove=$("sparks").onpointerdown=hover;
+$("sparks").onpointerout=unhover;
+
+async function fetchTabs(tabs){
+  const q=new URLSearchParams({key:KEY});tabs.forEach(t=>q.append("ranges",`'${t}'`));
+  const res=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${ID}/values:batchGet?${q}`,{cache:"no-store"});
+  const body=await res.json();
+  if(!res.ok) throw new Error(body.error?.message||`HTTP ${res.status}`);
+  return body.valueRanges.map(v=>v.values||[]);
+}
+
+async function load(){
+  const [der,interp,chain,status]=await fetchTabs(TABS);
+  // NIFTY1 is used if it exists; otherwise the NIFTY tab
+  const [nifty]=await fetchTabs(["NIFTY1"]).catch(()=>fetchTabs(["NIFTY"]));
+  const get=p=>(interp.find(r=>String(r[0]||"").trim().toLowerCase().startsWith(p.toLowerCase()))||[])[1]||"";
+  ltp=num(get("NIFTY LTP"));
+  const s9=num(get("SMA9")),s21=num(get("SMA21"));
+
+  const h=chain[0].map(x=>String(x).trim()), c=n=>h.indexOf(n);
+  strikes=chain.slice(1).filter(r=>num(r[c("STRIKE")])).map(r=>({k:num(r[c("STRIKE")]),
+    co:num(r[c("CE OI")]),cd:num(r[c("CE CHNG IN OI")]),cp:opt(r[c("CE CHNG")]),
+    cl:num(r[c("CE LTP")]),pl:num(r[c("PE LTP")]),po:num(r[c("PE OI")]),pd:num(r[c("PE CHNG IN OI")]),pp:opt(r[c("PE CHNG")])})).sort((a,b)=>a.k-b.k);
+  const sum=f=>strikes.reduce((a,s)=>a+s[f],0);
+
+  const st=k=>(status.find(r=>String(r[0]).trim()===k)||[])[1]||"not available";
+  $("stamp").textContent=`Moneycontrol data changed: ${st("Data last changed")} · Last checked: ${st("Last checked")} · ${st("Result")}`;
+
+  const sym=String((der.flat().find(x=>/NIFTY\d{6}C/.test(x))||"")).match(/NIFTY(\d\d)(\d\d)(\d\d)C/);
+  if(sym){
+    const exp=new Date(`20${sym[1]}-${sym[2]}-${sym[3]}T15:30:00+05:30`), days=Math.ceil((exp-Date.now())/864e5);
+    $("expiry").innerHTML=`<div class="rounded-xl p-3 border ${days<=3?"bg-rose-50 border-rose-200 text-rose-800":"bg-sky-50 border-sky-200"}"><b>Expiry ${exp.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Kolkata"})}</b> — ${days<0?"this contract has expired; update the sheet.":days<=3?"very close: time decay is at its fastest for buyers.":days+" days left."}</div>`;
+  }
+
+  $("kpis").innerHTML=[["NIFTY",fmt(ltp)],["9-day average",fmt(s9)],["21-day average",fmt(s21)],["PCR (Put OI ÷ Call OI)",esc(get("PCR"))],
+    ["Total Call OI",fmt(sum("co"))],["Total Put OI",fmt(sum("po"))],["Call OI change",signed(sum("cd"))],["Put OI change",signed(sum("pd"))]]
+    .map(([k,v])=>`<div class="card"><div class="text-xs text-slate-500">${k}</div><div class="text-xl font-extrabold">${v}</div></div>`).join("");
+
+  // Change in OI: sheet columns "Call Change" / "Put Change" (contracts, not premium)
+  const cd=sum("cd"),pd=sum("pd"),dskew=(cd-pd)/((Math.abs(cd)+Math.abs(pd))||1);
+  // The sheet's B and combined text are built from CALL CHANGE. Use them only if that column holds OI change.
+  const sc=num(get("CALL CHANGE")), sheetOk=Math.abs(sc-cd)<=Math.abs(sc-sum("cp"));
+  const flow=dskew>=.15?-1:dskew<=-.15?1:0, pcr=num(get("PCR")), skew=num(get("A. OI Skew"));
+  const trend=ltp>Math.max(s9,s21)?1:ltp<Math.min(s9,s21)?-1:0;
+  const bText=sheetOk?get("B. ΔOI Skew interpretation"):
+    (flow<0?"BEARISH FLOW — Call OI is being added faster than Put OI":flow>0?"BULLISH FLOW — Put OI is being added faster than Call OI":"BALANCED FLOW — neither side is committing")+`\nCall OI change: ${fmt(cd)} · Put OI change: ${fmt(pd)}`;
+  const score=(pcr<.95?-1:pcr>1.05?1:0)+flow+trend;
+  const cText=sheetOk?get("combined"):
+    score<=-2?`BEARISH — PREFER PE, ON A FAILED BOUNCE\nPositioning, fresh flow and price lean down. Price is stretched, so wait for a rise toward ${fmt(s9)} or a call wall to stall before buying.`:
+    score>=2?`BULLISH — PREFER CE, ON A DIP THAT HOLDS\nPositioning, flow and price lean up. Buy when a pullback holds support.`:
+    `WAIT — SIGNALS ARE MIXED\nLet price break the morning range and confirm before paying a premium.`;
+  const tone=d=>d>0?"bg-emerald-50 border-emerald-300":d<0?"bg-rose-50 border-rose-300":"bg-amber-50 border-amber-300";
+  const word=t=>/^\s*(wait|extreme|neutral|balanced|no trade)/i.test(t);
+  const card=(title,text,d,why,wide,extra="")=>`<div class="rounded-xl border-2 p-4 ${tone(d)} ${wide?"md:col-span-2":""}"><h2 class="font-extrabold">${title}</h2><p class="mt-2 whitespace-pre-line leading-relaxed font-semibold">${esc(text||"Not available")}</p><p class="mt-3 pt-2 border-t border-black/10 text-slate-600 leading-relaxed"><b>What it means for you:</b> ${why}</p>${extra}</div>`;
+  const pa=get("Price action");
+  const ceTrend=trend>0?`Price stays above the 9-day average (${fmt(s9)}) and 21-day average (${fmt(s21)}).`
+    :trend<0?`Price is below both averages, so a CE is a bounce trade against the trend. Keep size small and book by the 9-day average (${fmt(s9)}).`
+    :`Price closes above both the 9-day (${fmt(s9)}) and 21-day (${fmt(s21)}) averages. It is between them now.`;
+  const ce=`<div class="mt-3 pt-2 border-t border-black/10 text-slate-700 leading-relaxed"><b class="text-emerald-700">CE: enter only when all of these are true</b><ul class="list-disc pl-5 mt-1 space-y-1">${[
+    "A 15-minute candle closes above the 9:15–9:30 high. An oversold reading alone is not a reason to buy.",
+    ceTrend,
+    "Call OI at the strike being broken is falling, and Put OI at or below it is rising.",
+    "There is room to the next Call wall or target of at least twice what you would lose at your stop.",
+    "Your stop is set before entry. Exit if a 15-minute candle closes back below the trigger."].map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
+  $("reads").innerHTML=
+    card("1 · PCR: who holds more",get("PCR Interpretation")+`\nPCR ${pcr}`,pcr<.95?-1:pcr>1.05?1:0,"PCR is Put OI divided by Call OI. Below 1 means more Calls are open, usually sold by writers who expect a ceiling. Very low readings can also snap back sharply, so it is background, not an entry signal.")+
+    card(`2 · OI skew (${skew.toFixed(2)})`,get("A OI Skew interpretation"),skew>=.05?-1:skew<=-.05?1:0,"This is the standing position built over many sessions. It tells you which side has the heavier defence. A CE buyer needs price to push through that defence.")+
+    card(`3 · Change in OI skew (${(sheetOk?num(get("B. ΔOI")):dskew).toFixed(2)})`,bText,flow,"This is the latest session’s activity. It ranges from −1 (bullish flow) to +1 (bearish flow). Check again after 10:00, because fresh writing can reverse quickly.")+
+    card("4 · Price action",pa,word(pa)?0:trend,"Price confirms or rejects the OI story. Far from its averages, a move often pauses or retraces, and an option buyer who chases pays a high premium just before that happens.",false,ce)+
+    card("Combined view",cText,word(cText)?0:Math.sign(score),"Treat this as the plan for which side to watch. The trade still needs the trigger in the checklist below.",true);
+
+  // ---- price chart with OI levels ----
+  const by=(f,list=strikes)=>[...list].sort((a,b)=>b[f]-a[f])[0]||{k:ltp,[f]:0};
+  const near=(lo,hi)=>strikes.filter(x=>x.k>lo&&x.k<=hi);
+  const R1=by("co",near(ltp,ltp+300)).k, R2=by("co",near(ltp,ltp+1500)).k, S1=by("po",near(ltp-150,ltp)).k, S2=by("po",near(ltp-1500,ltp)).k;
+  const up=by("cd",near(ltp,ltp+300)).k;
+  const closes=nifty.map(r=>({d:Date.parse(r[1]),v:num(r[2])})).filter(x=>x.d&&x.v).sort((a,b)=>a.d-b.d);
+  if(closes.length>1){
+    const lv=[[R2,"Major resistance","#be123c"],[R1,"Resistance","#f43f5e"],[S1,"Support","#10b981"],[S2,"Major support","#047857"],[s21,"21d avg","#8b5cf6"],[s9,"9d avg","#0d9488"]].filter((x,i,a)=>x[0]&&a.findIndex(y=>y[0]===x[0])===i);
+    const all=closes.map(x=>x.v).concat(lv.map(x=>x[0])),mn=Math.min(...all)-60,mx=Math.max(...all)+60;
+    const X=i=>10+i*640/(closes.length-1),Y=v=>10+(mx-v)*280/(mx-mn);
+    const line=closes.map((x,i)=>`${X(i)},${Y(x.v)}`).join(" ");
+    const day=t=>new Date(t).toLocaleDateString("en-IN",{day:"2-digit",month:"short"});
+    $("chart").innerHTML=`<div class="overflow-x-auto"><svg viewBox="0 0 860 310" style="min-width:640px;width:100%" role="img" aria-label="NIFTY closing prices with support and resistance">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a3052" stop-opacity=".25"/><stop offset="1" stop-color="#1a3052" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="10,290 ${line} 650,290" fill="url(#g)"/>
+      ${lv.map(([v,n,col])=>`<line x1="10" x2="660" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="668" y="${Y(v)+4}" font-size="12" font-weight="600" fill="${col}">${n} ${fmt(Math.round(v))}</text>`).join("")}
+      <polyline points="${line}" fill="none" stroke="#0b1628" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="650" cy="${Y(closes.at(-1).v)}" r="5" fill="#f59e0b"/>
+      <text x="10" y="306" font-size="11" fill="#64748b">${day(closes[0].d)}</text><text x="650" y="306" text-anchor="end" font-size="11" fill="#64748b">${day(closes.at(-1).d)} · ${fmt(ltp)}</text></svg></div>`;
+  }
+
+  // ---- morning checklist with live strikes ----
+  const atm=strikes.reduce((a,x)=>Math.abs(x.k-ltp)<Math.abs(a.k-ltp)?x:a), lot=65;
+  const li=a=>`<ul class="list-disc pl-5 space-y-1 mt-1">${a.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  const h3=t=>`<h3 class="font-extrabold mt-4">${t}</h3>`, k=v=>`<b>${fmt(v)}</b>`;
+  $("plan").innerHTML=`<h2 class="font-extrabold text-base">Buyer’s checklist for the next session</h2>
+  <p class="mt-1">Strikes to track: support ${k(S2)} / ${k(S1)}, at the money ${k(atm.k)}, resistance ${k(R1)} / ${k(R2)}.</p>`+
+  h3("Before 9:30: watch, don’t trade")+li([`Note where NIFTY opens against ${k(S1)} and ${k(R1)}. A gap beyond either one needs a retest before you act.`,`Mark the 9:15–9:30 high and low. Early premiums are often inflated and swing widely.`])+
+  h3("After 9:30: act only on a trigger")+li([
+    `<span class="text-emerald-700 font-bold">CE:</span> a 15-minute close above ${k(up)} (biggest Call OI addition nearby) with Call OI there starting to fall. First target ${k(R1>up?R1:up+100)}, then ${k(R2)}.`,
+    `<span class="text-rose-700 font-bold">PE on a bounce:</span> price rises toward ${k(up)}, fails, and Call OI keeps building. Target ${k(S1)}.`,
+    `<span class="text-rose-700 font-bold">PE on a breakdown:</span> a 15-minute close below ${k(S1)}. Target ${k(S2)}.`,
+    `Between ${k(S1)} and ${k(up)} with no break: stay out. This is where time decay hurts most.`])+
+  h3("Cost of one lot at the money (last prices)")+li([
+    `${fmt(atm.k)} CE ₹${fmt(atm.cl)} × ${lot} = <b>₹${fmt(Math.round(atm.cl*lot))}</b>; breakeven at expiry ${k(atm.k+atm.cl)}.`,
+    `${fmt(atm.k)} PE ₹${fmt(atm.pl)} × ${lot} = <b>₹${fmt(Math.round(atm.pl*lot))}</b>; breakeven at expiry ${k(atm.k-atm.pl)}.`])+
+  h3("Through the day")+li(["Around 10:00 and 13:30, recheck whether the wall you are trading against is adding or shedding OI.","Exit if price closes back across your trigger. Set a premium stop before entry (for example 30%) and never average a losing option.","Book part at the first target. On expiry day, avoid holding far out-of-the-money options into the afternoon."])+
+  `<p class="mt-3 text-xs text-slate-500">Educational only; not SEBI-registered investment advice. Levels come from the latest Moneycontrol data in the sheet and change during the day.</p>`;
+
+  const top=(f,title,cls)=>`<div class="card"><h2 class="font-extrabold ${cls}">${title}</h2>`+[...strikes].sort((a,b)=>b[f]-a[f]).slice(0,3).map(s=>`<div class="flex justify-between border-b py-2"><b>${fmt(s.k)}</b><span>${fmt(s[f])} OI · ${fmt(s.k-ltp)} pts from NIFTY</span></div>`).join("")+`</div>`;
+  $("levels").innerHTML=top("co","Call walls (possible resistance)","text-rose-700")+top("po","Put walls (possible support)","text-emerald-700");
+  table();
+}
+$("toggle").onclick=()=>{all=!all;$("toggle").textContent=all?"Show near strikes":"Show all strikes";if(strikes.length)table()};
+const run=()=>load().catch(e=>{$("stamp").textContent="Could not load the sheet: "+e.message});
+run();
+setInterval(run,15*60*1000);
+</script>
+</body>
+</html>
