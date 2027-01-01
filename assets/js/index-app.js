@@ -202,35 +202,35 @@ const parseDayChange = (raw, fallbackPct) => {
 
 function parseNiftyPriceData(values) {
   if (!values || values.length < 2) return null;
-  const hi = values.findIndex(r => r.slice(0, 3).some(c => String(c ?? "").trim().toLowerCase() === "21dhigh"));
+  const norm = v => String(v ?? "").trim().toLowerCase();
+  const hi = values.findIndex(r => r.some(c => norm(c) === "21dhigh"));
   if (hi < 0) return null;
-  const head = values[hi].map(h => h ?? "");
-  const row = values.slice(hi + 1).find(r => {
-    const t = String(r[0] ?? "").trim().toUpperCase().replace(/\s+/g, "_");
-    return t === "NIFTY_50" || t === "NIFTY50" || t === "NIFTY";
-  });
+  const head = values[hi];
+  const row = values.slice(hi + 1).find(r =>
+    ["NIFTY_50", "NIFTY50", "NIFTY"].includes(String(r[0] ?? "").trim().toUpperCase().replace(/\s+/g, "_")));
   if (!row) return null;
-  const fx = (pre) => head.findIndex(h => String(h).trim().toLowerCase().startsWith(pre));
+
+  // Find every column by its header name, so columns can be moved in the sheet.
+  const col = name => head.findIndex(h => norm(h).startsWith(name));
+  const g = name => { const i = col(name); return i < 0 ? NaN : parseNum(row[i]); };
+  const isDate = h => typeof h === "number"
+    ? h > 20000 && h < 80000
+    : /^\d{1,2}-[a-z]{3}-\d{2,4}$/i.test(String(h ?? "").trim());
 
   const pts = [];
-  for (let i = 7; i < head.length; i++) {
-    const rawLabel = head[i];
-    const strLabel = String(rawLabel ?? "").trim();
-    if (!strLabel || /^(close_vs|ema9_vs|dist_52|range_pos|ret_1m|rs_vs|sub_|adj_|fcf_|upside|pledge|score_|composite|rank)/i.test(strLabel)) continue;
-    const label = formatDdMmm(rawLabel);
+  head.forEach((h, i) => {
+    if (!isDate(h)) return;
     const v = parseNum(row[i]);
-    pts.push({ d: label, v: Number.isFinite(v) ? v : null });
-  }
-
-  
+    pts.push({ d: formatDdMmm(h), v: Number.isFinite(v) ? v : null });
+  });
   pts.reverse(); // sheet lists newest first; the chart needs oldest to newest
-  const g = (pre) => { const idx = fx(pre); return idx < 0 ? NaN : parseNum(row[idx]); };
-  const dateRaw = row[6];
+
+  const dateRaw = row[col("date_high52")];
   return {
-    ticker: String(row[0] ?? "NIFTY_50"),
-    high21: parseNum(row[1]), low21: parseNum(row[2]),
-    avg21: parseNum(row[3]), avg9: parseNum(row[4]),
-    high52: parseNum(row[5]),
+    ticker: String(row[0]),
+    high21: g("21dhigh"), low21: g("21dlow"),
+    avg21: g("21davg"), avg9: g("9davg"),
+    high52: g("high52"),
     high52Date: typeof dateRaw === "number" ? sheetDate(dateRaw) : String(dateRaw ?? ""),
     pts,
     closeVs21: g("close_vs_21dma"), emaVs21: g("ema9_vs_21dma"),
@@ -558,23 +558,38 @@ function applyGoogleSheetData(sheetName, values) {
   }
 }
 
-/* NIFTY 50 price action comes from the daily snapshot, not from the Sheet. */
-async function loadNiftyFromSnapshot() {
-  try {
-    const res = await fetch("./data/data.json", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const entry = (await res.json()).prices?.NIFTY_50;
-    const pa = entry && parseNiftyPriceData([entry.head, entry.row]);
-    if (!pa || !pa.pts.some(x => Number.isFinite(x.v))) throw new Error("No NIFTY_50 prices in data.json");
-    REPO_DATA.niftyPA = pa;
-    renderPulse(); renderNiftyPA(); renderMarketSummaryInfer();
-  } catch (err) {
-    console.warn("data.json:", err);
+/* NIFTY 50 price action: live from price_data rows 1-2, daily snapshot as fallback. */
+async function fetchNiftyFromSheet() {
+  const params = new URLSearchParams({ key: GOOGLE_SHEETS_API_KEY, valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "SERIAL_NUMBER" });
+  const range = encodeURIComponent("'price_data'!1:2");
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${range}?${params}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()).values;
+}
+
+async function fetchNiftyFromSnapshot() {
+  const res = await fetch("./data/data.json", { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const entry = (await res.json()).prices?.NIFTY_50;
+  return entry && [entry.head, entry.row];
+}
+
+async function loadNifty() {
+  for (const source of [fetchNiftyFromSheet, fetchNiftyFromSnapshot]) {
+    try {
+      const pa = parseNiftyPriceData(await source());
+      if (!pa || !pa.pts.some(x => Number.isFinite(x.v))) throw new Error("No NIFTY_50 prices");
+      REPO_DATA.niftyPA = pa;
+      renderPulse(); renderNiftyPA(); renderMarketSummaryInfer();
+      return;
+    } catch (err) {
+      console.warn(`${source.name}:`, err);
+    }
   }
 }
 
 async function syncRepoData(manual = false) {
-  await loadNiftyFromSnapshot();
+  await loadNifty();
   if (!GOOGLE_SHEETS_API_KEY) return;
   try {
     const ranges = SHEET_TABS.map(name => {
