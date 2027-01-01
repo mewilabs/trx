@@ -42,8 +42,7 @@
           <a href="https://docs.google.com/spreadsheets/d/1xvahEQrSbfsTWNBGb3RgvXcEUeMZfNrJMnswUSeMBh8/edit" target="_blank" rel="noopener" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Open spreadsheet</a>
         </div>
         <div id="sync-file-list" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 font-mono"></div>
-       <div class="text-[11px] text-slate-400">Reads NIFTY prices from <code>price_data!1:2</code> (fallback: <code>data/data.json</code>), plus <code>global_indices!A2:I16</code>, <code>indian_indices!A3:G34</code>, and core repo tabs directly via Google Sheets API v4.</div>
-      
+        <div class="text-[11px] text-slate-400">Reads NIFTY prices from <code>price_data!1:2</code> (fallback: <code>data/data.json</code>), plus <code>global_indices!A2:I16</code>, <code>indian_indices!A3:G34</code>, and core repo tabs directly via Google Sheets API v4.</div>
       </div>
     </div>
   </div>
@@ -505,5 +504,36 @@
 <script src="assets/js/rich-text.js"></script>
   <script src="assets/js/layout.js"></script>
   <script src="assets/js/index-app.js"></script>
+  <script>
+  /* Gray "Updated" stamp under section headings, read from the "Updated" sheet tab */
+  (async () => {
+    // [key in sheet, view id, heading tag, heading starts with ("" = first)]
+    const T = [
+      ["market-pulse","market-pulse","h1",""],
+      ["price-action","market-pulse","h2","NIFTY 50 Price"],
+      ["sector-top5","market-pulse","h2","Top 5 Sectors"],
+      ["global-indices","market-pulse","h2","Global Indices"],
+      ["indian-indices","market-pulse","h2","Indian Benchmark"],
+      ["sector-movers","market-pulse","h2","Top Sector Movers"],
+      ...["watchlist","dossiers","technicals","derivatives","smallcases","option-strategies",
+          "sectors","events","library","research"].map(k => [k,k,"h1",""])
+    ];
+    try {
+      const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/Updated!A:B?key=${GOOGLE_SHEETS_API_KEY}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const times = Object.fromEntries((await res.json()).values || []);
+      T.forEach(([key, view, tag, text]) => {
+        const h = [...document.querySelectorAll(`#view-${view} ${tag}`)].find(el => el.textContent.trim().startsWith(text));
+        if (!h || !times[key]) return;
+        const s = document.createElement("div");
+        s.className = "text-[10px] font-normal text-slate-400 mt-0.5";
+        s.textContent = `Updated: ${times[key]}`;
+        h.after(s);
+      });
+    } catch (err) {
+      console.warn("Updated tab:", err);
+    }
+  })();
+  </script>
 </body>
 </html>
