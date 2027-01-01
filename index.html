@@ -506,7 +506,7 @@
   <script src="assets/js/index-app.js"></script>
   <script>
   /* Gray "Updated" stamp under section headings, read from the "Updated" sheet tab */
-  (async () => {
+  async function showStamps() {
     // [key in sheet, view id, heading tag, heading starts with ("" = first)]
     const T = [
       ["market-pulse","market-pulse","h1",""],
@@ -525,15 +525,17 @@
       T.forEach(([key, view, tag, text]) => {
         const h = [...document.querySelectorAll(`#view-${view} ${tag}`)].find(el => el.textContent.trim().startsWith(text));
         if (!h || !times[key]) return;
-        const s = document.createElement("div");
+        let s = document.getElementById(`stamp-${key}`);
+        if (!s) { s = document.createElement("div"); s.id = `stamp-${key}`; h.after(s); }
         s.className = "text-[10px] font-normal text-slate-400 mt-0.5";
         s.textContent = `Updated: ${times[key]}`;
-        h.after(s);
       });
     } catch (err) {
       console.warn("Updated tab:", err);
     }
-  })();
+  }
+  showStamps();
+  setInterval(showStamps, 5 * 60 * 1000);
   </script>
 </body>
 </html>
