@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scalpers Desk — TRX Market Intelligence</title>
+<script src="https://cdn.tailwindcss.com"></script><script src="assets/js/tailwind-config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/trx.css">
+<style>.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px}td,th{padding:6px 10px;text-align:right;white-space:nowrap}
+td.bar{position:relative;min-width:96px}td.bar i{position:absolute;top:5px;bottom:5px;opacity:.22;border-radius:2px}td.bar span{position:relative}
+.ce i{right:0}.pe i{left:0}</style>
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="site-header" class="sticky top-0 z-50"></div>
+<main class="max-w-6xl mx-auto px-4 py-6 text-slate-800">
+<h1 class="text-2xl font-extrabold">Scalpers Desk · 1-minute chart</h1>
+<p id="stamp" class="text-xs text-slate-400">Loading…</p>
+<p class="text-sm text-slate-500 mb-3">MeWi 1min N buys options only: use the CE chart for a bullish view and the PE chart for a bearish one. Educational, not investment advice.</p>
+<div id="bias" class="rounded-xl border p-4 bg-white mb-4"></div>
+<h2 class="font-extrabold mb-1">Gates every entry must pass</h2>
+<div id="gates" class="flex flex-wrap items-center gap-1 text-xs mb-1"></div>
+<p class="text-xs text-slate-500 mb-4">Exit model: SL 3%, TP 12%, trail 4 pts per 3 pts gained, out by 15:12. The webhook sends only the BUY, so set exits at your broker.</p>
+<div id="cards" class="grid md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+<div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm mt-4"><b>Check before trading these settings</b><ul class="list-disc pl-5">
+<li>The BB distance gate needs the upper band more than 12% above price. On 1-minute candles this is likely to block most entries.</li>
+<li>S3–S9 read higher timeframes with lookahead on and no offset, so backtest results can look better than live trading.</li>
+<li>S9 compares 1-minute volume with a 5-minute average, which makes its volume gate hard to pass.</li>
+<li>With a 4-point step per 3-point slab, the trailing stop can catch up with price after a few slabs.</li></ul></div>
+</main>
+<div id="site-footer" class="border-t border-slate-200 bg-white"></div>
+<script src="assets/js/layout.js"></script>
+<script>
+const ID="1A01eeqca3MMbo3SJZx0tcsft0El_Ci4Q-VavDsAWzAA";
+const KEY="AIzaSyA-0LVrsLP5FBNpqVZ-uVJOSnk8Jrgaj3k", $=i=>document.getElementById(i), num=v=>parseFloat(String(v??"").replace(/[,₹\s]/g,""));
+const pill=t=>`<span class="border rounded-full px-2 py-1 bg-white">${t}</span>`;
+$("gates").innerHTML=["09:17–15:12","Today only","Flat position","3-bar cooldown","No BB squeeze","Strategy trigger","BB distance >12%","BUY"].map(pill).join("→");
+// id, name, kind (T trend, R reversal), on by default, timeframe, trigger, gates, picture, entry point
+const S=[
+["S1","SMA crossover","T",0,"2m","SMA 9 crosses above SMA 26","Close above BB mid; HTF stochastic gate off","0,45 20,50 40,42 60,30 80,18 100,10",2],
+["S2","RSI reversal","R",1,"5m","RSI(44) climbs back above 30 (rare at this length)","Close below BB mid; after 09:17","0,10 20,28 40,50 60,40 80,28 100,18",3],
+["S3","SMI ergodic","T",1,"5m","SMI crosses above its signal","BB width above 20 points","0,30 20,44 40,40 60,28 80,20 100,8",2],
+["S4","BB mid piercing","R",1,"2m","Close crosses above BB mid","Prior candle red, open below its low, close above its body midpoint","0,20 20,30 40,50 60,22 80,18 100,12",3],
+["S5","EMA cross + MACD","T",0,"5m","EMA 12 crosses above EMA 36","HTF RSI above 20; 3-bar ROC below 20","0,48 20,44 40,36 60,24 80,20 100,8",2],
+["S6","RSI dual + ROC","T",1,"3m","RSI 7 crosses above RSI 14","ROC(5) above 0; hammer off","0,35 20,45 40,38 60,22 80,25 100,12",2],
+["S7","ATR + ADX marubozu","T",1,"5m","ATR expands 1.2×, ADX above 30 and rising, +DI above −DI","RSI below 70; previous candle a strong green body; after 09:17","0,45 20,43 40,44 60,20 80,14 100,6",3],
+["S8","Stoch + BB exhaustion","R",1,"5m","Stochastic crosses above 20","Low under the lower band; bullish harami","0,8 20,25 40,52 60,40 80,30 100,24",3],
+["S9","VWAP + volume","T",1,"5m","Close crosses above VWAP","Volume above average; tweezer low","0,40 20,48 40,48 60,26 80,18 100,10",3]];
+const art=(p,i)=>{const [x,y]=p.split(" ")[i].split(",");return `<svg viewBox="-4 0 108 58" class="w-full h-16"><line x1="0" x2="100" y1="32" y2="32" stroke="#cbd5e1" stroke-dasharray="3 3"/><polyline points="${p}" fill="none" stroke="#0f172a" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="3.5" fill="#059669"/></svg>`};
+function advice(kind,on,score){
+  if(!on) return ["OFF","bg-slate-100","Disabled in the script. Leave it off."];
+  if(score===null) return ["WAIT","bg-slate-100","Live data unavailable."];
+  const side=score<=-2?"PE":score>=2?"CE":"";
+  if(!side) return kind==="T"?["WAIT","bg-amber-100","No clear bias; trend signals can whipsaw."]:["SELECTIVE","bg-amber-100","Half size, only CE near support or PE near resistance."];
+  const other=side==="PE"?"CE":"PE";
+  return kind==="T"?[`PURSUE ${side}`,side==="PE"?"bg-rose-100":"bg-emerald-100",`Take ${side} chart signals with the bias. Skip ${other}.`]
+   :["CAUTION","bg-amber-100",`${other} bounce is counter-trend: half size, only at ${other==="CE"?"support":"resistance"}.`];
+}
+const draw=score=>$("cards").innerHTML=S.map(([id,n,k,on,tf,trig,g,p,i])=>{const [tag,c,why]=advice(k,on,score);
+ return `<section class="rounded-xl border bg-white p-3"><div class="flex justify-between gap-2"><b>${id} · ${n}</b><span class="text-xs font-bold rounded px-2 py-1 ${c}">${tag}</span></div><p class="text-xs text-slate-400">${k==="T"?"Trend / momentum":"Reversal"} · signal ${tf}</p>${art(p,i)}<p class="text-xs"><b>Trigger:</b> ${trig}</p><p class="text-xs"><b>Gates:</b> ${g}</p><p class="text-sm mt-2">${why}</p></section>`}).join("");
+async function load(){
+  const q=new URLSearchParams({key:KEY});["for_trx_derivatives_interpretation1","Chain1","MC_status"].forEach(t=>q.append("ranges",`'${t}'`));
+  const res=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${ID}/values:batchGet?${q}`,{cache:"no-store"});
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  const [m,chain,st]=(await res.json()).valueRanges.map(v=>v.values||[]);
+  const get=p=>num((m.find(r=>String(r[0]).trim().startsWith(p))||[])[1]);
+  const ltp=get("NIFTY LTP"),s9=get("SMA9"),s21=get("SMA21"),pcr=get("PCR"),skew=get("A. OI Skew"),d=get("B. ΔOI Skew");
+  if([ltp,s9,s21,pcr,skew,d].some(Number.isNaN)) throw new Error("missing values");
+  const votes=[ltp<Math.min(s9,s21)?-1:ltp>Math.max(s9,s21)?1:0, pcr<0.95?-1:pcr>1.05?1:0, skew>=0.05?-1:skew<=-0.05?1:0, d>=0.15?-1:d<=-0.15?1:0];
+  const score=votes.reduce((a,b)=>a+b);
+  const h=chain[0].map(x=>String(x).trim()), col=n=>h.indexOf(n);
+  const rows=chain.slice(1).map(r=>({k:num(r[col("STRIKE")]),ce:num(r[col("CE OI")])||0,pe:num(r[col("PE OI")])||0})).filter(r=>r.k);
+  const wall=(list,f)=>list.sort((a,b)=>b[f]-a[f])[0]?.k.toLocaleString("en-IN")??"–";
+  const atm=Math.round(ltp/50)*50, word=score<=-2?"Bearish: favour PE":score>=2?"Bullish: favour CE":"Mixed: wait";
+  $("bias").innerHTML=`<div class="text-xl font-extrabold">${word} <span class="text-sm text-slate-400">score ${score} of ±4</span></div><p class="text-sm">NIFTY ${ltp.toLocaleString("en-IN")} · 9d ${s9.toLocaleString("en-IN")} · 21d ${s21.toLocaleString("en-IN")} · PCR ${pcr} · OI skew ${skew} · change skew ${d}</p><p class="text-sm">Support ${wall(rows.filter(r=>r.k<=ltp),"pe")} · Resistance ${wall(rows.filter(r=>r.k>=ltp),"ce")} · ITM3: ${atm-150} CE / ${atm+150} PE</p>`;
+  const x=k=>(st.find(r=>String(r[0]).trim()===k)||[])[1]||"not available";
+  $("stamp").textContent=`OI data changed: ${x("Data last changed")} · Last checked: ${x("Last checked")} · ${x("Result")}`;
+  draw(score);
+}
+const run=()=>load().catch(e=>{$("stamp").textContent="Could not load live data: "+e.message;$("bias").textContent="No recommendation without live data.";draw(null)});
+draw(null);run();setInterval(run,15*60*1000);
+</script>
+</body>
+</html>
